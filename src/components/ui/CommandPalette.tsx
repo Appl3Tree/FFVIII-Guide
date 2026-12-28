@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Search, X, BookOpen, AlertTriangle, Trophy, CreditCard, Sparkles, FlaskConical, Package, Sword, Skull, Zap, CheckCircle2, Compass } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { useDialogA11y } from './useDialogA11y'
 import type { SearchResult } from '../../hooks/useSearch'
 
 const typeIcons: Record<SearchResult['type'], React.ReactNode> = {
@@ -45,42 +46,104 @@ interface Props {
 }
 
 export function CommandPalette({ open, query, results, onQueryChange, onClose, onSelect }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const keyboardNavRef = useRef(false)
+  const listboxId = useId()
+  const [activeIndex, setActiveIndex] = useState(0)
+
+  useDialogA11y({ open, dialogRef, onClose })
 
   useEffect(() => {
-    if (open) setTimeout(() => inputRef.current?.focus(), 50)
-  }, [open])
+    keyboardNavRef.current = false
+    setActiveIndex(results.length > 0 ? 0 : -1)
+  }, [open, query, results])
+
+  const safeActiveIndex =
+    results.length > 0 ? Math.min(Math.max(activeIndex, 0), results.length - 1) : -1
+  const activeOptionId =
+    safeActiveIndex >= 0 ? `${listboxId}-option-${safeActiveIndex}` : undefined
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    if (!open || !activeOptionId || !keyboardNavRef.current) return
+    keyboardNavRef.current = false
+    document.getElementById(activeOptionId)?.scrollIntoView?.({ block: 'nearest' })
+  }, [open, activeOptionId])
+
+  function handleInputKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
+    if (results.length === 0) return
+    if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+
+    switch (e.key) {
+      case 'ArrowDown':
         e.preventDefault()
-        if (!open) return
+        keyboardNavRef.current = true
+        setActiveIndex(i => (i < 0 ? 0 : (i + 1) % results.length))
+        break
+      case 'ArrowUp':
+        e.preventDefault()
+        keyboardNavRef.current = true
+        setActiveIndex(i => (i <= 0 ? results.length - 1 : i - 1))
+        break
+      case 'Home':
+        e.preventDefault()
+        keyboardNavRef.current = true
+        setActiveIndex(0)
+        break
+      case 'End':
+        e.preventDefault()
+        keyboardNavRef.current = true
+        setActiveIndex(results.length - 1)
+        break
+      case 'Enter': {
+        if (safeActiveIndex < 0) return
+        e.preventDefault()
+        const chosen = results[safeActiveIndex]
+        if (chosen) {
+          onSelect(chosen)
+          onClose()
+        }
+        break
       }
-      if (e.key === 'Escape') onClose()
     }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [open, onClose])
+  }
 
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg glass-panel shadow-2xl shadow-black/60">
+    <div className="fixed inset-0 z-[85] flex items-start justify-center pt-16 px-4">
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search FFVIII Guide"
+        tabIndex={-1}
+        className="relative w-full max-w-lg glass-panel shadow-2xl shadow-black/60"
+      >
         {/* Search input */}
         <div className="flex items-center gap-3 p-3 border-b border-slate-600/40">
-          <Search size={16} className="text-slate-400 shrink-0" />
+          <Search size={16} className="text-slate-400 shrink-0" aria-hidden="true" />
           <input
-            ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded={results.length > 0}
+            aria-autocomplete="list"
+            aria-controls={listboxId}
+            aria-activedescendant={activeOptionId}
+            aria-label="Search chapters, cards, GFs, missables"
+            data-autofocus
             value={query}
             onChange={e => onQueryChange(e.target.value)}
+            onKeyDown={handleInputKeyDown}
             placeholder="Search chapters, cards, GFs, missables…"
-            className="flex-1 bg-transparent text-white placeholder-slate-500 text-sm outline-none"
+            className="flex-1 rounded bg-transparent px-1 text-white placeholder-slate-400 text-sm"
           />
-          <button onClick={onClose} className="text-slate-500 hover:text-slate-300 transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close search"
+            className="rounded-md p-1 text-slate-400 hover:text-slate-200 transition-colors"
+          >
             <X size={16} />
           </button>
         </div>
@@ -88,31 +151,51 @@ export function CommandPalette({ open, query, results, onQueryChange, onClose, o
         {/* Results */}
         <div className="max-h-80 overflow-y-auto py-1">
           {query.length < 2 && (
-            <p className="px-4 py-6 text-center text-slate-500 text-sm">Type to search the guide…</p>
+            <p className="px-4 py-6 text-center text-slate-400 text-sm">Type to search the guide…</p>
           )}
           {query.length >= 2 && results.length === 0 && (
-            <p className="px-4 py-6 text-center text-slate-500 text-sm">No results for "{query}"</p>
+            <p role="status" aria-live="polite" className="px-4 py-6 text-center text-slate-400 text-sm">
+              No results for "{query}"
+            </p>
           )}
-          {results.map(r => (
-            <button
-              key={r.id}
-              onClick={() => { onSelect(r); onClose() }}
-              className="w-full flex items-start gap-3 px-4 py-2.5 hover:bg-white/5 text-left transition-colors group"
-            >
-              <span className={cn('mt-0.5 shrink-0', typeColors[r.type])}>{typeIcons[r.type]}</span>
-              <div className="min-w-0 flex-1">
-                <div className="text-sm text-white leading-tight break-words [overflow-wrap:anywhere]">{r.title}</div>
-                <div className="text-xs text-slate-500 leading-relaxed break-words [overflow-wrap:anywhere]">{r.subtitle}</div>
-              </div>
-              <span className={cn('text-xs capitalize shrink-0 mt-0.5 opacity-60', typeColors[r.type])}>
-                {r.type}
-              </span>
-            </button>
-          ))}
+          <div id={listboxId} role="listbox" aria-label="Search results" hidden={results.length === 0}>
+            {results.map((r, idx) => {
+              const isActive = idx === safeActiveIndex
+              return (
+                <button
+                  key={`${r.type}:${r.id}:${idx}`}
+                  id={`${listboxId}-option-${idx}`}
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={isActive}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onMouseDown={e => e.preventDefault()}
+                  onClick={() => { onSelect(r); onClose() }}
+                  className={cn(
+                    'w-full flex items-start gap-3 px-4 py-2.5 text-left transition-colors group border-l-2',
+                    isActive
+                      ? 'bg-teal-500/15 border-teal-400'
+                      : 'border-transparent hover:bg-white/5'
+                  )}
+                >
+                  <span className={cn('mt-0.5 shrink-0', typeColors[r.type])} aria-hidden="true">{typeIcons[r.type]}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm text-white leading-tight break-words [overflow-wrap:anywhere]">{r.title}</div>
+                    <div className="text-xs text-slate-400 leading-relaxed break-words [overflow-wrap:anywhere]">{r.subtitle}</div>
+                  </div>
+                  <span className={cn('text-xs capitalize shrink-0 mt-0.5', typeColors[r.type])}>
+                    {r.type}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
 
         {/* Footer */}
-        <div className="px-3 py-2 border-t border-slate-600/40 flex gap-4 text-xs text-slate-600">
+        <div className="px-3 py-2 border-t border-slate-600/40 flex flex-wrap gap-4 text-xs text-slate-400">
+          <span>↑↓ Navigate</span>
           <span>↵ Select</span>
           <span>Esc Close</span>
           <span>⌘K Open</span>

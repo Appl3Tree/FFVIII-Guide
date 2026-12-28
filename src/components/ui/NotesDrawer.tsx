@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { ArrowRight, Check, ClipboardList, GripHorizontal, NotebookPen, Pencil, Pin, Plus, Trash2, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { useDialogA11y } from './useDialogA11y'
 import type { Chapter } from '../../types'
 
 interface Props {
@@ -33,7 +34,10 @@ interface NotePanelProps {
 
 type ResizeDirection = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 type NotesTab = 'page' | 'all'
+type PanelSize = { width: number; height: number }
+type PanelBounds = PanelSize & { x: number; y: number }
 
+const PANEL_MARGIN = 8
 const GLOBAL_NOTE_ID = 'global:priorities'
 const quickNotes = [
   'Junction focus: ',
@@ -89,6 +93,22 @@ function noteChapterId(id: string) {
   return id.startsWith('chapter:') ? id.replace(/^chapter:/, '') : null
 }
 
+function clampPanelSize(width: number, height: number): PanelSize {
+  const maxWidth = Math.max(0, window.innerWidth - PANEL_MARGIN * 2)
+  const maxHeight = Math.max(0, window.innerHeight - PANEL_MARGIN * 2)
+  return {
+    width: Math.min(Math.max(width, 300), maxWidth),
+    height: Math.min(Math.max(height, 260), maxHeight),
+  }
+}
+
+function clampPanelPosition(x: number, y: number, { width, height }: PanelSize) {
+  return {
+    x: Math.min(Math.max(x, PANEL_MARGIN), window.innerWidth - width - PANEL_MARGIN),
+    y: Math.min(Math.max(y, PANEL_MARGIN), window.innerHeight - height - PANEL_MARGIN),
+  }
+}
+
 export function NotesDrawer({
   open,
   chapter,
@@ -101,8 +121,7 @@ export function NotesDrawer({
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<NotesTab>('page')
-  const [position, setPosition] = useState<{ x: number; y: number } | null>(null)
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null)
+  const [bounds, setBounds] = useState<PanelBounds | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
   const dragRef = useRef<{ pointerId: number; offsetX: number; offsetY: number } | null>(null)
   const resizeRef = useRef<{
@@ -143,71 +162,29 @@ export function NotesDrawer({
     }
   }, [open])
 
-  useEffect(() => {
-    if (open) {
-      const margin = 8
-      const isWide = window.innerWidth >= 640
-      const defaultWidth = Math.min(window.innerWidth - margin * 2, isWide ? 352 : 360)
-      const defaultHeight = Math.min(window.innerHeight - margin * 2, isWide ? 500 : 320)
-      const nextSize = clampPanelSize(defaultWidth, defaultHeight)
-      setSize(nextSize)
-      setPosition({
-        x: Math.max(margin, window.innerWidth - nextSize.width - margin),
-        y: isWide
-          ? Math.min(64, Math.max(margin, window.innerHeight - nextSize.height - margin))
-          : Math.max(margin, window.innerHeight - nextSize.height - 76),
-      })
-    } else {
-      setPosition(null)
-      setSize(null)
-    }
+  useLayoutEffect(() => {
+    if (!open) return
+
+    const isWide = window.innerWidth >= 640
+    const size = clampPanelSize(isWide ? 352 : 360, isWide ? 500 : 320)
+    setBounds({
+      ...size,
+      ...clampPanelPosition(window.innerWidth - size.width - PANEL_MARGIN, isWide ? 64 : window.innerHeight - size.height - 76, size),
+    })
+
+    const reclamp = () => setBounds(current => {
+      if (!current) return current
+      const size = clampPanelSize(current.width, current.height)
+      const { x, y } = clampPanelPosition(current.x, current.y, size)
+      return x === current.x && y === current.y && size.width === current.width && size.height === current.height
+        ? current
+        : { ...size, x, y }
+    })
+    window.addEventListener('resize', reclamp)
+    return () => window.removeEventListener('resize', reclamp)
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    const handler = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [open, onClose])
-
-  function clampPanelPosition(nextX: number, nextY: number) {
-    const panel = panelRef.current
-    const rect = panel?.getBoundingClientRect()
-    const width = rect?.width ?? Math.min(window.innerWidth - 16, 352)
-    const height = rect?.height ?? Math.min(window.innerHeight - 96, 520)
-    const margin = 8
-    return {
-      x: Math.min(Math.max(nextX, margin), Math.max(margin, window.innerWidth - width - margin)),
-      y: Math.min(Math.max(nextY, margin), Math.max(margin, window.innerHeight - height - margin)),
-    }
-  }
-
-  function clampPanelSize(nextWidth: number, nextHeight: number) {
-    const margin = 8
-    const maxWidth = Math.max(220, window.innerWidth - margin * 2)
-    const maxHeight = Math.max(240, window.innerHeight - margin * 2)
-    const minWidth = Math.min(300, maxWidth)
-    const minHeight = Math.min(260, maxHeight)
-
-    return {
-      width: Math.min(Math.max(nextWidth, minWidth), maxWidth),
-      height: Math.min(Math.max(nextHeight, minHeight), maxHeight),
-    }
-  }
-
-  function applyPanelSize(width: number, height: number, left?: number, top?: number) {
-    const nextSize = clampPanelSize(width, height)
-    setSize(nextSize)
-    if (typeof left === 'number' && typeof top === 'number') {
-      const margin = 8
-      setPosition({
-        x: Math.min(Math.max(left, margin), Math.max(margin, window.innerWidth - nextSize.width - margin)),
-        y: Math.min(Math.max(top, margin), Math.max(margin, window.innerHeight - nextSize.height - margin)),
-      })
-    }
-  }
+  useDialogA11y({ open, dialogRef: panelRef, onClose, modal: false })
 
   function applyDirectedResize(
     direction: ResizeDirection,
@@ -229,7 +206,7 @@ export function NotesDrawer({
     const nextLeft = growsWest ? startLeft + startWidth - nextSize.width : startLeft
     const nextTop = growsNorth ? startTop + startHeight - nextSize.height : startTop
 
-    applyPanelSize(nextSize.width, nextSize.height, nextLeft, nextTop)
+    setBounds({ ...nextSize, ...clampPanelPosition(nextLeft, nextTop, nextSize) })
   }
 
   function handleDragStart(event: PointerEvent<HTMLElement>) {
@@ -242,7 +219,6 @@ export function NotesDrawer({
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
     }
-    setPosition({ x: rect.left, y: rect.top })
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
@@ -264,8 +240,6 @@ export function NotesDrawer({
       startLeft: rect.left,
       startTop: rect.top,
     }
-    setPosition({ x: rect.left, y: rect.top })
-    setSize({ width: rect.width, height: rect.height })
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
@@ -287,13 +261,14 @@ export function NotesDrawer({
   function handleResizeEnd(event: PointerEvent<HTMLButtonElement>) {
     if (resizeRef.current?.pointerId === event.pointerId) {
       resizeRef.current = null
-      event.currentTarget.releasePointerCapture(event.pointerId)
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
     }
   }
 
   function handleResizeKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>, direction: ResizeDirection) {
     if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(event.key)) return
     event.preventDefault()
+    event.stopPropagation()
 
     const panel = panelRef.current
     if (!panel) return
@@ -320,13 +295,15 @@ export function NotesDrawer({
   function handleDragMove(event: PointerEvent<HTMLElement>) {
     const drag = dragRef.current
     if (!drag || drag.pointerId !== event.pointerId) return
-    setPosition(clampPanelPosition(event.clientX - drag.offsetX, event.clientY - drag.offsetY))
+    const x = event.clientX - drag.offsetX
+    const y = event.clientY - drag.offsetY
+    setBounds(current => current && { ...current, ...clampPanelPosition(x, y, current) })
   }
 
   function handleDragEnd(event: PointerEvent<HTMLElement>) {
     if (dragRef.current?.pointerId === event.pointerId) {
       dragRef.current = null
-      event.currentTarget.releasePointerCapture(event.pointerId)
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
     }
   }
 
@@ -336,15 +313,14 @@ export function NotesDrawer({
         <div className="pointer-events-none fixed inset-0 z-[60]">
           <aside
             ref={panelRef}
+            role="dialog"
+            aria-label="Player Notes"
+            tabIndex={-1}
             data-notes-panel="true"
             className="pointer-events-auto fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-2 flex flex-col overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-950/95 shadow-2xl shadow-black/70 sm:bottom-auto sm:right-4 sm:top-16"
-            style={{
-              width: size ? `${size.width}px` : 'min(calc(100vw - 1rem), 22rem)',
-              height: size ? `${size.height}px` : undefined,
-              maxHeight: size ? undefined : 'min(68dvh, 30rem)',
-              pointerEvents: 'auto',
-              ...(position ? { left: position.x, top: position.y, right: 'auto', bottom: 'auto' } : {}),
-            }}
+            style={bounds
+              ? { width: bounds.width, height: bounds.height, left: bounds.x, top: bounds.y, right: 'auto', bottom: 'auto' }
+              : { width: 'min(calc(100vw - 1rem), 22rem)', maxHeight: 'min(68dvh, 30rem)' }}
           >
             <header
               className="shrink-0 cursor-grab touch-none border-b border-slate-800/80 px-3 py-2.5 active:cursor-grabbing"
@@ -356,11 +332,11 @@ export function NotesDrawer({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-teal-300">
-                    <NotebookPen size={15} />
+                    <NotebookPen size={15} aria-hidden="true" />
                     <h2 className="text-sm font-semibold">Player Notes</h2>
-                    <GripHorizontal size={14} className="text-slate-600" aria-hidden="true" />
+                    <GripHorizontal size={14} className="text-slate-400" aria-hidden="true" />
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
                     Drag header to move. Drag edges to resize.
                   </p>
                 </div>
@@ -369,7 +345,7 @@ export function NotesDrawer({
                   onClick={onClose}
                   aria-label="Close notes"
                   onPointerDown={event => event.stopPropagation()}
-                  className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-900 hover:text-slate-200"
+                  className="relative z-10 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-900 hover:text-slate-200"
                 >
                   <X size={16} />
                 </button>
@@ -378,7 +354,7 @@ export function NotesDrawer({
 
             <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
               <div className="flex min-h-full flex-col gap-3">
-                <div className="grid shrink-0 grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-950/55 p-1">
+                <div role="group" aria-label="Notes view" className="grid shrink-0 grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-950/55 p-1">
                   {([
                     ['page', 'Current Page'],
                     ['all', 'All Notes'],
@@ -386,6 +362,7 @@ export function NotesDrawer({
                     <button
                       key={tab}
                       type="button"
+                      aria-pressed={activeTab === tab}
                       onClick={() => {
                         setEditingId(null)
                         setActiveTab(tab)
@@ -394,7 +371,7 @@ export function NotesDrawer({
                         'rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors',
                         activeTab === tab
                           ? 'bg-slate-800 text-slate-100 shadow-sm'
-                          : 'text-slate-500 hover:bg-slate-900/70 hover:text-slate-300'
+                          : 'text-slate-400 hover:bg-slate-900/70 hover:text-slate-200'
                       )}
                     >
                       {label}
@@ -437,7 +414,7 @@ export function NotesDrawer({
                     />
 
                     {!hasCurrentPageNotes && !editingId && (
-                      <p className="mt-auto rounded-lg border border-dashed border-slate-800 px-3 py-2 text-xs leading-relaxed text-slate-500">
+                      <p className="mt-auto rounded-lg border border-dashed border-slate-800 px-3 py-2 text-xs leading-relaxed text-slate-400">
                         Add a priority or page note when there is something you want kept handy.
                       </p>
                     )}
@@ -445,7 +422,7 @@ export function NotesDrawer({
                 ) : (
                   <section className="flex min-h-0 flex-1 flex-col gap-2">
                     {allNoteEntries.length === 0 ? (
-                      <p className="rounded-lg border border-dashed border-slate-800 px-3 py-2 text-xs leading-relaxed text-slate-500">
+                      <p className="rounded-lg border border-dashed border-slate-800 px-3 py-2 text-xs leading-relaxed text-slate-400">
                         No saved notes yet. Add one from Current Page when something is worth tracking.
                       </p>
                     ) : (
@@ -464,7 +441,7 @@ export function NotesDrawer({
                                     {isGlobal ? 'Current Priorities' : linkedChapter?.title ?? noteLabel(id)}
                                   </h3>
                                 </div>
-                                <p className="mt-1 truncate text-xs text-slate-500">
+                                <p className="mt-1 truncate text-xs text-slate-400">
                                   {isGlobal
                                     ? 'Always available'
                                     : linkedChapter
@@ -497,14 +474,14 @@ export function NotesDrawer({
                                 <button
                                   type="button"
                                   onClick={() => onDeleteNote(id)}
-                                  className="rounded-md p-1.5 text-slate-600 transition-colors hover:bg-slate-950/70 hover:text-rose-300"
+                                  className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-950/70 hover:text-rose-300"
                                   aria-label={`Delete ${isGlobal ? 'current priorities' : linkedChapter?.title ?? noteLabel(id)} note`}
                                 >
                                   <Trash2 size={13} />
                                 </button>
                               </div>
                             </div>
-                            <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-line rounded-lg border border-slate-800 bg-slate-950/45 px-3 py-2 text-sm leading-relaxed text-slate-200">
+                            <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-line rounded-lg border border-slate-800 bg-slate-950/45 px-3 py-2 text-sm leading-relaxed text-slate-200 [overflow-wrap:anywhere]">
                               {value}
                             </p>
                           </article>
@@ -530,7 +507,7 @@ export function NotesDrawer({
                 onPointerCancel={handleResizeEnd}
                 onKeyDown={event => handleResizeKeyDown(event, handle.direction)}
                 className={cn(
-                  'absolute touch-none rounded-md text-transparent outline-none transition-colors focus:bg-teal-400/20 focus:ring-2 focus:ring-teal-400/40',
+                  'absolute touch-none rounded-md text-transparent transition-colors focus-visible:bg-teal-400/20 focus-visible:ring-2 focus-visible:ring-teal-400/60',
                   handle.className
                 )}
               >
@@ -583,14 +560,14 @@ function NotePanel({
             {icon}
             <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-300">{title}</h3>
           </div>
-          <p className="mt-1 truncate text-xs text-slate-500">{subtitle}</p>
+          <p className="mt-1 truncate text-xs text-slate-400">{subtitle}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {hasContent && !isEditing && (
             <button
               type="button"
               onClick={() => onDeleteNote(id)}
-              className="rounded-md p-1.5 text-slate-600 transition-colors hover:bg-slate-950/70 hover:text-rose-300"
+              className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-950/70 hover:text-rose-300"
               aria-label={`Clear ${title.toLowerCase()}`}
             >
               <Trash2 size={13} />
@@ -615,12 +592,14 @@ function NotePanel({
         <div className="mt-3 flex min-h-0 flex-1 flex-col gap-2">
           <textarea
             value={value}
+            maxLength={4000}
             onChange={event => onUpdateNote(id, event.target.value)}
             disabled={disabled}
+            aria-label={`${title} note`}
             placeholder={placeholder}
             style={{ minHeight: '10rem' }}
             className={cn(
-              'min-h-[10rem] w-full flex-1 resize-none rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm leading-relaxed text-slate-200 placeholder:text-slate-600 focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
+              'min-h-[10rem] w-full flex-1 resize-none rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm leading-relaxed text-slate-200 placeholder:text-slate-400 focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
               styles.focus
             )}
           />
@@ -630,7 +609,7 @@ function NotePanel({
                 value={selectedQuickNote}
                 onChange={event => setSelectedQuickNote(event.target.value)}
                 aria-label="Choose note template"
-                className="min-w-0 rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-xs text-slate-300 outline-none transition-colors focus:border-teal-500/50 focus:ring-2 focus:ring-teal-500/15"
+                className="min-w-0 rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-xs text-slate-300 transition-colors focus:border-teal-500/50 focus:ring-2 focus:ring-teal-500/15"
               >
                 {quickActions.map(snippet => (
                   <option key={snippet} value={snippet}>
@@ -654,8 +633,8 @@ function NotePanel({
           className={cn(
             'mt-3 rounded-lg border px-3 py-2 text-sm leading-relaxed',
             hasContent
-              ? 'max-h-52 overflow-y-auto whitespace-pre-line border-slate-800 bg-slate-950/45 text-slate-200'
-              : 'border-dashed border-slate-800 bg-slate-950/25 text-xs text-slate-600'
+              ? 'max-h-52 overflow-y-auto whitespace-pre-line border-slate-800 bg-slate-950/45 text-slate-200 [overflow-wrap:anywhere]'
+              : 'border-dashed border-slate-800 bg-slate-950/25 text-xs text-slate-400'
           )}
         >
           {hasContent ? value : placeholder}

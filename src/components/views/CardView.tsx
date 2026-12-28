@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Checkbox } from '../ui/Checkbox'
@@ -43,11 +43,11 @@ function cardModSequence(cardName: string, mod: string): string[] | null {
 function CardFace({ top, left, right, bottom }: { top: number; left: number; right: number; bottom: number }) {
   const fmt = (n: number) => n === 10 ? 'A' : String(n)
   return (
-    <div className="w-12 h-12 bg-gradient-to-br from-slate-700/80 to-slate-900 border border-teal-500/40 rounded-md flex flex-col items-center justify-center text-sm font-mono relative shrink-0">
-      <span className="absolute top-0.5 left-1/2 -translate-x-1/2 text-teal-300/90 leading-none">{fmt(top)}</span>
-      <span className="absolute left-1 top-1/2 -translate-y-1/2 text-teal-300/90 leading-none">{fmt(left)}</span>
-      <span className="absolute right-1 top-1/2 -translate-y-1/2 text-teal-300/90 leading-none">{fmt(right)}</span>
-      <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-teal-300/90 leading-none">{fmt(bottom)}</span>
+    <div className="w-12 h-12 bg-gradient-to-br from-slate-800/80 to-slate-900 border border-teal-500/40 rounded-md flex flex-col items-center justify-center text-sm font-mono text-teal-300 relative shrink-0">
+      <span className="absolute top-0.5 left-1/2 -translate-x-1/2 leading-none">{fmt(top)}</span>
+      <span className="absolute left-1 top-1/2 -translate-y-1/2 leading-none">{fmt(left)}</span>
+      <span className="absolute right-1 top-1/2 -translate-y-1/2 leading-none">{fmt(right)}</span>
+      <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 leading-none">{fmt(bottom)}</span>
     </div>
   )
 }
@@ -57,6 +57,7 @@ export function CardView({ cards, completedItems, onToggleItem, items, state, on
   const [filterType, setFilterType] = useState<'all' | Card['type']>('all')
   const [hideObtained, setHideObtained] = useState(false)
   const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
 
   const obtained = cards.filter(c => completedItems[c.id]).length
   const levels = [...new Set(cards.map(c => c.level))].sort((a, b) => a - b)
@@ -100,30 +101,36 @@ export function CardView({ cards, completedItems, onToggleItem, items, state, on
 
       <div className="glass-panel p-3 space-y-2.5">
         <div className="relative">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+          <Search size={13} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
+            ref={searchRef}
             type="text"
+            aria-label="Search cards"
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search card, player, location, or Card Mod result..."
-            className="w-full bg-slate-800/60 border border-slate-700/60 rounded-lg pl-8 pr-8 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-indigo-500/40"
+            className="w-full rounded-lg border border-slate-700/60 bg-slate-800/60 py-2 pl-8 pr-10 text-sm text-slate-200 placeholder-slate-400"
           />
           {query && (
             <button
-              onClick={() => setQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+              type="button"
+              onClick={() => {
+                setQuery('')
+                searchRef.current?.focus()
+              }}
+              className="absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded text-slate-400 hover:text-slate-200"
               aria-label="Clear card search"
             >
-              <X size={13} />
+              <X size={13} aria-hidden="true" />
             </button>
           )}
         </div>
         <div className="space-y-1.5">
           <p className="text-xs text-slate-600">Level</p>
           <div className="flex flex-wrap gap-1">
-            <button onClick={() => setFilterLevel('all')} className={filterBtn(filterLevel === 'all')}>All</button>
+            <button type="button" aria-pressed={filterLevel === 'all'} onClick={() => setFilterLevel('all')} className={filterBtn(filterLevel === 'all')}>All</button>
             {levels.map(l => (
-              <button key={l} onClick={() => setFilterLevel(String(l))} className={filterBtn(filterLevel === String(l))}>
+              <button key={l} type="button" aria-pressed={filterLevel === String(l)} onClick={() => setFilterLevel(String(l))} className={filterBtn(filterLevel === String(l))}>
                 L{l}
               </button>
             ))}
@@ -133,33 +140,34 @@ export function CardView({ cards, completedItems, onToggleItem, items, state, on
           <p className="text-xs text-slate-600">Type</p>
           <div className="flex flex-wrap gap-1">
             {(['all', 'monster', 'boss', 'gf', 'player'] as const).map(t => (
-              <button key={t} onClick={() => setFilterType(t)} className={filterBtn(filterType === t)}>
+              <button key={t} type="button" aria-pressed={filterType === t} onClick={() => setFilterType(t)} className={filterBtn(filterType === t)}>
                 {TYPE_LABELS[t] ?? t}
               </button>
             ))}
           </div>
         </div>
-        <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-500 hover:text-slate-300 transition-colors">
-          <input type="checkbox" checked={hideObtained} onChange={e => setHideObtained(e.target.checked)} className="sr-only" />
-          <span className={cn('w-3 h-3 rounded border', hideObtained ? 'border-indigo-500 bg-indigo-900/60' : 'border-slate-600')} />
-          Hide obtained ({obtained})
-        </label>
+        <Checkbox
+          checked={hideObtained}
+          onChange={() => setHideObtained(value => !value)}
+          label={`Hide obtained (${obtained})`}
+          strikeThrough={false}
+          className="w-fit py-1"
+        />
       </div>
 
       <div className="glass-panel overflow-hidden">
         {filtered.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-600">No cards match "{query}"</p>
+          <p className="px-4 py-8 text-center text-sm text-slate-400 [overflow-wrap:anywhere]">No cards match "{query}"</p>
         ) : (
           <div className="grid grid-cols-1 xl:grid-cols-2">
             {filtered.map((c) => {
             const cardModPath = c.cardMod ? cardModSequence(c.name, c.cardMod) : null
             return (
             <div key={c.id} className={cn(
-              'px-4 py-2.5 flex items-start gap-3 border-b border-slate-800/50',
-              'xl:[&:nth-child(odd)]:border-r xl:[&:nth-child(odd)]:border-slate-800/40',
-              completedItems[c.id] && 'opacity-30'
+              'min-w-0 px-4 py-2.5 flex items-start gap-2 sm:gap-3 border-b border-slate-800/50',
+              'xl:[&:nth-child(odd)]:border-r xl:[&:nth-child(odd)]:border-slate-800/40'
             )}>
-              <Checkbox checked={!!completedItems[c.id]} onChange={() => onToggleItem(c.id)} className="shrink-0" />
+              <Checkbox checked={!!completedItems[c.id]} onChange={() => onToggleItem(c.id)} ariaLabel={`${c.name} card obtained`} />
               {c.image ? (
                 <div className="flex flex-col items-center shrink-0">
                   <img
@@ -170,7 +178,7 @@ export function CardView({ cards, completedItems, onToggleItem, items, state, on
                     loading="lazy"
                     className="w-14 h-14 object-contain rounded-md border border-slate-700/60 bg-slate-950/60"
                   />
-                  <div className="flex gap-1 mt-1 text-[9px] font-mono text-teal-400/80 justify-center">
+                  <div className="flex gap-1 mt-1 text-[9px] font-mono text-teal-300 justify-center">
                     <span title="Top">{c.top === 10 ? 'A' : c.top}</span>
                     <span className="text-slate-600">/</span>
                     <span title="Left">{c.left === 10 ? 'A' : c.left}</span>
@@ -185,7 +193,7 @@ export function CardView({ cards, completedItems, onToggleItem, items, state, on
               )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className={cn('text-sm font-medium', completedItems[c.id] ? 'line-through text-slate-600' : 'text-slate-100')}>
+                  <span className={cn('text-sm font-medium [overflow-wrap:anywhere]', completedItems[c.id] ? 'line-through text-slate-400' : 'text-slate-100')}>
                     {c.name}
                   </span>
                   <Badge variant={TYPE_VARIANTS[c.type]}>{c.type}</Badge>

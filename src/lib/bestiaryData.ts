@@ -1,331 +1,213 @@
+import compactBestiaryUrl from '../data/ff8_bestiary_compact.json?url'
 import type { Enemy } from '../types'
+import { COMBAT_STAT_KEYS, evaluateCompactStat, type CombatStatFormulas, type EnemyWithCompactStats } from './enemyLevelData'
 
-export type CanonicalValue = {
-  text?: string
-  lines?: string[]
-  collapsibles?: Array<{ label?: string; text?: string; lines?: string[] }>
-  links?: Array<{ text?: string; url?: string }>
-}
+export const ELEMENT_KEYS = ['fire', 'ice', 'thunder', 'earth', 'poison', 'wind', 'water', 'holy'] as const
+type ElementKey = typeof ELEMENT_KEYS[number]
+export type CompactAffinity = number | 'Varies' | 'Miss'
+export type BestiaryCategory = 'Enemies' | 'Bosses' | 'Chocobo World'
+export type CompactBand<T> = [lvMin: number, lvMax: number, value: T]
+// A one-element tuple preserves the source's exact numerator out of 256.
+export type CompactItemOutcome = [name: string, quantity: number, chance?: number | [weight256: number]]
+export type CompactLoot = [chance: number | null, normal: CompactItemOutcome[], rare?: CompactItemOutcome[]]
+type CardOutcome = [name: string, chance?: number]
+type CompactCards = { outcomes?: CardOutcome[]; drop?: CardOutcome; cannotCard?: true }
 
-export type CanonicalField = {
-  key?: string
-  label?: string
-  percent?: number | null
-  value?: CanonicalValue
-}
-
-export type CanonicalBand = {
-  label?: string
-  min_level: number
-  max_level: number
-  fields?: CanonicalField[]
-  entries?: Array<{ name?: string }>
-  field?: CanonicalField
-  result_text?: string
-}
-
-export interface CanonicalBestiaryRecord {
+export interface CompactBestiaryRecord {
   id: string
-  name?: string
-  base_name?: string
-  roster_section?: string
-  page_type?: string
-  source_url?: string
-  canonical_page_url?: string
-  page_title?: string
-  source_section?: string
-  processing_status?: string
-  stats_section_present?: boolean
-  unresolved_detail?: string
-  unresolved_reason?: string
-  level?: { min?: number; max?: number; fixed?: boolean }
-  classification?: {
-    fields?: CanonicalField[]
-    tables?: Array<{ title?: string; headers?: string[]; rows?: string[][] }>
-    type_from_page?: string
-  }
-  elements?: { entries?: Array<{ key?: string; label?: string; value?: CanonicalValue }> }
-  statuses?: { entries?: Array<{ label?: string; value?: CanonicalValue }> }
-  draw?: CanonicalBand[]
-  abilities?: CanonicalBand[]
-  items?: { level_bands?: CanonicalBand[] }
-  stats?: { rows?: Array<{ values?: Record<string, number | string> }> }
-  cards?: { fields?: CanonicalField[] }
-  devour?: CanonicalBand[] | { field?: CanonicalField; result_text?: string }
-  rewards?: { fields?: CanonicalField[]; ap?: string; exp_column?: string }
-  formulas?: Record<string, { label?: string; source_text?: string }>
-  source_notes?: string[]
+  name: string
+  category: BestiaryCategory
+  guideId?: string
+  imageId?: string
+  superboss?: true
+  debug?: true
+  lvMin: number
+  lvMax: number
+  encounterLvMax?: number
+  stats: Partial<CombatStatFormulas>
+  ap?: number
+  enemyClass?: string
+  elements?: Partial<Record<ElementKey, CompactAffinity>>
+  gravityVulnerable?: boolean
+  statusHitRates?: Record<string, number>
+  scan?: string
+  locations?: string[]
+  notes?: string[]
+  versionNote?: string
+  draw?: CompactBand<string[]>[]
+  abilities?: CompactBand<string[]>[]
+  mug?: CompactBand<CompactLoot>[]
+  drops?: CompactBand<CompactLoot>[]
+  devour?: CompactBand<string>[]
+  levelNotes?: CompactBand<string[]>[]
+  cards?: CompactCards
 }
 
-export type CanonicalBestiaryData = { enemies: CanonicalBestiaryRecord[] }
-type CanonicalRecord = CanonicalBestiaryRecord
+export type CompactBestiaryData = { enemies: CompactBestiaryRecord[] }
 
-const EXPLICIT_ID_MAP: Record<string, string> = {
-  'enemy-blobra': 'blobra',
-  'enemy-bgh251f2-1': 'bgh251f2-from-missile-base',
-  'enemy-bgh251f2-2': 'bgh251f2-from-fishermans-horizon',
-  'enemy-droma': 'droma-assists-trauma',
-  'enemy-edea-1': 'edea',
-  'enemy-edea-2': 'edea',
-  'enemy-esthar-soldier-cyborg': 'esthar-soldier-1',
-  'enemy-esthar-soldier': 'esthar-soldier',
-  'enemy-fujin': 'fujin',
-  'enemy-fujin-2': 'fujin',
-  'enemy-helix': 'helix-assists-ultimecia',
-  'enemy-left-orb': 'left-orb-part-of-norg-pod',
-  'enemy-left-probe': 'left-probe-part-of-mobile-type-8',
-  'enemy-norg-pod': 'norg-pod-assists-norg',
-  'enemy-propagator': 'propagator-purple',
-  'enemy-raijin-1': 'raijin',
-  'enemy-raijin-2': 'raijin',
-  'enemy-raijin-3': 'raijin',
-  'enemy-raldo': 'raldo-assists-granaldo',
-  'enemy-right-orb': 'right-orb-part-of-norg-pod',
-  'enemy-right-probe': 'right-probe-part-of-mobile-type-8',
-  'enemy-rinoa': 'rinoa-hostage-of-adel',
-  'enemy-seifer-1': 'seifer',
-  'enemy-seifer-2': 'seifer',
-  'enemy-seifer-3': 'seifer',
-  'enemy-seifer-4': 'seifer',
-  'enemy-ultimecia-1': 'ultimecia',
-  'enemy-ultimecia-griever': 'ultimecia-griver-form-a',
-  'enemy-ultimecia-final': 'ultimecia-final-boss',
-  'enemy-ultimecia-final-lower': 'ultimecia-final-boss',
-  'enemy-biggs-1': 'biggs',
-  'enemy-biggs-2': 'biggs',
-  'enemy-red-bat': 'red-bat',
-  'enemy-wedge-1': 'wedge',
-  'enemy-wedge-2': 'wedge',
-}
+let loadingBestiary: Promise<CompactBestiaryData> | undefined
 
-function cleanText(value: string | undefined) {
-  return value
-    ?.replace(/\s+/g, ' ')
-    .replace(/%\)(?=[A-Z])/g, '%) ')
-    .replace(/:(?=[A-Z])/g, ': ')
-    .trim() ?? ''
-}
-
-function valueText(value: CanonicalValue | undefined) {
-  if (!value) return ''
-  if (value.collapsibles?.length) {
-    return value.collapsibles
-      .map(item => cleanText(`${item.label ?? ''} ${item.text ?? ''}`))
-      .filter(Boolean)
-      .join('; ')
-  }
-  return cleanText(value.lines?.join(' ') || value.text)
-}
-
-function fieldText(fields: CanonicalField[] | undefined, key: string) {
-  return valueText(fields?.find(field => field.key === key)?.value)
-}
-
-function fieldByLabel(fields: CanonicalField[] | undefined, label: string) {
-  const needle = label.toLowerCase()
-  return fields?.find(field => field.label?.toLowerCase().startsWith(needle))
-}
-
-function entriesForBand(band: CanonicalBand) {
-  return [...new Set((band.entries ?? []).flatMap(entry =>
-    (entry.name ?? '').split(',').map(value => cleanText(value.replace(/\[note\s+\d+\]/gi, ''))),
-  ).filter(Boolean))]
-}
-
-function percentToLegacyValue(value: string) {
-  const normalizedValue = value.trim().toLowerCase()
-  if (normalizedValue === 'miss' || normalizedValue === '0%') return 'immune'
-  if (normalizedValue.startsWith('-')) return 'absorb'
-  const percent = Number.parseFloat(normalizedValue)
-  if (!Number.isFinite(percent) || percent === 100) return 'normal'
-  const multiplier = percent / 100
-  return `x ${String(multiplier).replace('.', ',')}`
-}
-
-function canonicalElementalData(record: CanonicalRecord, fallback: Enemy['elementals']) {
-  const next = { ...fallback }
-  for (const entry of record.elements?.entries ?? []) {
-    if (!entry.key || !entry.value) continue
-    const key = entry.key.toLowerCase() as keyof Enemy['elementals']
-    if (key in next || ['fire', 'ice', 'thunder', 'earth', 'poison', 'wind', 'water', 'holy', 'gravity'].includes(key)) {
-      next[key] = percentToLegacyValue(valueText(entry.value))
-    }
-  }
-  return next
-}
-
-function canonicalBands(record: CanonicalRecord, fieldLabel: string) {
-  return (record.items?.level_bands ?? [])
-    .map(band => {
-      const field = fieldByLabel(band.fields, fieldLabel)
-      if (!field) return null
-      const value = valueText(field.value)
-      if (!value || /^nothing$/i.test(value)) return null
-      return {
-        lvMin: band.min_level,
-        lvMax: band.max_level,
-        value,
-        chance: field.percent == null ? null : `${field.percent}%`,
-      }
-    })
-    .filter((band): band is { lvMin: number; lvMax: number; value: string; chance: string | null } => Boolean(band))
-}
-
-function canonicalAbilities(record: CanonicalRecord) {
-  return (record.abilities ?? []).map(band => ({
-    lvMin: band.min_level,
-    lvMax: band.max_level,
-    abilities: entriesForBand(band),
-  })).filter(band => band.abilities.length > 0)
-}
-
-function canonicalStats(record: CanonicalRecord) {
-  return (record.stats?.rows ?? []).flatMap(row => {
-    const values = row.values ?? {}
-    const number = (key: string) => Number(values[key] ?? 0)
-    const level = number('Lv')
-    if (!level) return []
-    return [{
-      level,
-      hp: number('HP'),
-      str: number('STR'),
-      mag: number('MAG'),
-      vit: number('VIT'),
-      spr: number('SPR'),
-      spd: number('SPD'),
-      eva: number('EVA'),
-      exp: number('EXP'),
-    }]
+export function loadCompactBestiary(): Promise<CompactBestiaryData> {
+  // Fetch the fingerprinted data asset rather than caching a failed browser module import.
+  return loadingBestiary ??= fetch(compactBestiaryUrl).then(response => {
+    if (!response.ok) throw new Error(`Could not load the bestiary (${response.status})`)
+    return response.json() as Promise<CompactBestiaryData>
+  }).catch((error: unknown) => {
+    loadingBestiary = undefined
+    throw error
   })
 }
 
-function canonicalStatusNote(record: CanonicalRecord) {
-  const relevant = (record.statuses?.entries ?? [])
-    .map(entry => ({ label: cleanText(entry.label), value: valueText(entry.value) }))
-    .filter(entry => entry.label && entry.value && !/^immune$/i.test(entry.value) && !/^0%$/i.test(entry.value))
-    .slice(0, 8)
-  return relevant.map(entry => `${entry.label}: ${entry.value}`).join(' · ')
-}
+const guideIndexes = new WeakMap<CompactBestiaryData, Map<string, CompactBestiaryRecord>>()
 
-function canonicalStatusEffects(record: CanonicalRecord) {
-  return (record.statuses?.entries ?? [])
-    .map(entry => ({ name: cleanText(entry.label), chance: valueText(entry.value) }))
-    .filter(entry => entry.name && entry.chance && !/^none$/i.test(entry.chance))
-}
-
-function canonicalCardResults(record: CanonicalRecord) {
-  const fields = record.cards?.fields ?? []
-  const cardField = fields.find(field => field.key === 'card')
-  const cardLines = cardField?.value?.lines ?? (cardField?.value?.text ? [cardField.value.text] : [])
-  const outcomes = cardLines.flatMap(line => line.split(/(?<=\))(?=[A-Z])/).map(value => value.trim())).filter(Boolean)
-    .map(value => {
-      const match = value.match(/^(.*?)\s*\((\d+(?:\.\d+)?%)\)$/)
-      return match ? { name: match[1].trim(), chance: match[2] } : { name: value }
-    })
-  const dropField = fields.find(field => field.key?.startsWith('card_drop_'))
-  const dropLines = dropField?.value?.lines ?? (dropField?.value?.text ? [dropField.value.text] : [])
-  const dropName = dropLines.join(' ').trim()
-  const dropChance = dropField?.percent == null ? undefined : `${dropField.percent}%`
-  const canTurnIntoCard = !outcomes.some(outcome => /can't turn into a card/i.test(outcome.name))
-  const hasCardDrop = dropName && !/^(?:nothing|none|---)$/i.test(dropName) && dropField?.percent !== 0
-
-  return {
-    common: canTurnIntoCard ? outcomes[0] : undefined,
-    rare: canTurnIntoCard ? outcomes[1] : undefined,
-    drop: hasCardDrop ? { name: dropName, chance: dropChance } : undefined,
+function guideIndex(data: CompactBestiaryData) {
+  let index = guideIndexes.get(data)
+  if (!index) {
+    index = new Map(data.enemies.map(record => [record.guideId ?? `enemy-${record.id}`, record]))
+    guideIndexes.set(data, index)
   }
+  return index
 }
 
-function canonicalCards(record: CanonicalRecord) {
-  const fields = record.cards?.fields ?? []
-  const win = fieldText(fields, 'card')
-  const drop = fields.find(field => field.key?.startsWith('card_drop_'))
-  return {
-    cards: win ? { common: win, rare: null } : undefined,
-    cardDrop: valueText(drop?.value) || undefined,
+export function canonicalRecordForEnemy(enemy: Enemy, data: CompactBestiaryData) {
+  return guideIndex(data).get(enemy.id) ?? null
+}
+
+export function formatCompactOutcome([name, quantity, rate]: CompactItemOutcome) {
+  const chance = Array.isArray(rate) ? Math.floor(rate[0] * 10000 / 256) / 100 : rate
+  return `${name}${quantity === 1 ? '' : ` x${quantity}`}${chance == null ? '' : ` (${chance}%)`}`
+}
+
+function formatCardOutcome([name, chance]: CardOutcome): string {
+  return chance == null ? name : `${name} (${chance}%)`
+}
+
+function guideCardOutcome(outcome: CardOutcome | undefined) {
+  if (!outcome) return undefined
+  const [name, chance] = outcome
+  return { name, chance: chance == null ? undefined : `${chance}%` }
+}
+
+function elementalValue(affinity: CompactAffinity) {
+  if (affinity === 'Miss' || affinity === 0) return 'immune'
+  if (affinity === 'Varies') return 'varies'
+  if (affinity < 0) return 'absorb'
+  return affinity === 100 ? 'normal' : `x ${affinity / 100}`
+}
+
+function guideLoot(bands: CompactBand<CompactLoot>[] | undefined) {
+  return bands?.map(([lvMin, lvMax, [chance, normal, rare]]) => {
+    const outcomes = normal.map(formatCompactOutcome).join(' ')
+    const value = rare ? `Normal rates: ${outcomes}; Rare Item equipped: ${rare.map(formatCompactOutcome).join(' ')}` : outcomes
+    return { lvMin, lvMax, value: value || null, chance: chance == null ? null : `${chance}%` }
+  })
+}
+
+function hasFullStats(stats: Partial<CombatStatFormulas>): stats is CombatStatFormulas {
+  return COMBAT_STAT_KEYS.every(key => stats[key] !== undefined)
+}
+
+function mergeCanonicalEnemy(id: string, record: CompactBestiaryRecord, enemy?: Enemy): EnemyWithCompactStats {
+  const lvMin = record.lvMin
+  const lvMax = record.encounterLvMax ?? record.lvMax
+  const { hp, exp } = record.stats
+  const hpMin = hp === undefined ? enemy?.hpMin : evaluateCompactStat(hp, lvMin)
+  const hpMax = hp === undefined ? enemy?.hpMax : evaluateCompactStat(hp, lvMax)
+  const ap = record.ap ?? enemy?.ap
+  const baseExp = exp === undefined ? enemy?.exp : evaluateCompactStat(exp, lvMin)
+  if (hpMin === undefined || hpMax === undefined || ap === undefined || baseExp === undefined) {
+    throw new Error(`Incomplete combat stats for Guide encounter: ${id}`)
   }
-}
+  // The bestiary shows Draw qualifications; Guide acquisition matches the spell/GF name.
+  const draw = record.draw?.map(([lvMin, lvMax, spells]) => ({
+    lvMin, lvMax, spells: spells.map(spell => spell.replace(/\s*\(.*\)$/, '')),
+  }))
+  const abilities = record.abilities?.map(([lvMin, lvMax, abilities]) => ({ lvMin, lvMax, abilities }))
+  const mug = guideLoot(record.mug)
+  // The single Guide encounter covers all four colors, not only the Purple dossier.
+  const drops = id === 'enemy-propagator' ? undefined : guideLoot(record.drops)
+  const devour = record.devour?.map(([lvMin, lvMax, text]) => ({
+    lvMin, lvMax, value: /couldn.t devour/i.test(text) ? null : text,
+  }))
+  const statusEffects = record.statusHitRates && Object.entries(record.statusHitRates).map(([name, hitRate]) => ({
+    name, chance: hitRate === 0 ? 'Immune' : `${hitRate}%`,
+  }))
+  const statusNote = statusEffects?.filter(effect => effect.chance !== 'Immune').slice(0, 8)
+    .map(effect => `${effect.name}: ${effect.chance}`).join(' · ')
+  const elementals = { ...enemy?.elementals }
+  const weak: string[] = []
+  const resist: string[] = []
+  for (const key of ELEMENT_KEYS) {
+    const affinity = record.elements?.[key]
+    if (affinity === undefined) continue
+    const value = elementalValue(affinity)
+    elementals[key] = value
+    if (typeof affinity === 'number' && affinity > 100) weak.push(key)
+    else if (affinity === 'Miss' || (typeof affinity === 'number' && affinity < 100)) resist.push(key)
+  }
 
-function findCanonicalRecord(enemy: Enemy, records: CanonicalRecord[]) {
-  const canonicalId = EXPLICIT_ID_MAP[enemy.id] ?? enemy.id.replace(/^enemy-/, '')
-  return records.find(record => record.id === canonicalId) ?? null
-}
-
-export function canonicalRecordForEnemy(enemy: Enemy, data: CanonicalBestiaryData) {
-  return findCanonicalRecord(enemy, data.enemies)
-}
-
-function mergeCanonicalEnemy(enemy: Enemy, record: CanonicalRecord | null): Enemy {
-  if (!record) return enemy
-
-  const stats = canonicalStats(record)
-  const firstStat = stats[0]
-  const lastStat = stats[stats.length - 1]
-  const drawMagicByLevel = (record.draw ?? []).map(band => ({
-    lvMin: band.min_level,
-    lvMax: band.max_level,
-    spells: entriesForBand(band),
-  })).filter(band => band.spells.length > 0)
-  const abilitiesByLevel = canonicalAbilities(record)
-  const mugBands = canonicalBands(record, 'Mug')
-  const dropBands = canonicalBands(record, 'Item drop')
-  const devourBands = canonicalBands(record, 'Devour')
-  const classification = record.classification?.fields
-  const location = fieldText(classification, 'location')
-  const scan = fieldText(classification, 'scan')
-  const ap = Number(fieldText(classification, 'ap'))
-  const cards = canonicalCards(record)
-  const elementals = canonicalElementalData(record, enemy.elementals)
-  const statusNote = canonicalStatusNote(record)
-  const statusEffects = canonicalStatusEffects(record)
-  const weak = Object.entries(elementals).filter(([, value]) => value && /^x\s*(1[.,]5|[2-9])/i.test(value)).map(([key]) => key).join(', ')
-  const resist = Object.entries(elementals).filter(([, value]) => value && (value === 'absorb' || value === 'immune' || /^x\s*0[.,]/i.test(value))).map(([key]) => key).join(', ')
-  const canonicalDrawMagic = drawMagicByLevel.flatMap(band => band.spells).filter((spell, index, list) => list.indexOf(spell) === index)
-  const canonicalAbilitiesList = abilitiesByLevel.flatMap(band => band.abilities).filter((ability, index, list) => list.indexOf(ability) === index)
+  const cards = record.cards
+  const [common, rare] = cards?.outcomes ?? []
+  const cardResults = cards && { common: guideCardOutcome(common), rare: guideCardOutcome(rare), drop: guideCardOutcome(cards.drop) }
 
   return {
     ...enemy,
-    lvMin: record.level?.min ?? enemy.lvMin,
-    lvMax: record.level?.max ?? enemy.lvMax,
-    hpMin: firstStat?.hp ?? enemy.hpMin,
-    hpMax: lastStat?.hp ?? enemy.hpMax,
-    ap: Number.isFinite(ap) && ap > 0 ? ap : enemy.ap,
-    exp: firstStat?.exp ?? enemy.exp,
+    id,
+    name: enemy?.name ?? record.name,
+    bestiaryId: record.id,
+    isBoss: record.category === 'Bosses',
+    lvMin,
+    lvMax,
+    hpMin,
+    hpMax,
+    ap,
+    exp: baseExp,
+    lvUp: enemy?.lvUp ?? Boolean(record.statusHitRates?.['LV Up']),
+    statFormulas: hasFullStats(record.stats) ? record.stats : undefined,
     elementals,
-    elementalWeaknesses: weak || enemy.elementalWeaknesses,
-    elementalResistances: resist || enemy.elementalResistances,
-    statusVulnerabilitiesNote: statusNote || enemy.statusVulnerabilitiesNote,
-    statusEffects: statusEffects.length ? statusEffects : enemy.statusEffects,
-    whereFound: enemy.whereFound || location || undefined,
-    drawMagic: canonicalDrawMagic.length ? canonicalDrawMagic : enemy.drawMagic,
-    drawMagicByLevel: drawMagicByLevel.length ? drawMagicByLevel : enemy.drawMagicByLevel,
-    abilities: canonicalAbilitiesList.length ? canonicalAbilitiesList : enemy.abilities,
-    abilitiesByLevel: abilitiesByLevel.length ? abilitiesByLevel : enemy.abilitiesByLevel,
-    statsByLevel: stats.length ? stats : enemy.statsByLevel,
-    mug: mugBands[0]?.value ?? enemy.mug,
-    mugByLevel: mugBands.length ? mugBands.map(({ lvMin, lvMax, value, chance }) => ({ lvMin, lvMax, value, chance })) : enemy.mugByLevel,
-    mugChance: mugBands[0]?.chance ?? enemy.mugChance,
-    drop: dropBands[0]?.value ?? enemy.drop,
-    dropByLevel: dropBands.length ? dropBands.map(({ lvMin, lvMax, value, chance }) => ({ lvMin, lvMax, value, chance })) : enemy.dropByLevel,
-    dropChance: dropBands[0]?.chance ?? enemy.dropChance,
-    devour: devourBands[0]?.value ?? enemy.devour,
-    devourByLevel: devourBands.length ? devourBands.map(({ lvMin, lvMax, value }) => ({ lvMin, lvMax, value })) : enemy.devourByLevel,
-    cards: cards.cards ?? enemy.cards,
-    cardDrop: cards.cardDrop ?? enemy.cardDrop,
-    cardResults: canonicalCardResults(record),
-    scan: scan || enemy.scan,
+    elementalWeaknesses: weak.length ? weak.join(', ') : enemy?.elementalWeaknesses,
+    elementalResistances: resist.length ? resist.join(', ') : enemy?.elementalResistances,
+    gravityVulnerable: record.gravityVulnerable ?? enemy?.gravityVulnerable,
+    undead: record.enemyClass?.includes('Undead') || enemy?.undead,
+    statusEffects: statusEffects ?? enemy?.statusEffects,
+    statusVulnerabilitiesNote: statusEffects ? statusNote : enemy?.statusVulnerabilitiesNote,
+    versionNote: record.versionNote ?? enemy?.versionNote,
+    whereFound: enemy?.whereFound || record.locations?.join(' · '),
+    scan: record.scan ?? enemy?.scan ?? '',
+    drawMagic: draw ? [...new Set(draw.flatMap(band => band.spells))] : enemy?.drawMagic ?? [],
+    drawMagicByLevel: draw ?? enemy?.drawMagicByLevel,
+    abilities: abilities ? [...new Set(abilities.flatMap(band => band.abilities))] : enemy?.abilities,
+    abilitiesByLevel: abilities ?? enemy?.abilitiesByLevel,
+    mug: mug ? (mug[0]?.value ?? null) : enemy?.mug ?? null,
+    mugByLevel: mug ?? enemy?.mugByLevel,
+    mugChance: mug ? (mug[0]?.chance ?? null) : enemy?.mugChance,
+    drop: drops ? (drops[0]?.value ?? null) : enemy?.drop ?? null,
+    dropByLevel: drops ?? enemy?.dropByLevel,
+    dropChance: drops ? (drops[0]?.chance ?? null) : enemy?.dropChance,
+    devour: devour ? (devour[0]?.value ?? null) : enemy?.devour,
+    devourByLevel: devour ?? enemy?.devourByLevel,
+    cards: cards ? { common: common ? formatCardOutcome(common) : null, rare: rare ? formatCardOutcome(rare) : null } : enemy?.cards ?? { common: null, rare: null },
+    cardDrop: cards ? (cards.drop ? formatCardOutcome(cards.drop) : null) : enemy?.cardDrop ?? null,
+    cardResults: cardResults ?? enemy?.cardResults,
   }
 }
 
-/**
- * Keeps Guide encounter IDs and prose stable while replacing intrinsic enemy
- * fields with the canonical bestiary record. Unmapped or incomplete records
- * intentionally fall back to the existing Guide value.
- */
-export function createCanonicalEnemyLookup(existingEnemies: Enemy[], data: CanonicalBestiaryData) {
-  return existingEnemies.map(enemy => mergeCanonicalEnemy(enemy, findCanonicalRecord(enemy, data.enemies)))
+/** Preserve existing IDs and register compact-only records with explicit Guide IDs. */
+export function createCanonicalEnemyLookup(enemies: Enemy[], data: CompactBestiaryData): EnemyWithCompactStats[] {
+  const index = guideIndex(data)
+  const existing = new Set<string>()
+  const merged = enemies.map(enemy => {
+    existing.add(enemy.id)
+    const record = index.get(enemy.id)
+    return record ? mergeCanonicalEnemy(enemy.id, record, enemy) : enemy
+  })
+  for (const record of data.enemies) {
+    if (record.guideId && !existing.has(record.guideId)) merged.push(mergeCanonicalEnemy(record.guideId, record))
+  }
+  return merged
 }
 
-export function unresolvedCanonicalEnemyIds(existingEnemies: Enemy[], data: CanonicalBestiaryData) {
-  return existingEnemies.filter(enemy => !findCanonicalRecord(enemy, data.enemies)).map(enemy => enemy.id)
+export function unresolvedCanonicalEnemyIds(enemies: Enemy[], data: CompactBestiaryData) {
+  const index = guideIndex(data)
+  return enemies.filter(enemy => !index.has(enemy.id)).map(enemy => enemy.id)
 }

@@ -8,8 +8,20 @@ const root = process.cwd()
 const data = JSON.parse(fs.readFileSync(path.join(root, 'src/data/ff8_master.json'), 'utf8'))
 const baseUrl = process.env.APP_URL ?? 'http://localhost:5173/FFVIII-Guide/'
 const port = Number(process.env.CHROME_DEBUG_PORT ?? 9223)
-const chromePath = process.env.CHROME_PATH
-  ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+function resolveChromePath() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH
+  const candidates = [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium-browser',
+    '/usr/bin/chromium',
+  ]
+  return candidates.find(candidate => fs.existsSync(candidate)) ?? candidates[0]
+}
+
+const chromePath = resolveChromePath()
 
 const targets = [
   ...data.chapters.map(chapter => ({
@@ -17,7 +29,7 @@ const targets = [
     id: chapter.id,
     url: `${baseUrl}?audit=headless-render&chapter=${encodeURIComponent(chapter.id)}`,
   })),
-  ...['checklist', 'sidequests', 'cards', 'gfs', 'abilities', 'refinement', 'items', 'bestiary'].map(view => ({
+  ...['checklist', 'sidequests', 'cards', 'gfs', 'abilities', 'refinement', 'items', 'bestiary', 'player'].map(view => ({
     kind: 'view',
     id: view,
     url: `${baseUrl}?audit=headless-render&view=${view}&chapter=r0-about`,
@@ -319,7 +331,7 @@ async function auditResponsiveNav(send) {
   return results
 }
 
-const DESKTOP_MORE_COUNT = 5
+const DESKTOP_MORE_COUNT = 6
 
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ffviii-guide-render-audit-'))
 let chrome

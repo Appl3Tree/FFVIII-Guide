@@ -49,6 +49,9 @@ export function BlueMagicLearnedToggle({
         <p className="ml-[1.2rem] mt-0.5 text-[10px] leading-snug text-slate-500">
           {itemName ? <>Learned with: <span className="text-slate-300">{itemName}</span></> : 'Known by default'}
         </p>
+        {ability.cardModNote && (
+          <p className="ml-[1.2rem] mt-0.5 text-[10px] leading-snug text-slate-400">{ability.cardModNote}</p>
+        )}
       </div>
       <button
         type="button"
@@ -116,22 +119,24 @@ export function BlueMagicConnections({
   compact = true,
   sourceLabel,
 }: BlueMagicStateProps & { text: string; compact?: boolean; sourceLabel?: string }) {
-  const normalized = text.toLowerCase().replace(/\s+/g, ' ')
-  const references = BLUE_MAGIC.filter(ability => {
-    const itemName = itemNameFor(ability, items)
-    if (!itemName) return false
-    const escaped = itemName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:s)?(?:$|[^a-z0-9])`, 'i').test(normalized)
-  })
+  const references = useMemo(() => {
+    const normalized = text.replace(/\s+/g, ' ')
+    return BLUE_MAGIC.flatMap(ability => {
+      const itemName = itemNameFor(ability, items)
+      if (!itemName) return []
+      const escaped = itemName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:s)?(?:$|[^a-z0-9])`, 'i').test(normalized) ? [{ ability, itemName }] : []
+    })
+  }, [items, text])
   if (!references.length) return null
 
   return (
     <div className={cn('mt-2 grid gap-1.5', (references.length > 2 || !compact) && 'sm:grid-cols-2')}>
-      {references.map(ability => (
+      {references.map(({ ability, itemName }) => (
         <BlueMagicLearnedToggle
           key={ability.id}
           ability={ability}
-          itemName={itemNameFor(ability, items)}
+          itemName={itemName}
           learned={isBlueMagicLearned(state, ability.id)}
           onToggle={() => onToggle(ability.id)}
           compact={compact}

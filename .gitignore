@@ -1,6 +1,10 @@
 node_modules/
 dist/
 temp/
+tmp/
+*.swp
+*.swo
+*~
 external/
 .DS_Store
 .env

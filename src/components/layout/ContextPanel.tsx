@@ -1,10 +1,10 @@
-import { Trophy, AlertTriangle, NotebookPen } from 'lucide-react'
+import { Trophy, AlertTriangle, CheckCircle2, NotebookPen } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Checkbox } from '../ui/Checkbox'
 import { ProgressBar } from '../ui/ProgressBar'
 import { PlayerContextPanel } from './PlayerContextPanel'
 import type { PartyLevelContext } from '../../lib/enemyLevelData'
-import type { Chapter, CharacterProfile, GuardianForce, MagicSpell, MasterData, TrackerState } from '../../types'
+import type { Chapter, CharacterProfile, Checkpoint, GuardianForce, MagicSpell, MasterData, TrackerState } from '../../types'
 
 interface Props {
   chapter: Chapter | null
@@ -28,6 +28,12 @@ interface Props {
   onToggleBlueMagic: (abilityId: string, next?: boolean) => void
   onSetProgressionChapter: (chapterId: string) => void
 }
+
+const checkpointStyles = {
+  achievement: { Icon: Trophy, iconColor: 'text-yellow-400', labelColor: 'text-yellow-200' },
+  missable: { Icon: AlertTriangle, iconColor: 'text-amber-400', labelColor: 'text-amber-200' },
+  task: { Icon: CheckCircle2, iconColor: 'text-teal-400', labelColor: 'text-teal-200' },
+} satisfies Record<Checkpoint['type'], { Icon: typeof Trophy; iconColor: string; labelColor: string }>
 
 const DISC_COLORS_PANEL: Record<number, { label: string; text: string; bar: 'teal' | 'indigo' | 'violet' | 'amber' }> = {
   1: { label: 'Disc 1', text: 'text-teal-400',   bar: 'teal' },
@@ -53,7 +59,7 @@ export function ContextPanel({ chapter, data, completedItems, onToggleItem, onOp
   })
 
   return (
-    <aside className="flex h-full min-h-0 flex-col overflow-hidden px-3 py-3">
+    <aside aria-label="Progress and player context" className="flex h-full min-h-0 flex-col overflow-hidden px-3 py-3">
       <div className="flex shrink-0 items-center justify-between gap-2 px-1">
         <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Progress</h2>
         <button
@@ -64,12 +70,12 @@ export function ContextPanel({ chapter, data, completedItems, onToggleItem, onOp
             'relative inline-flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-colors',
             hasNotes
               ? 'border-teal-500/40 bg-teal-950/30 text-teal-200 hover:border-teal-400/60 hover:bg-teal-900/40'
-              : 'border-slate-800 bg-slate-900/45 text-slate-500 hover:border-slate-700 hover:text-slate-300'
+              : 'border-slate-800 bg-slate-900/45 text-slate-400 hover:border-slate-700 hover:text-slate-200'
           )}
         >
-          <NotebookPen size={13} />
+          <NotebookPen size={13} aria-hidden="true" />
           <span>Notes</span>
-          {hasNotes && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-teal-300" />}
+          {hasNotes && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-teal-300" aria-hidden="true" />}
         </button>
       </div>
 
@@ -96,32 +102,31 @@ export function ContextPanel({ chapter, data, completedItems, onToggleItem, onOp
         {chapter && chapter.checkpoints.length > 0 && (
           <div className="glass-panel p-0 overflow-hidden">
             <div className="px-3 py-2 border-b border-slate-700/40">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
                 This Chapter
               </p>
-              <p className="text-xs text-slate-400 mt-0.5 leading-relaxed break-words [overflow-wrap:anywhere]">{chapter.title}</p>
+              <p className="text-xs text-slate-300 mt-0.5 leading-relaxed break-words [overflow-wrap:anywhere]">{chapter.title}</p>
             </div>
             <div className="divide-y divide-slate-800/40 max-h-[clamp(7rem,34vh,16rem)] overflow-y-auto">
               {chapter.checkpoints.map(cp => {
                 const done = !!completedItems[cp.id]
-                const isAch = cp.type === 'achievement'
+                const { Icon, iconColor, labelColor } = checkpointStyles[cp.type]
                 return (
-                  <div key={cp.id} className={cn('px-3 py-2 flex items-start gap-2', done && 'opacity-40')}>
-                    <Checkbox checked={done} onChange={() => onToggleItem(cp.id)} className="shrink-0 mt-0.5" />
+                  <div key={cp.id} className="px-3 py-2 flex items-start gap-2">
+                    <Checkbox
+                      checked={done}
+                      onChange={() => onToggleItem(cp.id)}
+                      ariaLabel={cp.label}
+                      className="shrink-0 mt-0.5"
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1 mb-0.5">
-                        {isAch
-                          ? <Trophy size={10} className="text-yellow-500 shrink-0" />
-                          : <AlertTriangle size={10} className="text-amber-500 shrink-0" />
-                        }
-                        <span className={cn(
-                          'text-xs font-medium leading-tight',
-                          done ? 'line-through text-slate-600' : isAch ? 'text-yellow-200' : 'text-amber-200'
-                        )}>
+                        <Icon size={10} className={cn('shrink-0', iconColor)} aria-hidden="true" />
+                        <span className={cn('text-xs font-medium leading-tight', done ? 'line-through text-slate-400' : labelColor)}>
                           {cp.label}
                         </span>
                       </div>
-                      <p className="text-[10px] text-slate-500 leading-relaxed break-words [overflow-wrap:anywhere]">{cp.description}</p>
+                      <p className="text-[10px] text-slate-400 leading-relaxed break-words [overflow-wrap:anywhere]">{cp.description}</p>
                     </div>
                   </div>
                 )
@@ -131,7 +136,7 @@ export function ContextPanel({ chapter, data, completedItems, onToggleItem, onOp
         )}
 
         <div className="glass-panel p-3 space-y-2.5">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">Overall</p>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Overall</p>
           <StatRow label="Achievements" done={achDone} total={allAchs.length} color="teal" />
           <StatRow label="Missables" done={missDone} total={allMisses.length} color="amber" />
           <StatRow label="GFs" done={gfDone} total={data.lookup.gfs.length} color="violet" />
@@ -139,16 +144,16 @@ export function ContextPanel({ chapter, data, completedItems, onToggleItem, onOp
         </div>
 
         <div className="glass-panel p-3 space-y-2">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-600">By Disc</p>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">By Disc</p>
           {discBreakdown.map(({ disc, done, total }) => {
             const style = DISC_COLORS_PANEL[disc] ?? DISC_COLORS_PANEL[1]
             return (
               <div key={disc}>
                 <div className="flex justify-between text-xs mb-1">
                   <span className={cn('font-semibold', style.text)}>{style.label}</span>
-                  <span className="text-slate-500 font-mono">
+                  <span className="text-slate-400 font-mono">
                     {done}/{total}
-                    {total > 0 && <span className="text-slate-600 ml-1">({Math.round((done / total) * 100)}%)</span>}
+                    {total > 0 && <span className="ml-1">({Math.round((done / total) * 100)}%)</span>}
                   </span>
                 </div>
                 <ProgressBar value={total ? Math.round((done / total) * 100) : 0} color={style.bar} />
@@ -169,10 +174,10 @@ function StatRow({ label, done, total, color }: {
   return (
     <div>
       <div className="flex justify-between text-xs mb-1">
-        <span className="text-slate-400">{label}</span>
-        <span className="text-slate-500 font-mono">
+        <span className="text-slate-300">{label}</span>
+        <span className="text-slate-400 font-mono">
           {done}/{total}
-          {total > 0 && <span className="text-slate-600 ml-1">({pct}%)</span>}
+          {total > 0 && <span className="ml-1">({pct}%)</span>}
         </span>
       </div>
       <ProgressBar value={pct} color={color} />

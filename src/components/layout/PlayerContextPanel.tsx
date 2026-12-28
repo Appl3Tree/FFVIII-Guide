@@ -35,6 +35,9 @@ type OpenPanel = 'party' | 'magic' | 'gf' | 'blue' | null
 type MagicFilter = 'needed' | 'all'
 type GFDisplay = 'remaining' | 'all'
 
+const MAGIC_PREVIEW_ROWS = 8
+const ABILITY_PREVIEW_ROWS = 7
+
 function shortName(name: string) {
   return name.split(' ')[0]
 }
@@ -101,8 +104,10 @@ export function PlayerContextPanel({
   const abilityRows = selectedGFProgress
     ? selectedGFProgress.abilities.filter(ability => gfDisplay === 'all' || !isGFAbilityLearned(state, selectedGFProgress.gf.id, ability.name))
     : []
-  const visibleMagicRows = magicRows.slice(0, showAllMagic || magicQuery ? magicRows.length : 8)
-  const visibleAbilityRows = abilityRows.slice(0, showAllAbilities ? abilityRows.length : 7)
+  const visibleMagicRows = showAllMagic || magicQuery || magicRows.length <= MAGIC_PREVIEW_ROWS
+    ? magicRows : magicRows.slice(0, MAGIC_PREVIEW_ROWS)
+  const visibleAbilityRows = showAllAbilities || abilityRows.length <= ABILITY_PREVIEW_ROWS
+    ? abilityRows : abilityRows.slice(0, ABILITY_PREVIEW_ROWS)
 
   function togglePanel(panel: Exclude<OpenPanel, null>) {
     setOpenPanel(current => current === panel ? null : panel)
@@ -142,12 +147,12 @@ export function PlayerContextPanel({
 
         {progressionChapter && (
           <label className="mt-2 flex min-w-0 items-center gap-2 rounded-md border border-slate-800 bg-slate-950/30 px-2 py-1.5 text-[10px] text-slate-500">
-            <span className="shrink-0 uppercase tracking-wide text-slate-600">Progress</span>
+            <span className="shrink-0 uppercase tracking-wide text-slate-400">Progress</span>
             <select
               aria-label="Current Guide progression"
               value={progressionChapter.id}
               onChange={event => onSetProgressionChapter(event.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-[10px] text-slate-300 outline-none"
+              className="min-w-0 flex-1 rounded bg-transparent text-[10px] text-slate-300"
             >
               {progressionChapters.map(chapter => (
                 <option key={chapter.id} value={chapter.id}>
@@ -160,11 +165,11 @@ export function PlayerContextPanel({
 
         <div className="mt-2 grid grid-cols-2 gap-1.5 font-mono text-[10px]">
           <div className="rounded border border-slate-800 bg-slate-950/35 px-2 py-1.5">
-            <span className="block text-slate-600">Enemy levels</span>
+            <span className="block text-slate-400">Enemy levels</span>
             <span className="text-teal-200">{formatPossibleLevels(partyContext.possibleLevels)}</span>
           </div>
           <div className="rounded border border-slate-800 bg-slate-950/35 px-2 py-1.5">
-            <span className="block text-slate-600">Party average</span>
+            <span className="block text-slate-400">Party average</span>
             <span className="text-slate-200">{partyContext.averageLevel.toFixed(1)} · base {partyContext.baseLevel}</span>
           </div>
         </div>
@@ -229,7 +234,7 @@ export function PlayerContextPanel({
                     </button>
                     <span className={cn('min-w-0 flex-1 truncate text-[11px]', active ? 'text-slate-200' : 'text-slate-500')}>
                       {shortName(character.name)}
-                      {temporaryGuest(character) && <span className="ml-1 text-[9px] text-slate-700">guest</span>}
+                      {temporaryGuest(character) && <span className="ml-1 text-[9px] text-slate-400">guest</span>}
                     </span>
                     <label className="flex shrink-0 items-center gap-1 text-[10px] text-slate-600">
                       Lv
@@ -240,7 +245,7 @@ export function PlayerContextPanel({
                         max={100}
                         value={characterLevel(state, character.id)}
                         onChange={event => onSetLevel(character.id, Number(event.target.value))}
-                        className="w-10 rounded border border-slate-700/70 bg-slate-950/70 px-1 py-0.5 text-center font-mono text-[10px] text-slate-200 outline-none focus:border-teal-500/60"
+                        className="w-10 rounded border border-slate-700/70 bg-slate-950/70 px-1 py-0.5 text-center font-mono text-[10px] text-slate-200 focus:border-teal-500/60"
                       />
                     </label>
                   </div>
@@ -258,6 +263,7 @@ export function PlayerContextPanel({
                 <button
                   type="button"
                   key={character.id}
+                  aria-pressed={selectedMagicCharacter?.id === character.id}
                   onClick={() => {
                     setMagicCharacterId(character.id)
                     setShowAllMagic(false)
@@ -275,13 +281,14 @@ export function PlayerContextPanel({
             </div>
             <div className="mt-1.5 flex gap-1">
               <input
+                aria-label="Find magic"
                 value={magicQuery}
                 onChange={event => {
                   setMagicQuery(event.target.value)
                   setShowAllMagic(false)
                 }}
                 placeholder="Find magic…"
-                className="min-w-0 flex-1 rounded-md border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-[11px] text-slate-200 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
+                className="min-w-0 flex-1 rounded-md border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-400 focus:border-violet-500/60"
               />
               <FilterButton label="To-do" active={magicFilter === 'needed'} onClick={() => { setMagicFilter('needed'); setShowAllMagic(false) }} />
               <FilterButton label="All" active={magicFilter === 'all'} onClick={() => { setMagicFilter('all'); setShowAllMagic(false) }} />
@@ -295,7 +302,7 @@ export function PlayerContextPanel({
               {selectedMagicCharacter && visibleMagicRows.map(spell => {
                 const completed = isMagicCompleted(state, selectedMagicCharacter.id, spell.id)
                 return (
-                  <label key={spell.id} className={cn('flex cursor-pointer items-center gap-2 px-2 py-1.5', completed && 'opacity-55')}>
+                  <label key={spell.id} className="flex cursor-pointer items-center gap-2 px-2 py-1.5">
                     <input
                       type="checkbox"
                       checked={completed}
@@ -308,10 +315,10 @@ export function PlayerContextPanel({
               })}
               {magicRows.length === 0 && <p className="px-2 py-3 text-center text-[11px] text-slate-600">No magic matches this view.</p>}
             </div>
-            {magicRows.length > visibleMagicRows.length && (
-              <button type="button" onClick={() => setShowAllMagic(value => !value)} className="mt-1.5 flex w-full items-center justify-center gap-1 text-[10px] text-violet-300 hover:text-violet-200">
+            {!magicQuery && magicRows.length > MAGIC_PREVIEW_ROWS && (
+              <button type="button" aria-expanded={showAllMagic} onClick={() => setShowAllMagic(value => !value)} className="mt-1.5 flex w-full items-center justify-center gap-1 rounded text-[10px] text-violet-300 hover:text-violet-200">
                 {showAllMagic ? 'Show fewer' : 'Show all'}
-                {showAllMagic ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+                {showAllMagic ? <ChevronDown size={11} aria-hidden="true" /> : <ChevronRight size={11} aria-hidden="true" />}
               </button>
             )}
           </div>
@@ -342,7 +349,7 @@ export function PlayerContextPanel({
                 setSelectedGFId(event.target.value)
                 setShowAllAbilities(false)
               }}
-              className="w-full rounded-md border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-500/60"
+              className="w-full rounded-md border border-slate-800 bg-slate-950/60 px-2 py-1.5 text-[11px] text-slate-200 focus:border-emerald-500/60"
             >
               {gfProgress.map(progress => (
                 <option key={progress.gf.id} value={progress.gf.id}>
@@ -364,22 +371,22 @@ export function PlayerContextPanel({
                     key={ability.name}
                     aria-pressed={learned}
                     onClick={() => onToggleGFAbility(selectedGFProgress.gf.id, ability.name)}
-                    className="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-slate-900/70"
+                    className="flex w-full items-center gap-2 px-2 py-1.5 text-left [--focus-ring-offset:-3px] hover:bg-slate-900/70"
                   >
                     <span className={cn('flex h-4 w-4 shrink-0 items-center justify-center rounded border', learned ? 'border-emerald-400 bg-emerald-500 text-slate-950' : 'border-slate-600 text-transparent')}>
                       <Check size={10} strokeWidth={3} />
                     </span>
                     <span className={cn('min-w-0 flex-1 truncate text-[11px]', learned ? 'text-slate-500 line-through' : 'text-slate-200')}>{ability.name}</span>
-                    <span className="shrink-0 text-[9px] text-slate-700">{ability.ap > 0 ? `${ability.ap} AP` : 'pre'}</span>
+                    <span className="shrink-0 text-[9px] text-slate-400">{ability.ap > 0 ? `${ability.ap} AP` : 'pre'}</span>
                   </button>
                 )
               })}
               {selectedGFProgress && abilityRows.length === 0 && <p className="px-2 py-3 text-center text-[11px] text-emerald-300/70">All recommended abilities learned.</p>}
             </div>}
-            {gfProgress.length > 0 && abilityRows.length > visibleAbilityRows.length && (
-              <button type="button" onClick={() => setShowAllAbilities(value => !value)} className="mt-1.5 flex w-full items-center justify-center gap-1 text-[10px] text-emerald-300 hover:text-emerald-200">
+            {abilityRows.length > ABILITY_PREVIEW_ROWS && (
+              <button type="button" aria-expanded={showAllAbilities} onClick={() => setShowAllAbilities(value => !value)} className="mt-1.5 flex w-full items-center justify-center gap-1 rounded text-[10px] text-emerald-300 hover:text-emerald-200">
                 {showAllAbilities ? 'Show fewer' : 'Show all'}
-                {showAllAbilities ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+                {showAllAbilities ? <ChevronDown size={11} aria-hidden="true" /> : <ChevronRight size={11} aria-hidden="true" />}
               </button>
             )}
           </div>
@@ -432,6 +439,7 @@ function FilterButton({ label, active, onClick }: { label: string; active: boole
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
         'shrink-0 rounded-md border px-2 py-1 text-[10px] transition-colors',

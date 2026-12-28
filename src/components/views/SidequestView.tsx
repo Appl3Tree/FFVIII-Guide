@@ -101,7 +101,7 @@ function SidequestDetail({
     <article className={cn('rounded-xl border bg-slate-950/35', style.border)}>
       <header className="border-b border-slate-800/70 px-4 py-4">
         <div className="flex items-start gap-3">
-          <Checkbox checked={completed} onChange={onToggle} className="mt-1 shrink-0" />
+          <Checkbox checked={completed} onChange={onToggle} ariaLabel={`${sidequest.title} complete`} />
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               <Badge variant={style.badge}>{sidequest.category}</Badge>
@@ -160,6 +160,7 @@ function SidequestDetail({
           ))}
           {firstPlacement && onNavigateToChapter && (
             <button
+              type="button"
               onClick={() => onNavigateToChapter(firstPlacement.chapterId)}
               className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-slate-700/50 px-2.5 py-1.5 text-xs text-slate-400 transition-colors hover:border-teal-600/60 hover:text-teal-300"
             >
@@ -202,13 +203,13 @@ export function InlineSidequestBlock({
   const isPartial = !!placement?.route
 
   return (
-    <section className={cn('rounded-lg border bg-indigo-950/12', style.border, completed && 'opacity-60')}>
+    <section className={cn('rounded-lg border bg-indigo-950/12', style.border)}>
       <div className="flex items-start gap-2.5 px-3 py-2.5">
-        <Checkbox checked={completed} onChange={onToggle} className="mt-0.5 shrink-0" />
+        <Checkbox checked={completed} onChange={onToggle} ariaLabel={`${title} complete`} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <Compass size={13} className={cn(style.text, 'shrink-0')} />
-            <span className="min-w-0 break-words text-sm font-semibold text-slate-100">{title}</span>
+            <span className={cn('min-w-0 text-sm font-semibold [overflow-wrap:anywhere]', completed ? 'text-slate-400 line-through' : 'text-slate-100')}>{title}</span>
             <Badge variant={style.badge}>{sidequest.category}</Badge>
             <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-600">Optional</span>
           </div>
@@ -221,10 +222,12 @@ export function InlineSidequestBlock({
             </span>
           </div>
           <button
+            type="button"
+            aria-expanded={open}
             onClick={() => setOpen(value => !value)}
-            className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-400 transition-colors hover:text-indigo-200"
+            className="mt-2 inline-flex items-center gap-1.5 rounded text-left text-xs font-medium text-indigo-400 transition-colors hover:text-indigo-200"
           >
-            <ChevronDown size={12} className={cn('transition-transform duration-200', open && 'rotate-180')} />
+            <ChevronDown size={12} aria-hidden="true" className={cn('shrink-0 transition-transform duration-200', open && 'rotate-180')} />
             {open ? 'Hide sidequest details' : isPartial ? 'Show steps for this point' : 'Show full sidequest route'}
           </button>
 
@@ -316,21 +319,24 @@ export function SidequestView({ sidequests, completedItems, onToggleItem, onNavi
       </header>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(260px,360px)_1fr]">
-        <aside className="space-y-3">
+        <aside className="min-w-0 space-y-3">
           <div className="rounded-xl border border-slate-800/70 bg-slate-950/25 p-3">
             <div className="relative">
-              <Search size={13} className="absolute left-2.5 top-2.5 text-slate-600" />
+              <Search size={13} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-2.5 text-slate-400" />
               <input
+                aria-label="Search sidequests"
                 value={query}
                 onChange={event => setQuery(event.target.value)}
                 placeholder="Search sidequests"
-                className="w-full rounded-lg border border-slate-700/50 bg-slate-900/70 py-2 pl-8 pr-3 text-sm text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-500/60"
+                className="w-full rounded-lg border border-slate-700/50 bg-slate-900/70 py-2 pl-8 pr-3 text-sm text-slate-200 placeholder:text-slate-400 focus:border-indigo-500/60"
               />
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {categories.map(item => (
                 <button
                   key={item}
+                  type="button"
+                  aria-pressed={category === item}
                   onClick={() => setCategory(item)}
                   className={cn(
                     'rounded-md border px-2 py-1 text-xs transition-colors',
@@ -345,6 +351,8 @@ export function SidequestView({ sidequests, completedItems, onToggleItem, onNavi
               {discs.map(item => (
                 <button
                   key={item}
+                  type="button"
+                  aria-pressed={disc === item}
                   onClick={() => setDisc(item)}
                   className={cn(
                     'rounded-md border px-2 py-1 text-xs transition-colors',
@@ -370,16 +378,17 @@ export function SidequestView({ sidequests, completedItems, onToggleItem, onNavi
                 return (
                   <button
                     key={sidequest.id}
+                    type="button"
+                    aria-pressed={selectedNow}
                     onClick={() => setSelectedId(sidequest.id)}
                     className={cn(
-                      'w-full px-3 py-3 text-left transition-colors',
+                      'w-full px-3 py-3 text-left transition-colors [--focus-ring-offset:-3px]',
                       selectedNow ? 'bg-indigo-950/25' : 'hover:bg-slate-900/50',
-                      done && 'opacity-55'
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className={cn('text-sm font-semibold leading-tight', selectedNow ? 'text-slate-100' : 'text-slate-300')}>
+                        <div className={cn('text-sm font-semibold leading-tight [overflow-wrap:anywhere]', selectedNow ? 'text-slate-100' : 'text-slate-300')}>
                           {sidequest.title}
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -396,7 +405,7 @@ export function SidequestView({ sidequests, completedItems, onToggleItem, onNavi
           </div>
         </aside>
 
-        <main>
+        <div className="min-w-0">
           {selected ? (
             <SidequestDetail
               sidequest={selected}
@@ -412,7 +421,7 @@ export function SidequestView({ sidequests, completedItems, onToggleItem, onNavi
               No sidequests match the current filters.
             </div>
           )}
-        </main>
+        </div>
       </div>
     </div>
   )

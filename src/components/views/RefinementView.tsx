@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { Search, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { BlueMagicConnections } from '../ui/BlueMagicTracker'
@@ -141,6 +141,7 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
   const [category,   setCategory]   = useState<Category>('all')
   const [cardGroup,  setCardGroup]  = useState<CardGroup>('all')
   const [expanded,   setExpanded]   = useState<Set<string>>(new Set())
+  const searchRef = useRef<HTMLInputElement>(null)
 
   const abilityMap = useMemo(
     () => new Map(refinement.map(r => [r.ability, r])),
@@ -173,7 +174,8 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
   function toggleExpand(ability: string) {
     setExpanded(prev => {
       const next = new Set(prev)
-      next.has(ability) ? next.delete(ability) : next.add(ability)
+      if (next.has(ability)) next.delete(ability)
+      else next.add(ability)
       return next
     })
   }
@@ -188,7 +190,7 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
   function renderSearchMode() {
     if (searchResults.length === 0) {
       return (
-        <p className="text-center py-10 text-slate-500 text-sm">
+        <p className="py-10 text-center text-sm text-slate-400 [overflow-wrap:anywhere]">
           No recipes match <span className="text-slate-300">"{query}"</span>
         </p>
       )
@@ -240,6 +242,8 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
             return (
               <button
                 key={id}
+                type="button"
+                aria-pressed={isActive}
                 onClick={() => setCardGroup(id)}
                 className={cn(
                   'px-3 py-1 rounded text-xs border transition-colors',
@@ -249,7 +253,7 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
                 )}
               >
                 {label}
-                <span className="ml-1 opacity-60">({totalCards})</span>
+                <span className="ml-1">({totalCards})</span>
               </button>
             )
           })}
@@ -297,13 +301,16 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
             return (
               <div key={r.ability} className="glass-panel overflow-hidden">
                 <button
+                  type="button"
+                  aria-expanded={isOpen}
                   onClick={() => toggleExpand(r.ability)}
-                  className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-white/5 transition-colors"
+                  className="flex w-full items-center justify-between px-3 py-2.5 transition-colors [--focus-ring-offset:-3px] hover:bg-white/5"
                 >
                   <span className={cn('text-xs font-semibold', accent.text)}>{r.ability}</span>
                   <div className="flex items-center gap-2">
                     <svg
-                      className={cn('w-3 h-3 text-slate-600 transition-transform duration-150', isOpen && 'rotate-180')}
+                      className={cn('w-3 h-3 text-slate-400 transition-transform duration-150', isOpen && 'rotate-180')}
+                      aria-hidden="true"
                       viewBox="0 0 12 12" fill="none"
                     >
                       <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -325,13 +332,16 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
         {/* Card Mod: compact summary with expand */}
         <div className="glass-panel overflow-hidden">
           <button
+            type="button"
+            aria-expanded={expanded.has('Card Mod')}
             onClick={() => toggleExpand('Card Mod')}
-            className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-white/5 transition-colors"
+            className="flex w-full items-center justify-between px-3 py-2.5 transition-colors [--focus-ring-offset:-3px] hover:bg-white/5"
           >
             <span className="text-xs font-semibold text-yellow-300">Card Mod</span>
             <div className="flex items-center gap-2">
               <svg
-                className={cn('w-3 h-3 text-slate-600 transition-transform duration-150', expanded.has('Card Mod') && 'rotate-180')}
+                className={cn('w-3 h-3 text-slate-400 transition-transform duration-150', expanded.has('Card Mod') && 'rotate-180')}
+                aria-hidden="true"
                 viewBox="0 0 12 12" fill="none"
               >
                 <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -389,20 +399,27 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
       <div className="space-y-2.5">
         {/* Search */}
         <div className="relative">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+          <Search size={13} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
+            ref={searchRef}
             type="text"
+            aria-label="Search refinement recipes"
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search any item or spell…"
-            className="w-full bg-slate-800/60 border border-slate-700/60 rounded-lg pl-8 pr-8 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-teal-500/40"
+            className="w-full rounded-lg border border-slate-700/60 bg-slate-800/60 py-2 pl-8 pr-10 text-sm text-slate-200 placeholder-slate-400"
           />
           {query && (
             <button
-              onClick={() => setQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+              type="button"
+              aria-label="Clear refinement search"
+              onClick={() => {
+                setQuery('')
+                searchRef.current?.focus()
+              }}
+              className="absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded text-slate-400 hover:text-slate-200"
             >
-              <X size={13} />
+              <X size={13} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -413,6 +430,8 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
             {CATEGORIES.map(cat => (
               <button
                 key={cat.id}
+                type="button"
+                aria-pressed={category === cat.id}
                 onClick={() => setCategory(cat.id)}
                 className={cn(
                   'px-3 py-1 rounded-full text-xs border transition-colors',

@@ -310,10 +310,10 @@ const EXPECTED_MISSABLE_ROUTE = [
   'Timber Maniacs',
   'Zone',
   'Occult Fan IV',
+  'PuPu Card',
   'End of Disc 3',
   'Missed GFs',
   'Eden',
-  'PuPu Card',
 ]
 for (const chapter of data.chapters) {
   const chapterParas = paragraphs(chapter.content)
@@ -350,6 +350,11 @@ for (const match of sidequestSource.matchAll(/chapterId:\s*'([^']+)'/g)) {
 }
 
 const missables = data.checklists?.missables ?? []
+for (const [key, count] of [['chapterCount', data.chapters.length], ['missableCount', missables.length]]) {
+  if (data.meta[key] !== count) {
+    addFailure('meta', 'stale-count', `${key} is ${data.meta[key]}, but the data contains ${count} entries.`)
+  }
+}
 const missableTitles = missables.map(missable => missable.title)
 if (missableTitles.length !== EXPECTED_MISSABLE_ROUTE.length) {
   addFailure('missables', 'missable-route-count', `Expected ${EXPECTED_MISSABLE_ROUTE.length} route missables, found ${missableTitles.length}.`, missableTitles.join(' | '))

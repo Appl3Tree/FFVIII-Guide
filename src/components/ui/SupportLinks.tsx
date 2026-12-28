@@ -25,7 +25,7 @@ interface Props {
 export function SupportLinks({ compact = false }: Props) {
   if (compact) {
     return (
-      <div className="flex items-center gap-1">
+      <div className="flex min-w-0 flex-wrap items-center gap-1">
         {links.map(link => (
           <a
             key={link.href}
@@ -35,7 +35,7 @@ export function SupportLinks({ compact = false }: Props) {
             title={link.title}
             aria-label={link.title}
             className={cn(
-              'inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-800/80 bg-slate-900/35 text-slate-600 transition-colors',
+              'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-800/80 bg-slate-900/35 text-slate-400 transition-colors lg:h-7 lg:w-7',
               link.accent
             )}
           >
@@ -48,7 +48,7 @@ export function SupportLinks({ compact = false }: Props) {
 
   return (
     <div className="space-y-1.5">
-      <p className="px-1 text-[10px] font-semibold uppercase tracking-widest text-slate-700">Project</p>
+      <p className="px-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Project</p>
       <div className="grid grid-cols-2 gap-1.5">
         {links.map(link => (
           <a
@@ -57,7 +57,7 @@ export function SupportLinks({ compact = false }: Props) {
             target="_blank"
             rel="noopener noreferrer"
             title={link.title}
-            className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-slate-800/80 bg-slate-900/45 px-2 py-1.5 text-[11px] font-medium text-slate-500 transition-colors ${link.accent}`}
+            className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-slate-800/80 bg-slate-900/45 px-2 py-1.5 text-[11px] font-medium text-slate-400 transition-colors lg:min-h-0 ${link.accent}`}
           >
             {link.icon}
             <span className="truncate">{link.label}</span>

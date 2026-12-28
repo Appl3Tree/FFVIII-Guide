@@ -133,8 +133,9 @@ export function PlayerView({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={selectedCharacter?.id === character.id}
                   onClick={() => setSelectedCharacterId(character.id)}
-                  className="min-w-0 flex-1 text-left"
+                  className="min-w-0 flex-1 rounded text-left"
                 >
                   <span className={cn('block truncate text-sm font-medium', selectedCharacter?.id === character.id ? 'text-white' : 'text-slate-300')}>
                     {character.name}
@@ -150,7 +151,7 @@ export function PlayerView({
                     max={100}
                     value={characterLevel(state, character.id)}
                     onChange={event => onSetLevel(character.id, Number(event.target.value))}
-                    className="w-12 rounded border border-slate-700/70 bg-slate-950/70 px-1.5 py-1 text-center font-mono text-xs text-slate-200 outline-none focus:border-teal-500/60"
+                    className="w-12 rounded border border-slate-700/70 bg-slate-950/70 px-1.5 py-1 text-center font-mono text-xs text-slate-200 focus:border-teal-500/60"
                   />
                 </label>
               </div>
@@ -186,6 +187,7 @@ export function PlayerView({
               <button
                 type="button"
                 key={character.id}
+                aria-pressed={selectedCharacter?.id === character.id}
                 onClick={() => setSelectedCharacterId(character.id)}
                 className={cn(
                   'shrink-0 rounded-md border px-2.5 py-1.5 text-xs transition-colors',
@@ -200,16 +202,18 @@ export function PlayerView({
           </div>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <input
+              aria-label="Filter magic stocks"
               value={magicQuery}
               onChange={event => setMagicQuery(event.target.value)}
               placeholder="Filter magic…"
-              className="min-w-0 flex-1 rounded-lg border border-slate-700/55 bg-slate-950/65 px-3 py-2 text-sm text-slate-200 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
+              className="min-w-0 flex-1 rounded-lg border border-slate-700/55 bg-slate-950/65 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:border-violet-500/60"
             />
             <div className="flex rounded-lg border border-slate-700/45 bg-slate-950/45 p-1">
               {(['needed', 'all'] as MagicFilter[]).map(filter => (
                 <button
                   type="button"
                   key={filter}
+                  aria-pressed={magicFilter === filter}
                   onClick={() => setMagicFilter(filter)}
                   className={cn(
                     'rounded-md px-3 py-1 text-xs capitalize transition-colors',
@@ -228,8 +232,12 @@ export function PlayerView({
             const completed = isMagicCompleted(state, selectedCharacter.id, spell.id)
             const needers = charactersNeedingSpell(spell.name, characters, magic, state)
             return (
-              <div key={spell.id} className={cn('flex items-start gap-3 px-4 py-2.5', completed && 'opacity-50')}>
-                <Checkbox checked={completed} onChange={() => onToggleMagic(selectedCharacter.id, spell.id)} className="mt-0.5 shrink-0" />
+              <div key={spell.id} className="flex items-center gap-3 px-4 py-2.5">
+                <Checkbox
+                  checked={completed}
+                  onChange={() => onToggleMagic(selectedCharacter.id, spell.id)}
+                  ariaLabel={`${spell.name} fully stocked for ${selectedCharacter.name}`}
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={cn('text-sm', completed ? 'text-slate-500 line-through' : 'text-slate-200')}>{spell.name}</span>
@@ -261,6 +269,7 @@ export function PlayerView({
               <button
                 type="button"
                 key={gf.id}
+                aria-pressed={selected}
                 onClick={() => setSelectedGFId(gf.id)}
                 className={cn(
                   'rounded-lg border px-3 py-2 text-left transition-colors',
@@ -299,6 +308,7 @@ export function PlayerView({
                   <button
                     type="button"
                     key={ability.name}
+                    aria-pressed={learned}
                     onClick={() => onToggleGFAbility(selectedGF.id, ability.name)}
                     className={cn(
                       'flex items-start gap-2 rounded-md border px-2.5 py-2 text-left transition-colors',

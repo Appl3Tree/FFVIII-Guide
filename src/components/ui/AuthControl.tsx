@@ -1,17 +1,20 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertCircle, CheckCircle2, Cloud, Info, Loader2, LogOut, Mail, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Cloud, Download, Info, Loader2, LogOut, Mail, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { firebaseEnabled } from '../../lib/firebase'
-import type { useTracker } from '../../hooks/useTracker'
+import type { SyncStatus, TrackerAuthControl } from '../../hooks/useTracker'
+import { useDialogA11y } from './useDialogA11y'
 
-type Tracker = ReturnType<typeof useTracker>
-
-interface Props {
-  tracker: Tracker
+export interface AuthControlProps {
+  tracker: TrackerAuthControl
+  onOpenBackup?: () => void
+  open?: boolean
+  onClose?: () => void
+  onOpenChange?: (open: boolean) => void
 }
 
-const syncLabels: Record<Tracker['syncStatus'], string> = {
+const syncLabels: Record<SyncStatus, string> = {
   local: 'Progress saved locally',
   'loading-cloud': 'Loading cloud progress',
   syncing: 'Syncing to cloud',
@@ -20,135 +23,105 @@ const syncLabels: Record<Tracker['syncStatus'], string> = {
   conflict: 'Choose progress source',
 }
 
-function cleanAuthError(message: string | null) {
-  if (!message) return null
-  return message
-    .replace(/^Firebase:\s*/i, '')
-    .replace(/\s*\(auth\/[^)]+\)\.?$/i, '')
-    .trim()
-}
-
-export function AuthControl({ tracker }: Props) {
-  const [open, setOpen] = useState(false)
+export function AuthControl({
+  tracker,
+  onOpenBackup,
+  open: controlledOpen,
+  onClose,
+  onOpenChange,
+}: AuthControlProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const [mode, setMode] = useState<'signin' | 'create'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  const [tooltipOpen, setTooltipOpen] = useState(false)
+
+  const isControlled = typeof controlledOpen === 'boolean'
+  const open = isControlled ? controlledOpen : uncontrolledOpen
+
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const infoButtonRef = useRef<HTMLButtonElement | null>(null)
+  const reportedOpenRef = useRef(false)
+  const onOpenChangeRef = useRef(onOpenChange)
+
+  const titleId = useId()
+  const descId = useId()
+  const tooltipId = useId()
+
+  const accountUid = tracker.user?.uid
   const signedIn = !!tracker.user
+  const actionBusy = busy || signingOut
+  const checkingAuth = tracker.authStatus === 'loading'
+  const signInDisabled = actionBusy || checkingAuth
   const label = signedIn ? tracker.user?.email ?? 'Signed in' : 'Progress saved locally'
-  const status = signedIn ? syncLabels[tracker.syncStatus] : firebaseEnabled ? 'Sign in to sync' : 'Local only'
+  const status = signedIn ? syncLabels[tracker.syncStatus] : checkingAuth ? 'Checking cloud account' : firebaseEnabled ? 'Sign in to sync' : 'Local only'
   const tooltip = signedIn
-    ? 'Signed-in progress is synced to Firebase under your account. Firestore security rules restrict each user to their own guide progress.'
-    : 'Progress is saved locally in this browser by default. Sign in to sync progress to your account through Firebase.'
-  const error = localError ?? cleanAuthError(tracker.authError)
-  const dialog = open ? createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 py-6">
-      <button className="absolute inset-0 cursor-default bg-black/70" aria-label="Close sign in dialog" onClick={() => setOpen(false)} />
-      <form onSubmit={submitEmail} className="relative w-full max-w-sm rounded-xl border border-slate-700/70 bg-slate-950 p-4 shadow-2xl shadow-black/60">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-100">Sync progress</h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">Sign in to sync checked progress through Firebase.</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Cancel sign in"
-            className="rounded-md p-1 text-slate-500 transition-colors hover:text-slate-200 focus-visible:ring-2 focus-visible:ring-teal-500/40"
-          >
-            <X size={16} />
-          </button>
-        </div>
+    ? 'Progress is stored in this browser and syncs to your Firebase account when connected.'
+    : firebaseEnabled
+      ? 'Progress is saved in this browser. Sign in to sync it across devices.'
+      : 'Progress is saved in this browser. Use a JSON backup to move it to another device.'
+  const error = localError ?? tracker.authError
 
-        <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-slate-900/60 p-1">
-          <button
-            type="button"
-            onClick={() => setMode('signin')}
-            className={cn('rounded-md px-2 py-1.5 text-xs transition-colors', mode === 'signin' ? 'bg-slate-700/80 text-slate-100' : 'text-slate-500 hover:text-slate-300')}
-          >
-            Use existing
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('create')}
-            className={cn('rounded-md px-2 py-1.5 text-xs transition-colors', mode === 'create' ? 'bg-slate-700/80 text-slate-100' : 'text-slate-500 hover:text-slate-300')}
-          >
-            Create account
-          </button>
-        </div>
+  useEffect(() => {
+    onOpenChangeRef.current = onOpenChange
+  }, [onOpenChange])
 
-        <label className="mb-2 block">
-          <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500">Email</span>
-          <input
-            type="email"
-            value={email}
-            onChange={event => setEmail(event.target.value)}
-            required
-            autoComplete="email"
-            className="w-full rounded-lg border border-slate-700/60 bg-slate-900/80 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-teal-500/70"
-          />
-        </label>
-        <label className="mb-3 block">
-          <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-500">Password</span>
-          <input
-            type="password"
-            value={password}
-            onChange={event => setPassword(event.target.value)}
-            required
-            minLength={6}
-            autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-            className="w-full rounded-lg border border-slate-700/60 bg-slate-900/80 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-teal-500/70"
-          />
-        </label>
+  const setDialogOpen = useCallback((next: boolean) => {
+    if (!next) setPassword('')
+    setTooltipOpen(false)
+    if (!isControlled) setUncontrolledOpen(next)
+    if (reportedOpenRef.current !== next) {
+      reportedOpenRef.current = next
+      onOpenChangeRef.current?.(next)
+    }
+    if (!next) onClose?.()
+  }, [isControlled, onClose])
 
-        {error && (
-          <div className="mb-3 flex items-start gap-2 rounded-lg border border-red-900/60 bg-red-950/25 px-3 py-2 text-xs leading-relaxed text-red-200">
-            <AlertCircle size={13} className="mt-0.5 shrink-0" />
-            {error}
-          </div>
-        )}
-        {notice && (
-          <div className="mb-3 rounded-lg border border-teal-900/60 bg-teal-950/25 px-3 py-2 text-xs text-teal-200">
-            {notice}
-          </div>
-        )}
+  useEffect(() => {
+    if (isControlled) {
+      reportedOpenRef.current = open
+    }
+  }, [isControlled, open])
 
-        <div className="grid gap-2">
-          <button
-            type="submit"
-            disabled={busy}
-            className="glass-button-teal inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {busy ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
-            {mode === 'signin' ? 'Sign in with email' : 'Create account'}
-          </button>
-          <button
-            type="button"
-            onClick={handleGoogle}
-            disabled={busy}
-            className="glass-button inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Continue with Google
-          </button>
-        </div>
+  useEffect(() => {
+    return () => {
+      if (reportedOpenRef.current) {
+        reportedOpenRef.current = false
+        onOpenChangeRef.current?.(false)
+      }
+    }
+  }, [])
 
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <button type="button" onClick={handleResetPassword} className="text-xs text-slate-500 transition-colors hover:text-teal-300">
-            Reset password
-          </button>
-          <button type="button" onClick={() => setOpen(false)} className="text-xs text-slate-500 transition-colors hover:text-slate-300">
-            Cancel
-          </button>
-        </div>
-      </form>
-    </div>,
-    document.body,
-  ) : null
+  useLayoutEffect(() => {
+    if (!open) setPassword('')
+  }, [open])
+
+  useLayoutEffect(() => {
+    setEmail('')
+    setPassword('')
+    setMode('signin')
+    setLocalError(null)
+    setNotice(null)
+  }, [accountUid])
+
+  const closeDialog = useCallback(() => {
+    if (!actionBusy) setDialogOpen(false)
+  }, [actionBusy, setDialogOpen])
+  useDialogA11y({ open, dialogRef, onClose: closeDialog, closeBlocked: actionBusy })
+
+  function handleOpenBackup() {
+    if (!onOpenBackup || actionBusy) return
+    setDialogOpen(false)
+    onOpenBackup()
+  }
 
   async function submitEmail(event: React.FormEvent) {
     event.preventDefault()
+    if (signInDisabled) return
     setLocalError(null)
     setNotice(null)
     if (!firebaseEnabled) {
@@ -163,7 +136,7 @@ export function AuthControl({ tracker }: Props) {
     try {
       if (mode === 'signin') await tracker.signInWithEmail(email, password)
       else await tracker.createAccountWithEmail(email, password)
-      setOpen(false)
+      setDialogOpen(false)
     } catch {
       // The tracker exposes a compact Firebase auth error.
     } finally {
@@ -172,6 +145,7 @@ export function AuthControl({ tracker }: Props) {
   }
 
   async function handleResetPassword() {
+    if (signInDisabled) return
     setLocalError(null)
     setNotice(null)
     if (!firebaseEnabled) {
@@ -194,6 +168,7 @@ export function AuthControl({ tracker }: Props) {
   }
 
   async function handleGoogle() {
+    if (signInDisabled) return
     setLocalError(null)
     setNotice(null)
     if (!firebaseEnabled) {
@@ -203,7 +178,7 @@ export function AuthControl({ tracker }: Props) {
     setBusy(true)
     try {
       await tracker.signInWithGoogle()
-      setOpen(false)
+      setDialogOpen(false)
     } catch {
       // The tracker exposes a compact Firebase auth error.
     } finally {
@@ -211,28 +186,261 @@ export function AuthControl({ tracker }: Props) {
     }
   }
 
+  async function handleSignOut() {
+    if (actionBusy) return
+    setEmail('')
+    setPassword('')
+    setLocalError(null)
+    setNotice(null)
+    setSigningOut(true)
+    try {
+      await tracker.signOut()
+      setDialogOpen(false)
+    } catch {
+      setDialogOpen(true)
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
+  const dialog = open ? createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 py-6">
+      <div
+        aria-hidden="true"
+        onClick={closeDialog}
+        className="absolute inset-0 bg-black/70"
+      />
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        aria-busy={actionBusy || undefined}
+        tabIndex={-1}
+        className="relative w-full max-w-sm rounded-xl border border-slate-700/70 bg-slate-950 p-4 shadow-2xl shadow-black/60 focus:outline-none"
+      >
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <h2 id={titleId} className="text-sm font-semibold text-slate-100">
+              {signedIn ? 'Cloud progress account' : 'Sync progress'}
+            </h2>
+            <p id={descId} className="mt-1 text-xs leading-relaxed text-slate-400">
+              {signedIn
+                ? 'Signed in with Firebase cloud sync.'
+                : checkingAuth ? 'Checking your cloud sign-in…' : 'Sign in to sync your guide progress.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={actionBusy}
+            onClick={closeDialog}
+            aria-label={signedIn ? 'Close account dialog' : 'Cancel sign in'}
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-slate-400 transition-colors hover:text-slate-200 focus-visible:ring-2 focus-visible:ring-teal-500/40 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-7 lg:min-w-7"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {signedIn ? (
+          <div>
+            <div className="mb-3 rounded-lg border border-slate-800 bg-slate-900/50 px-3 py-2.5 text-xs">
+              <div className="truncate font-medium text-slate-100">{label}</div>
+              <div className="mt-0.5 text-slate-400">{status}</div>
+              {tracker.syncStatus === 'issue' && (
+                <p className="mt-1 text-slate-400">Your progress stays in this browser. Reload the page or sign in again to reconnect safely.</p>
+              )}
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-3 flex items-start gap-2 rounded-lg border border-red-900/60 bg-red-950/25 px-3 py-2 text-xs leading-relaxed text-red-200"
+              >
+                <AlertCircle size={13} className="mt-0.5 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="grid gap-2">
+              {onOpenBackup && (
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={handleOpenBackup}
+                  className="glass-button inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
+                >
+                  <Download size={14} />
+                  Backup &amp; restore JSON
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={actionBusy}
+                onClick={handleSignOut}
+                className="glass-button-teal inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
+              >
+                {signingOut ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />}
+                {signingOut ? 'Saving & signing out…' : 'Sign out'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={submitEmail}>
+            <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-slate-900/60 p-1">
+              <button
+                type="button"
+                disabled={signInDisabled}
+                onClick={() => setMode('signin')}
+                className={cn(
+                  'min-h-11 rounded-md px-2 py-1.5 text-xs transition-colors lg:min-h-0',
+                  mode === 'signin' ? 'bg-slate-700/80 text-slate-100' : 'text-slate-400 hover:text-slate-300',
+                )}
+              >
+                Use existing
+              </button>
+              <button
+                type="button"
+                disabled={signInDisabled}
+                onClick={() => setMode('create')}
+                className={cn(
+                  'min-h-11 rounded-md px-2 py-1.5 text-xs transition-colors lg:min-h-0',
+                  mode === 'create' ? 'bg-slate-700/80 text-slate-100' : 'text-slate-400 hover:text-slate-300',
+                )}
+              >
+                Create account
+              </button>
+            </div>
+
+            <label className="mb-2 block">
+              <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Email</span>
+              <input
+                data-autofocus
+                type="email"
+                value={email}
+                onChange={event => setEmail(event.target.value)}
+                required
+                disabled={signInDisabled}
+                autoComplete="email"
+                className="min-h-11 w-full rounded-lg border border-slate-700/60 bg-slate-900/80 px-3 py-2 text-sm text-slate-100 focus:border-teal-500/70 disabled:opacity-60 lg:min-h-0"
+              />
+            </label>
+            <label className="mb-3 block">
+              <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">Password</span>
+              <input
+                type="password"
+                value={password}
+                onChange={event => setPassword(event.target.value)}
+                required
+                minLength={6}
+                disabled={signInDisabled}
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                className="min-h-11 w-full rounded-lg border border-slate-700/60 bg-slate-900/80 px-3 py-2 text-sm text-slate-100 focus:border-teal-500/70 disabled:opacity-60 lg:min-h-0"
+              />
+            </label>
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-3 flex items-start gap-2 rounded-lg border border-red-900/60 bg-red-950/25 px-3 py-2 text-xs leading-relaxed text-red-200"
+              >
+                <AlertCircle size={13} className="mt-0.5 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+            {notice && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="mb-3 rounded-lg border border-teal-900/60 bg-teal-950/25 px-3 py-2 text-xs text-teal-200"
+              >
+                {notice}
+              </div>
+            )}
+
+            <div className="grid gap-2">
+              <button
+                type="submit"
+                disabled={signInDisabled}
+                className="glass-button-teal inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
+              >
+                {busy ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+                {mode === 'signin' ? 'Sign in with email' : 'Create account'}
+              </button>
+              <button
+                type="button"
+                onClick={handleGoogle}
+                disabled={signInDisabled}
+                className="glass-button inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
+              >
+                Continue with Google
+              </button>
+              {onOpenBackup && (
+                <button
+                  type="button"
+                  onClick={handleOpenBackup}
+                  disabled={actionBusy}
+                  className="glass-button inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
+                >
+                  <Download size={14} />
+                  Backup &amp; restore JSON
+                </button>
+              )}
+            </div>
+
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={signInDisabled}
+                onClick={handleResetPassword}
+                className="min-h-11 px-1 text-xs text-slate-400 transition-colors hover:text-teal-300 disabled:opacity-50 lg:min-h-0"
+              >
+                Reset password
+              </button>
+              <button
+                type="button"
+                disabled={actionBusy}
+                onClick={closeDialog}
+                className="min-h-11 min-w-11 text-xs text-slate-400 transition-colors hover:text-slate-300 disabled:opacity-50 lg:min-h-0 lg:min-w-0"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>,
+    document.body,
+  ) : null
+
   return (
     <>
       <div className="relative flex min-w-0 items-center gap-1.5">
         <button
           type="button"
-          onClick={() => signedIn ? undefined : setOpen(true)}
+          onClick={() => {
+            setLocalError(null)
+            setNotice(null)
+            setDialogOpen(true)
+          }}
+          aria-haspopup="dialog"
+          aria-expanded={open}
           className={cn(
-            'group flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-lg border px-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-teal-500/40',
+            'flex h-11 min-w-11 max-w-full items-center gap-1.5 rounded-lg border px-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-teal-500/40 lg:h-8 lg:min-w-0',
             signedIn
-              ? 'border-teal-700/45 bg-teal-950/20 text-teal-100'
-              : 'border-slate-700/50 bg-slate-900/55 text-slate-300 hover:border-slate-600 hover:text-slate-100'
+              ? 'border-teal-700/45 bg-teal-950/20 text-teal-100 hover:border-teal-600/70'
+              : 'border-slate-700/50 bg-slate-900/55 text-slate-300 hover:border-slate-600 hover:text-slate-100',
           )}
           aria-label={signedIn ? 'Cloud progress account' : 'Open sign in dialog'}
         >
-          {tracker.syncStatus === 'syncing' || tracker.syncStatus === 'loading-cloud'
+          {tracker.syncStatus === 'syncing' || tracker.syncStatus === 'loading-cloud' || signingOut || checkingAuth
             ? <Loader2 size={13} className="shrink-0 animate-spin text-teal-300" />
             : signedIn
               ? <Cloud size={13} className="shrink-0 text-teal-300" />
-              : <CheckCircle2 size={13} className="shrink-0 text-slate-500" />}
+              : <CheckCircle2 size={13} className="shrink-0 text-slate-400" />}
           <span className="min-w-0 truncate font-medium">{label}</span>
           {signedIn && (
-            <span className="hidden shrink-0 text-[10px] text-slate-500 xl:inline">
+            <span className="hidden shrink-0 text-[10px] text-slate-400 xl:inline">
               {status}
             </span>
           )}
@@ -251,33 +459,55 @@ export function AuthControl({ tracker }: Props) {
                   ? 'bg-amber-300'
                   : signedIn
                     ? 'bg-teal-300'
-                    : 'bg-slate-600'
+                    : 'bg-slate-600',
             )}
           />
           <span className="sr-only">
             {status}
           </span>
         </button>
-        <div className="group relative">
+        <div
+          onMouseEnter={() => setTooltipOpen(true)}
+          onMouseLeave={() => {
+            if (document.activeElement !== infoButtonRef.current) setTooltipOpen(false)
+          }}
+        >
           <button
+            ref={infoButtonRef}
             type="button"
             aria-label="Progress sync information"
-            className="rounded-md p-1 text-slate-500 transition-colors hover:text-slate-200 focus-visible:ring-2 focus-visible:ring-teal-500/40"
+            aria-describedby={tooltipId}
+            onFocus={() => setTooltipOpen(true)}
+            onBlur={() => setTooltipOpen(false)}
+            onClick={() => setTooltipOpen(true)}
+            onKeyDown={event => {
+              if (event.key === 'Escape' && tooltipOpen) {
+                event.preventDefault()
+                setTooltipOpen(false)
+              }
+            }}
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-slate-400 transition-colors hover:text-slate-200 focus-visible:ring-2 focus-visible:ring-teal-500/40 lg:min-h-7 lg:min-w-7"
           >
             <Info size={13} />
           </button>
-          <div className="pointer-events-none absolute right-0 top-full z-[90] mt-2 hidden w-64 rounded-lg border border-slate-700/70 bg-slate-950/95 px-3 py-2 text-xs leading-relaxed text-slate-300 shadow-2xl shadow-black/50 group-hover:block group-focus-within:block">
-            {tooltip}
+          <div
+            id={tooltipId}
+            role="tooltip"
+            hidden={!tooltipOpen}
+            className="absolute left-0 top-full z-[90] w-[min(16rem,calc(100vw-2rem))] pt-2 lg:left-auto lg:right-0"
+          >
+            <div className="rounded-lg border border-slate-700/70 bg-slate-950 px-3 py-2 text-xs leading-relaxed text-slate-300 shadow-2xl shadow-black/50">{tooltip}</div>
           </div>
         </div>
         {signedIn && (
           <button
             type="button"
-            onClick={tracker.signOut}
+            disabled={actionBusy}
+            onClick={handleSignOut}
             aria-label="Sign out"
-            className="rounded-md p-1.5 text-slate-500 transition-colors hover:text-slate-200 focus-visible:ring-2 focus-visible:ring-teal-500/40"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-slate-400 transition-colors hover:text-slate-200 focus-visible:ring-2 focus-visible:ring-teal-500/40 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-7 lg:min-w-7"
           >
-            <LogOut size={13} />
+            {signingOut ? <Loader2 size={13} className="animate-spin" /> : <LogOut size={13} />}
           </button>
         )}
       </div>

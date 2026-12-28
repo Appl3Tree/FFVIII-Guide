@@ -197,6 +197,8 @@ export interface Achievement {
 export interface Enemy {
   id: string
   name: string
+  bestiaryId?: string
+  isBoss?: boolean
   image?: string
   imageWidth?: number
   imageHeight?: number
@@ -214,6 +216,7 @@ export interface Enemy {
   elementalResistances?: string
   statusVulnerabilitiesNote?: string
   statusEffects?: Array<{ name: string; chance: string }>
+  versionNote?: string
   cardResults?: {
     common?: { name: string; chance?: string }
     rare?: { name: string; chance?: string }

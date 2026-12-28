@@ -2,10 +2,57 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId}/guides/{guideSlug} {
-      allow read, write: if request.auth != null
+    function isGuideOwner(userId, guideSlug) {
+      return request.auth != null
         && request.auth.uid == userId
+        && guideSlug == 'ff8'
         && guideSlug.matches('^[a-z0-9-]+$');
+    }
+
+    function isValidTrackerState(s) {
+      return s is map
+        && s.keys().hasOnly([
+          'completedItems',
+          'notes',
+          'magicCompletedByCharacter',
+          'learnedGFAbilities',
+          'learnedBlueMagic',
+          'characterLevels',
+          'activeParty',
+          'progressionChapterId'
+        ])
+        && (!('completedItems' in s) || (s.completedItems is map && s.completedItems.size() <= 1000))
+        && (!('notes' in s) || (s.notes is map && s.notes.size() <= 200))
+        && (!('magicCompletedByCharacter' in s) || (s.magicCompletedByCharacter is map && s.magicCompletedByCharacter.size() <= 30))
+        && (!('learnedGFAbilities' in s) || (s.learnedGFAbilities is map && s.learnedGFAbilities.size() <= 600))
+        && (!('learnedBlueMagic' in s) || (s.learnedBlueMagic is map && s.learnedBlueMagic.size() <= 50))
+        && (!('characterLevels' in s) || (s.characterLevels is map && s.characterLevels.size() <= 30))
+        && (!('activeParty' in s) || (s.activeParty is map && s.activeParty.size() <= 30))
+        && (!('progressionChapterId' in s) || (s.progressionChapterId is string && s.progressionChapterId.size() <= 120));
+    }
+
+    function isValidGuideDocument(data, guideSlug) {
+      return data.keys().hasOnly(['checked', 'state', 'guideSlug', 'schemaVersion', 'updatedAt'])
+        && data.keys().hasAll(['checked', 'guideSlug', 'schemaVersion', 'updatedAt'])
+        && data.guideSlug is string
+        && data.guideSlug == guideSlug
+        && data.schemaVersion is int
+        && data.checked is map
+        && data.checked.size() <= 1000
+        && ((data.schemaVersion == 1 && !('state' in data))
+          || (data.schemaVersion == 2 && 'state' in data && isValidTrackerState(data.state)))
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/guides/{guideSlug} {
+      allow get: if isGuideOwner(userId, guideSlug);
+      allow create, update: if isGuideOwner(userId, guideSlug)
+        && isValidGuideDocument(request.resource.data, guideSlug);
+      allow delete: if isGuideOwner(userId, guideSlug);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

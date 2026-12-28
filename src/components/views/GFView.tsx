@@ -48,14 +48,14 @@ export function GFView({ gfs, completedItems, onToggleItem, learnedGFAbilities, 
           const obtained = !!completedItems[gf.id]
           const isExpanded = expanded === gf.id
           const elemVariant = ELEMENT_VARIANTS[gf.element] ?? 'slate'
-          const learningPreview = recommendedGFAbilities(gf).slice(0, 3)
           const recommended = recommendedGFAbilities(gf)
+          const learningPreview = recommended.slice(0, 3)
           const learnedCount = recommended.filter(ability => isGFAbilityLearned({ learnedGFAbilities }, gf.id, ability.name)).length
 
           return (
             <div key={gf.id} className={cn('glass-panel overflow-hidden', obtained && 'border-emerald-600/30')}>
               <div className="flex items-center gap-3 px-4 py-3">
-                <Checkbox checked={obtained} onChange={() => onToggleItem(gf.id)} />
+                <Checkbox checked={obtained} onChange={() => onToggleItem(gf.id)} ariaLabel={`${gf.name} obtained`} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     {obtained && <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />}
@@ -76,12 +76,14 @@ export function GFView({ gfs, completedItems, onToggleItem, learnedGFAbilities, 
                   )}
                 </div>
                 <button
+                  type="button"
+                  aria-expanded={isExpanded}
                   onClick={() => setExpanded(isExpanded ? null : gf.id)}
-                  className="text-slate-500 hover:text-slate-300 transition-colors shrink-0"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded text-slate-400 transition-colors hover:text-slate-200"
                   aria-label={`${isExpanded ? 'Hide' : 'Show'} ${gf.name} details`}
                   title={`${isExpanded ? 'Hide' : 'Show'} ${gf.name} details`}
                 >
-                  <ChevronDown size={14} className={cn('transition-transform duration-200', isExpanded && 'rotate-180')} />
+                  <ChevronDown size={14} aria-hidden="true" className={cn('transition-transform duration-200', isExpanded && 'rotate-180')} />
                 </button>
               </div>
 
@@ -115,8 +117,9 @@ export function GFView({ gfs, completedItems, onToggleItem, learnedGFAbilities, 
                                 <button
                                   type="button"
                                   key={idx}
+                                  aria-pressed={learned}
                                   onClick={() => onToggleAbility(gf.id, ab.name)}
-                                  className={cn('flex w-full flex-wrap items-start justify-between gap-1.5 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors', learned ? 'bg-emerald-950/20' : 'bg-slate-800/40 hover:bg-slate-800/70')}
+                                  className={cn('flex w-full flex-wrap items-start justify-between gap-1.5 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors [--focus-ring-offset:-3px]', learned ? 'bg-emerald-950/20' : 'bg-slate-800/40 hover:bg-slate-800/70')}
                                 >
                                   <span className={cn('break-words [overflow-wrap:anywhere]', learned ? 'text-slate-500 line-through' : 'text-slate-300')}>
                                     {learned && <CheckCircle2 size={11} className="mr-1 inline text-emerald-400" />}
@@ -124,7 +127,7 @@ export function GFView({ gfs, completedItems, onToggleItem, learnedGFAbilities, 
                                   </span>
                                   <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-slate-500">
                                     <span>{ab.ap > 0 ? `${ab.ap} AP` : 'Pre-learned'}</span>
-                                    {ab.requires && <span className="text-teal-500/70">Requires {ab.requires}</span>}
+                                    {ab.requires && <span className="text-teal-300">Requires {ab.requires}</span>}
                                   </span>
                                 </button>
                               )

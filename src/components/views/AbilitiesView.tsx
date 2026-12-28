@@ -269,13 +269,16 @@ export function AbilitiesView({ gfs, abilities: sourceAbilities = [], abilitySec
       <div className="space-y-2">
         <input
           type="text"
+          aria-label="Filter abilities"
           placeholder="Filter by ability, description, or GF…"
           value={filter}
           onChange={e => setFilter(e.target.value)}
-          className="w-full bg-slate-800/60 border border-slate-700/50 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-teal-500/50"
+          className="w-full bg-slate-800/60 border border-slate-700/50 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder-slate-400 focus:border-teal-500/50"
         />
         <div className="flex flex-wrap gap-1.5">
           <button
+            type="button"
+            aria-pressed={activeCategory === 'All'}
             onClick={() => setActiveCategory('All')}
             className={cn(
               'px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors',
@@ -289,6 +292,8 @@ export function AbilitiesView({ gfs, abilities: sourceAbilities = [], abilitySec
           {categories.map(cat => (
             <button
               key={cat}
+              type="button"
+              aria-pressed={activeCategory === cat}
               onClick={() => setActiveCategory(cat)}
               className={cn(
                 'px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors',

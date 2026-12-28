@@ -1,4 +1,4 @@
-import { useState, useLayoutEffect, useRef, useEffect, useId } from 'react'
+import { useState, useLayoutEffect, useRef, useEffect, useId, useMemo } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import {
   Activity,
@@ -26,11 +26,14 @@ import {
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import {
+  bossHeaderLevelRange,
   contextualDrawMagic,
   contextualEnemyAbilities,
   contextualValue,
   createPartyLevelContext,
   formatPossibleLevels,
+  mergeDrawLevelBands,
+  mergeValueLevelBands,
   resolveEnemyLevelContext,
   statsForEnemyLevels,
   type ContextualOption,
@@ -44,7 +47,8 @@ import { BLUE_MAGIC_BY_ITEM_ID } from '../../data/blueMagic'
 import { BlueMagicConnections, BlueMagicRouteStep, BlueMagicTracker } from '../ui/BlueMagicTracker'
 import { ContextualVisualAid, ImageGrid, contextualVisualAidPlacement, getBossImages } from './VisualAids'
 import { InlineSidequestBlock, sidequestTrackerId } from './SidequestView'
-import type { Chapter, Checkpoint, AreaEncounter, Enemy, Item, MagicSpell, RefinementAbility, ShopInventory, JunctionTable, CharacterProfile, Sidequest, TrackerState } from '../../types'
+import { InlineCalloutDossiers, partitionStatusEffects } from './InlineDossiers'
+import type { Chapter, Checkpoint, AreaEncounter, Card, Enemy, GuardianForce, Item, MagicSpell, RefinementAbility, ShopInventory, JunctionTable, CharacterProfile, Sidequest, TrackerState } from '../../types'
 
 const DISC_HEADER: Record<number, { border: string; text: string; gradient: string; badge: string }> = {
   0: { border: 'border-sky-500',    text: 'text-sky-400',    gradient: 'rgba(14,165,233,0.05)',  badge: 'bg-sky-900/60 border-sky-500/40 text-sky-300' },
@@ -78,6 +82,10 @@ interface Props {
   learnedBlueMagic: TrackerState['learnedBlueMagic']
   availableBlueMagicIds: ReadonlySet<string>
   onToggleBlueMagic: (abilityId: string, next?: boolean) => void
+  gfs?: GuardianForce[]
+  cards?: Card[]
+  learnedGFAbilities?: Record<string, boolean>
+  onToggleGFAbility?: (gfId: string, ability: string) => void
 }
 
 // ─── Inline rendering ─────────────────────────────────────────────────────────
@@ -336,6 +344,8 @@ function ShopGrid({ items, label }: { items: ShopItem[]; label?: string }) {
   return (
     <div className="rounded-xl border border-emerald-900/40 bg-emerald-950/15 overflow-hidden">
       <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(o => !o)}
         className="w-full flex items-center gap-2.5 px-4 py-2.5 hover:bg-emerald-900/10 transition-colors text-left"
       >
@@ -753,17 +763,17 @@ function MagicReference({
             )}
           </div>
           <div className="relative min-w-0 xl:w-72">
-            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600" />
+            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               value={query}
               onChange={event => setQuery(event.target.value)}
               placeholder="Search spell, effect, refine..."
-              className="w-full rounded-lg border border-slate-700/55 bg-slate-950/65 py-2 pl-9 pr-3 text-sm text-slate-200 outline-none transition-colors placeholder:text-slate-600 focus:border-violet-500/60"
+              className="w-full rounded-lg border border-slate-700/55 bg-slate-950/65 py-2 pl-9 pr-3 text-sm text-slate-200 outline-none transition-colors placeholder:text-slate-400 focus:border-violet-500/60"
             />
           </div>
         </div>
 
-        <div className="mt-3 flex gap-1 overflow-x-auto rounded-lg border border-slate-700/45 bg-slate-950/45 p-1">
+        <div className="mt-3 flex min-w-0 max-w-full flex-wrap gap-1 rounded-lg border border-slate-700/45 bg-slate-950/45 p-1">
           {MAGIC_STATS.map(stat => (
             <button
               key={stat}
@@ -782,8 +792,8 @@ function MagicReference({
           ))}
         </div>
         {characters.length > 0 && (
-          <div className="mt-3 flex items-center gap-2 overflow-x-auto">
-            <span className="shrink-0 text-[10px] uppercase tracking-wide text-slate-600">Owned for</span>
+          <div className="mt-3 flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            <span className="shrink-0 text-[10px] uppercase tracking-wide text-slate-400">Owned for</span>
             {characters.map(character => (
               <button
                 type="button"
@@ -793,7 +803,7 @@ function MagicReference({
                   'shrink-0 rounded-md border px-2.5 py-1 text-xs transition-colors',
                   selectedCharacter?.id === character.id
                     ? 'border-teal-500/45 bg-teal-950/30 text-teal-200'
-                    : 'border-slate-800 bg-slate-950/30 text-slate-500 hover:text-slate-300'
+                    : 'border-slate-800 bg-slate-950/30 text-slate-400 hover:text-slate-200'
                 )}
               >
                 {character.name.split(' ')[0]}
@@ -874,7 +884,7 @@ function MagicFact({ label, value }: { label: string; value?: string }) {
   if (!value) return null
   return (
     <div className="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
-      <span className="text-slate-600">{label}</span>
+      <span className="text-slate-400">{label}</span>
       <span className="min-w-0 text-slate-300">{value}</span>
     </div>
   )
@@ -913,12 +923,12 @@ function ShopReference({ content, shops }: { content: string; shops: ShopInvento
             </div>
           </div>
           <div className="relative min-w-0 sm:w-72">
-            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600" />
+            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               value={query}
               onChange={event => setQuery(event.target.value)}
               placeholder="Search item or requirement..."
-              className="w-full rounded-lg border border-slate-700/55 bg-slate-950/65 py-2 pl-9 pr-3 text-sm text-slate-200 outline-none transition-colors placeholder:text-slate-600 focus:border-emerald-500/60"
+              className="w-full rounded-lg border border-slate-700/55 bg-slate-950/65 py-2 pl-9 pr-3 text-sm text-slate-200 outline-none transition-colors placeholder:text-slate-400 focus:border-emerald-500/60"
             />
           </div>
         </div>
@@ -984,12 +994,12 @@ function JunctionReference({ content, junctions }: { content: string; junctions:
             </div>
           </div>
           <div className="relative min-w-0 sm:w-72">
-            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600" />
+            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               value={query}
               onChange={event => setQuery(event.target.value)}
               placeholder="Search spell, element, status..."
-              className="w-full rounded-lg border border-slate-700/55 bg-slate-950/65 py-2 pl-9 pr-3 text-sm text-slate-200 outline-none transition-colors placeholder:text-slate-600 focus:border-cyan-500/60"
+              className="w-full rounded-lg border border-slate-700/55 bg-slate-950/65 py-2 pl-9 pr-3 text-sm text-slate-200 outline-none transition-colors placeholder:text-slate-400 focus:border-cyan-500/60"
             />
           </div>
         </div>
@@ -1110,7 +1120,7 @@ function CharacterProfileCard({ character }: { character: CharacterProfile }) {
           <div className="grid gap-1.5 text-xs sm:grid-cols-2 lg:min-w-[28rem]">
             {profileEntries.map(([label, value]) => (
               <div key={label} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-2 rounded-md border border-slate-800/70 bg-slate-950/35 px-2.5 py-1.5">
-                <span className="text-slate-600">{label}</span>
+                <span className="text-slate-400">{label}</span>
                 <span className="min-w-0 text-slate-300">{value}</span>
               </div>
             ))}
@@ -1803,7 +1813,7 @@ function CollapsibleCallout({
       <div className={cn('mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide', style.titleClass)}>
         {style.icon}
         <span>{style.eyebrow}</span>
-        <span className="text-slate-600">/</span>
+        <span className="text-slate-400">/</span>
         <span className="normal-case tracking-normal text-slate-200">{title}</span>
       </div>
       {kind === 'spoiler' && !revealed ? (
@@ -1812,6 +1822,8 @@ function CollapsibleCallout({
             Spoiler content is hidden until you choose to reveal it.
           </p>
           <button
+            type="button"
+            aria-expanded={revealed}
             onClick={() => setRevealed(true)}
             className={cn('mt-2 flex items-center gap-1 text-xs font-medium transition-colors', style.buttonClass)}
           >
@@ -1826,6 +1838,8 @@ function CollapsibleCallout({
       )}
       {revealed && needsCollapse && (
         <button
+          type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded(e => !e)}
           className={cn(
             'mt-2 flex items-center gap-1 text-xs font-medium transition-colors',
@@ -1841,11 +1855,7 @@ function CollapsibleCallout({
 }
 
 function ReferenceCalloutPanel({ items, chapterId, refinementFlow }: { items: string[]; chapterId: string; refinementFlow: RefinementFlowContext }) {
-  const parsed = items.map(item => parseDirectiveCallout(item, chapterId)).filter(Boolean) as Array<{
-    title: string
-    lines: string[]
-    kind: CalloutKind
-  }>
+  const parsed = useMemo(() => items.map(item => parseDirectiveCallout(item, chapterId)).filter(item => item !== null), [items, chapterId])
   const first = parsed[0]
   if (!first) return null
   const style = calloutStyle(first.kind)
@@ -1885,6 +1895,8 @@ function ReferenceCalloutRow({ item, refinementFlow }: { item: { title: string; 
         : renderLines(visible))}
       {needsCollapse && (
         <button
+          type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded(value => !value)}
           className={cn('mt-2 flex items-center gap-1 text-xs font-medium transition-colors', style.buttonClass)}
         >
@@ -1962,7 +1974,7 @@ function CheckpointCard({ cp, completed, onToggle }: {
       completed && 'opacity-50',
     )}>
       <div className="flex items-start gap-3 px-3 py-2.5">
-        <Checkbox checked={completed} onChange={onToggle} className="mt-0.5 shrink-0" />
+        <Checkbox checked={completed} onChange={onToggle} ariaLabel={cp.label} className="mt-0.5 shrink-0" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
@@ -1986,9 +1998,11 @@ function CheckpointCard({ cp, completed, onToggle }: {
               )}
             </div>
             <button
+              type="button"
+              aria-expanded={open}
               onClick={() => setOpen(o => !o)}
               aria-label={`${open ? 'Hide' : 'Show'} checkpoint details for ${cp.label}`}
-              className="text-slate-600 hover:text-slate-400 shrink-0"
+              className="text-slate-400 hover:text-slate-200 shrink-0"
             >
               <ChevronDown size={13} className={cn('transition-transform duration-200', open && 'rotate-180')} />
             </button>
@@ -2072,7 +2086,7 @@ function CheckpointGroupCard({
       completed && 'opacity-50',
     )}>
       <div className="flex items-start gap-3 px-3 py-2.5">
-        <Checkbox checked={completed} onChange={toggleAll} className="mt-0.5 shrink-0" />
+        <Checkbox checked={completed} onChange={toggleAll} ariaLabel={primary.label} className="mt-0.5 shrink-0" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
@@ -2096,9 +2110,11 @@ function CheckpointGroupCard({
               )}
             </div>
             <button
+              type="button"
+              aria-expanded={open}
               onClick={() => setOpen(o => !o)}
               aria-label={`${open ? 'Hide' : 'Show'} checkpoint details for ${primary.label}`}
-              className="text-slate-600 hover:text-slate-400 shrink-0"
+              className="text-slate-400 hover:text-slate-200 shrink-0"
             >
               <ChevronDown size={13} className={cn('transition-transform duration-200', open && 'rotate-180')} />
             </button>
@@ -2161,6 +2177,21 @@ function achTypeBadge(t: string) {
 
 // ─── Area encounter card ──────────────────────────────────────────────────────
 
+function isEncounterDefeated(enemy: Enemy, completedItems: Record<string, boolean>) {
+  return Boolean(completedItems[enemyDefeatedTrackerId(enemy.id)]
+    || (enemy.bestiaryId && completedItems[enemyDefeatedTrackerId(enemy.bestiaryId)]))
+}
+
+function toggleEncounterDefeated(id: string, enemy: Enemy | null, completedItems: Record<string, boolean>, onToggleItem: (id: string) => void) {
+  const defeatedId = enemyDefeatedTrackerId(id)
+  const legacyId = enemy?.bestiaryId && enemy.bestiaryId !== id ? enemyDefeatedTrackerId(enemy.bestiaryId) : undefined
+  if (legacyId && completedItems[legacyId]) {
+    onToggleItem(legacyId)
+    if (!completedItems[defeatedId]) return
+  }
+  onToggleItem(defeatedId)
+}
+
 function AreaEncounterCard({
   area,
   enemies,
@@ -2194,12 +2225,12 @@ function AreaEncounterCard({
   const enemyTabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const enemyTabId = useId().replace(/:/g, '')
   const reducedMotion = useReducedMotion()
-  const enemyMap = new Map(enemies.map(e => [e.id, e]))
+  const enemyMap = useMemo(() => new Map(enemies.map(enemy => [enemy.id, enemy])), [enemies])
   const activeEnemyIndexSafe = Math.min(activeEnemyIndex, Math.max(area.enemies.length - 1, 0))
   const activeEncounterEnemy = area.enemies[activeEnemyIndexSafe]
   const defeatedCount = area.enemies.filter(encounterEnemy => {
     const enemy = enemyMap.get(encounterEnemy.id)
-    return enemy && completedItems[enemyDefeatedTrackerId(enemy.id)]
+    return enemy && isEncounterDefeated(enemy, completedItems)
   }).length
 
   function handleEnemyTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -2232,7 +2263,7 @@ function AreaEncounterCard({
         >
           {area.enemies.map((ae, index) => {
             const enemy = enemyMap.get(ae.id)
-            const isDefeated = Boolean(enemy && completedItems[enemyDefeatedTrackerId(enemy.id)])
+            const isDefeated = enemy && isEncounterDefeated(enemy, completedItems)
             const isActive = activeEnemyIndexSafe === index
             return (
               <button
@@ -2280,6 +2311,7 @@ function AreaEncounterCard({
             <EnemyRow
               key={`${activeEncounterEnemy.id}-${activeEnemyIndexSafe}`}
               ae={activeEncounterEnemy}
+              areaName={area.area}
               enemy={enemy ?? null}
               mugAvailable={area.mugAvailable !== false}
               partyContext={partyContext}
@@ -2389,11 +2421,11 @@ function affinityGroups(enemy: Enemy | null) {
     if (!rawValue) continue
     const value = rawValue.trim().toLowerCase()
     const name = `${element[0].toUpperCase()}${element.slice(1)}`
-    if (/absorb/.test(value) || value === '-') {
+    if (/absorb/.test(value) || value === '-' || /^x\s*\(?\s*-/.test(value)) {
       groups.Absorbs.push(name)
       continue
     }
-    if (/immune|mag[- ]?miss|^no$|^miss$/.test(value)) {
+    if (/immune|mag[- ]?miss|^no$|^miss$|^0%?$/.test(value)) {
       groups.Nullifies.push(name)
       continue
     }
@@ -2427,6 +2459,7 @@ function characterFirstName(name: string) {
 
 function EnemyRow({
   ae,
+  areaName,
   enemy,
   mugAvailable,
   partyContext,
@@ -2442,6 +2475,7 @@ function EnemyRow({
   onToggleItem,
 }: {
   ae: AreaEncounter['enemies'][number]
+  areaName?: string
   enemy: Enemy | null
   items: Item[]
   mugAvailable: boolean
@@ -2464,7 +2498,14 @@ function EnemyRow({
   })
   const spellsByName = magicByName(magic)
 
-  const levelContext = enemy ? resolveEnemyLevelContext(enemy, partyContext, { lvMin: ae.lvMin, lvMax: ae.lvMax }) : null
+  const isOmegaEncounter = enemy?.id === 'enemy-omega-weapon'
+  const omegaExactLevel = isOmegaEncounter && enemy
+    ? Math.min(enemy.lvMax, Math.max(enemy.lvMin, partyContext.baseLevel))
+    : undefined
+  const levelOverride: { lvMin?: number; lvMax?: number; area?: string } = isOmegaEncounter
+    ? { lvMin: omegaExactLevel, lvMax: omegaExactLevel, area: areaName }
+    : { lvMin: ae.lvMin, lvMax: ae.lvMax, area: areaName }
+  const levelContext = enemy ? resolveEnemyLevelContext(enemy, partyContext, levelOverride) : null
   const drawOptions: ContextualOption[] = ae.drawMagic
     ? ae.drawMagic.map(value => ({ value, levels: levelContext?.levels ?? [], guaranteed: true }))
     : contextualDrawMagic(enemy, levelContext?.levels ?? [])
@@ -2495,20 +2536,19 @@ function EnemyRow({
           : `${enemy.hpMin.toLocaleString()}–${enemy.hpMax.toLocaleString()}`
         : undefined
   const trackerId = enemy?.id ?? ae.id
-  const defeatedId = enemyDefeatedTrackerId(trackerId)
-  const defeated = Boolean(completedItems[defeatedId])
+  const defeated = enemy ? isEncounterDefeated(enemy, completedItems) : Boolean(completedItems[enemyDefeatedTrackerId(trackerId)])
   const levelLabel = levelContext
     ? levelContext.levels.length > 1
       ? `Possible Lv ${formatPossibleLevels(levelContext.levels)}`
       : `Lv ${formatPossibleLevels(levelContext.levels)}`
     : null
-  const levelSource = levelContext?.source === 'fixed'
-    ? 'Fixed'
-    : ae.lvMin !== undefined || ae.lvMax !== undefined
-      ? 'Encounter override'
-      : levelContext?.source === 'capped'
-        ? `Party-scaled · capped ${levelContext.levelMin}–${levelContext.levelMax}`
-        : 'Party-scaled'
+  const levelSource = isOmegaEncounter
+    ? 'PC/Remastered · floored party avg (PS1: fixed Lv 100)'
+    : levelContext?.source === 'fixed' || levelContext?.source === 'zone'
+      ? levelContext.sourceLabel
+      : ae.lvMin !== undefined || ae.lvMax !== undefined
+        ? 'Encounter override'
+        : levelContext?.sourceLabel
   const mugBands = enemy?.mugByLevel
   const dropBands = enemy?.dropByLevel
   const cardCommon = enemy?.cardResults?.common ?? cardFallback(enemy?.cards.common)
@@ -2521,8 +2561,7 @@ function EnemyRow({
   ].filter((value): value is { label: string; value: string } => Boolean(value))
   const devourOptions = contextualValue(enemy?.devourByLevel, enemy?.devour, levelContext?.levels ?? [])
   const statusEffects = enemy?.statusEffects ?? []
-  const statusImmune = statusEffects.filter(effect => /^(?:0%|immune|no effect)$/i.test(effect.chance.trim()))
-  const statusVulnerable = statusEffects.filter(effect => !/^(?:0%|immune|no effect)$/i.test(effect.chance.trim()))
+  const { vulnerable: statusVulnerable, immune: statusImmune } = partitionStatusEffects(statusEffects)
   const scanCaption = enemy?.scan && !/^(?:none|---)$/i.test(enemy.scan.trim()) ? enemy.scan.trim() : undefined
   const hasDetails = currentStats.length > 0 || abilityOptions.length > 0 || statusEffects.length > 0 || Boolean(enemy?.statusVulnerabilitiesNote) || devourOptions.length > 0 || Boolean(enemy?.undead || enemy?.gravityVulnerable)
   const statRows = currentStats.length > 0 ? [
@@ -2547,6 +2586,7 @@ function EnemyRow({
             {defeated && <span className="text-[10px] font-medium text-teal-300">Defeated</span>}
           </div>
           {scanCaption && <p className="mt-0.5 text-[10px] leading-snug text-slate-500"><span className="mr-1 font-semibold uppercase tracking-wide text-slate-400">Scan</span>{scanCaption}</p>}
+          {!isOmegaEncounter && enemy?.versionNote && <p className="mt-0.5 text-[10px] leading-snug text-amber-200">{enemy.versionNote}</p>}
           <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-[10px] leading-snug">
             {levelLabel && <span className="text-slate-200">{levelLabel} <span className="text-slate-500">· {levelSource}</span></span>}
             {hpText !== undefined && <span className="text-slate-300"><span className="text-slate-500">HP</span> <strong className="font-mono text-[11px] font-semibold tabular-nums text-slate-100">{hpText}</strong></span>}
@@ -2558,7 +2598,7 @@ function EnemyRow({
           role="checkbox"
           aria-checked={defeated}
           aria-label={`${defeated ? 'Unmark' : 'Mark'} ${ae.name} ${defeated ? 'as not defeated' : 'defeated'}`}
-          onClick={() => onToggleItem(defeatedId)}
+          onClick={() => toggleEncounterDefeated(trackerId, enemy, completedItems, onToggleItem)}
           className={cn(
             'inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border px-2 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950',
             defeated
@@ -2749,13 +2789,13 @@ function EnemyRow({
                 )}
                 {statusEffects.length > 0 ? (
                   <section className="min-w-0">
-                    <h4 className="text-[10px] font-semibold uppercase tracking-wide text-rose-200">Status effects</h4>
-                    {statusVulnerable.length > 0 && <p className="mt-1 break-words text-[10px] leading-relaxed text-slate-300"><span className="text-slate-500">Can affect:</span> {statusVulnerable.map(effect => `${effect.name} ${effect.chance}`).join(' · ')}</p>}
-                    {statusImmune.length > 0 && <p className="mt-1 break-words text-[10px] leading-relaxed text-slate-300"><span className="text-slate-500">Unaffected:</span> {statusImmune.map(effect => effect.name).join(', ')}</p>}
+                    <h4 className="text-[10px] font-semibold uppercase tracking-wide text-rose-200">Status susceptibility (hit rate)</h4>
+                    {statusVulnerable.length > 0 && <p className="mt-1 break-words text-[10px] leading-relaxed text-slate-300"><span className="text-slate-400">Vulnerable:</span> {statusVulnerable.map(effect => `${effect.name} ${effect.label}`).join(' · ')}</p>}
+                    {statusImmune.length > 0 && <p className="mt-1 break-words text-[10px] leading-relaxed text-slate-300"><span className="text-slate-400">Immune (0%):</span> {statusImmune.map(effect => effect.name).join(', ')}</p>}
                   </section>
                 ) : enemy?.statusVulnerabilitiesNote ? (
                   <section className="min-w-0">
-                    <h4 className="text-[10px] font-semibold uppercase tracking-wide text-rose-200">Status effects</h4>
+                    <h4 className="text-[10px] font-semibold uppercase tracking-wide text-rose-200">Status susceptibility</h4>
                     <p className="mt-1 break-words text-[10px] leading-relaxed text-slate-400">{enemy.statusVulnerabilitiesNote}</p>
                   </section>
                 ) : null}
@@ -2818,12 +2858,35 @@ function normalizedEnemyName(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
-function bossEnemyForName(name: string, enemies: Enemy[]) {
+function bossEnemyForName(name: string, enemies: Enemy[], chapterId = '') {
   const cleanedName = name.replace(/^\d+\s*x\s*/i, '').trim()
   const normalizedName = normalizedEnemyName(cleanedName)
+  const chapterSpecificIds: Record<string, Record<string, string>> = {
+    'd1-the-seed-exam': { biggs: 'enemy-biggs-1', wedge: 'enemy-wedge-1' },
+    'd1-deling-city': { seifer: 'enemy-seifer-1', edea: 'enemy-edea-1' },
+    'd2-the-escape': { biggs: 'enemy-biggs-2', wedge: 'enemy-wedge-2' },
+    'd2-missile-base': { bgh251f2: 'enemy-bgh251f2-1' },
+    'd2-fishermans-horizon': { bgh251f2: 'enemy-bgh251f2-2' },
+    'd2-return-to-balamb': { fujin: 'enemy-fujin', raijin: 'enemy-raijin-1' },
+    'd2-battle-of-the-gardens': { edea: 'enemy-edea-2' },
+    'd3-the-final-mission': { fujin: 'enemy-fujin-2', raijin: 'enemy-raijin-3', seifer: 'enemy-seifer-4' },
+    'd4-the-final-battle': {
+      ultimecia: 'enemy-ultimecia-1',
+      ultimeciagriever: 'enemy-ultimecia-griever',
+      ultimeciafinalform: 'enemy-ultimecia-final',
+      ultimecialowerportion: 'enemy-ultimecia-final-lower',
+    },
+  }
+  const chapterIdMatch = chapterSpecificIds[chapterId]?.[normalizedName]
+  if (chapterIdMatch) {
+    const matched = enemies.find(enemy => enemy.id === chapterIdMatch)
+    if (matched) return matched
+  }
+
   const aliases: Record<string, string> = {
     ultimeciafinalform: 'Ultimecia (final)',
     ultimecialowerportion: 'Ultimecia (appendage)',
+    ultimeciagriever: 'Ultimecia (Griever)',
   }
   const aliasedName = aliases[normalizedName]
   if (aliasedName) {
@@ -2841,46 +2904,335 @@ function bossEnemyForName(name: string, enemies: Enemy[]) {
   })
 }
 
-function BossStatBlock({ text, chapterId, enemies, completedItems, onToggleItem }: {
+function bandsWithinEncounter<T extends { lvMin: number; lvMax: number }>(bands: T[], min: number, max: number) {
+  return bands.flatMap(band => {
+    if (band.lvMax < min || band.lvMin > max) return []
+    if (band.lvMin >= min && band.lvMax <= max) return [band]
+    return [{ ...band, lvMin: Math.max(min, band.lvMin), lvMax: Math.min(max, band.lvMax) }]
+  })
+}
+
+function BossFullDossierBody({
+  enemy,
+  partyContext,
+  levelOverride,
+  items,
+  learnedBlueMagic,
+  onToggleBlueMagic,
+}: {
+  enemy: Enemy
+  partyContext: PartyLevelContext
+  levelOverride?: { lvMin?: number; lvMax?: number }
+  items: Item[]
+  learnedBlueMagic: TrackerState['learnedBlueMagic']
+  onToggleBlueMagic: (abilityId: string, next?: boolean) => void
+}) {
+  const isOmega = enemy.id === 'enemy-omega-weapon'
+  const omegaPcLevel = Math.min(enemy.lvMax, Math.max(enemy.lvMin, partyContext.baseLevel))
+  const levelContext = resolveEnemyLevelContext(
+    enemy,
+    partyContext,
+    isOmega ? { lvMin: omegaPcLevel, lvMax: omegaPcLevel } : levelOverride,
+  )
+  const activeLevels = isOmega ? [omegaPcLevel] : levelContext.levels
+  const currentStats = statsForEnemyLevels(enemy, activeLevels)
+  const affinities = affinityGroups(enemy)
+  const activeAffinities = Object.entries(affinities).filter(([, values]) => values.length > 0)
+  const statusEffects = enemy.statusEffects ?? []
+  const { vulnerable: statusVulnerable, immune: statusImmune } = partitionStatusEffects(statusEffects)
+  const min = levelOverride?.lvMin ?? enemy.lvMin
+  const max = levelOverride?.lvMax ?? enemy.lvMax
+  const drawBands = bandsWithinEncounter(mergeDrawLevelBands(enemy.drawMagicByLevel), min, max)
+  const mugBands = bandsWithinEncounter(mergeValueLevelBands(enemy.mugByLevel), min, max).filter(b => b.value && !/^(?:---|nothing|has nothing)$/i.test(b.value.trim()))
+  const dropBands = bandsWithinEncounter(mergeValueLevelBands(enemy.dropByLevel), min, max).filter(b => b.value && !/^(?:---|nothing|has nothing)$/i.test(b.value.trim()))
+  const cardCommon = enemy.cardResults?.common ?? cardFallback(enemy.cards.common)
+  const cardRare = enemy.cardResults?.rare ?? cardFallback(enemy.cards.rare)
+  const cardDrop = enemy.cardResults?.drop ?? cardFallback(enemy.cardDrop)
+  const cardFacts = [
+    cardCommon && { label: 'Common card', value: `${cardCommon.name}${cardCommon.chance ? ` (${cardCommon.chance})` : ''}` },
+    cardRare && { label: 'Rare card', value: `${cardRare.name}${cardRare.chance ? ` (${cardRare.chance})` : ''}` },
+    cardDrop && { label: 'Card drop', value: `${cardDrop.name}${cardDrop.chance ? ` (${cardDrop.chance})` : ''}` },
+  ].filter((entry): entry is { label: string; value: string } => Boolean(entry))
+  const scanText = enemy.scan && !/^(?:none|---)$/i.test(enemy.scan.trim()) ? enemy.scan.trim() : undefined
+  const versionNote = enemy.versionNote
+
+  const bandMatchesActive = (band: { lvMin: number; lvMax: number }) =>
+    activeLevels.some(lv => lv >= band.lvMin && lv <= band.lvMax)
+
+  const statRows: Array<{ label: string; value: string }> = currentStats.length > 0
+    ? [
+        { label: 'HP', value: statRange(currentStats.map(s => s.hp), v => v.toLocaleString()) },
+        { label: 'STR', value: statRange(currentStats.map(s => s.str)) },
+        { label: 'MAG', value: statRange(currentStats.map(s => s.mag)) },
+        { label: 'VIT', value: statRange(currentStats.map(s => s.vit)) },
+        { label: 'SPR', value: statRange(currentStats.map(s => s.spr)) },
+        { label: 'SPD', value: statRange(currentStats.map(s => s.spd)) },
+        { label: 'EVA', value: statRange(currentStats.map(s => s.eva)) },
+        { label: 'AP', value: String(enemy.ap) },
+      ]
+    : [
+        {
+          label: 'HP',
+          value: enemy.hpMin === enemy.hpMax
+            ? enemy.hpMin.toLocaleString()
+            : `${enemy.hpMin.toLocaleString()}–${enemy.hpMax.toLocaleString()}`,
+        },
+        { label: 'AP', value: String(enemy.ap) },
+        { label: 'EXP', value: String(enemy.exp) },
+      ]
+
+  const lootText = [
+    ...mugBands.map(b => b.value ?? ''),
+    ...dropBands.map(b => b.value ?? ''),
+    enemy.mug ?? '',
+    enemy.drop ?? '',
+  ].filter(Boolean).join(' ; ')
+
+  return (
+    <div className="space-y-3 rounded-lg border border-red-900/40 bg-slate-950/60 p-3 text-xs">
+      {/* Live party-level-scaled stats */}
+      <section className="space-y-1.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-cyan-200">
+            {isOmega ? 'PC (2000/2013) & Remastered Stats' : 'Live Encounter Stats'}
+          </h4>
+          <span className="text-[10px] text-slate-400">
+            {isOmega
+              ? `Lv ${omegaPcLevel} · Floored party average (no ±20% roll)`
+              : `${activeLevels.length > 1 ? `Possible Lv ${formatPossibleLevels(activeLevels)}` : `Lv ${formatPossibleLevels(activeLevels)}`} · ${levelContext.sourceLabel}`}
+          </span>
+        </div>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+          {statRows.map(row => (
+            <div key={row.label} className="flex items-baseline justify-between gap-2 border-b border-slate-800/60 py-0.5 text-[11px]">
+              <dt className="text-slate-400">{row.label}</dt>
+              <dd className="font-mono tabular-nums text-slate-100">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {isOmega ? (
+          <p className="rounded border border-amber-700/35 bg-amber-950/20 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-200">
+            <strong className="font-semibold text-amber-100">PS1 Version:</strong> Fixed at Lv. 100 (1,161,000 HP) regardless of party level.
+          </p>
+        ) : versionNote ? (
+          <p className="rounded border border-amber-700/35 bg-amber-950/20 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-200">
+            {versionNote}
+          </p>
+        ) : null}
+      </section>
+
+      {/* Elemental Affinities & Status Susceptibility */}
+      <div className="grid gap-3 border-t border-slate-800/70 pt-2.5 sm:grid-cols-2">
+        <section className="min-w-0 space-y-1">
+          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-rose-200">Elemental Affinities</h4>
+          {activeAffinities.length > 0 ? (
+            <div className="space-y-1 text-[11px]">
+              {activeAffinities.map(([label, values]) => (
+                <p key={label} className="break-words text-slate-300">
+                  <span className="font-medium text-slate-400">{label}: </span>
+                  {values.join(', ')}
+                </p>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[11px] text-slate-400">Neutral to all elements.</p>
+          )}
+        </section>
+
+        <section className="min-w-0 space-y-1">
+          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-orange-200">Status Susceptibility (Hit Rate)</h4>
+          {statusEffects.length > 0 ? (
+            <div className="space-y-1 text-[11px] leading-relaxed">
+              {statusVulnerable.length > 0 ? (
+                <p className="break-words text-slate-200">
+                  <span className="font-medium text-slate-400">Vulnerable: </span>
+                  {statusVulnerable.map(e => `${e.name} ${e.label}`).join(' · ')}
+                </p>
+              ) : (
+                <p className="text-slate-400">Immune to all listed statuses.</p>
+              )}
+              {statusImmune.length > 0 && (
+                <p className="break-words text-slate-400">
+                  <span className="font-medium text-slate-400">Immune (0%): </span>
+                  {statusImmune.map(e => e.name).join(', ')}
+                </p>
+              )}
+            </div>
+          ) : enemy.statusVulnerabilitiesNote ? (
+            <p className="break-words text-[11px] leading-relaxed text-slate-300">{enemy.statusVulnerabilitiesNote}</p>
+          ) : (
+            <p className="text-[11px] text-slate-400">No status susceptibility data recorded.</p>
+          )}
+        </section>
+      </div>
+
+      {/* Level-banded Draw / Mug / Drop / Card tables */}
+      <div className="grid gap-3 border-t border-slate-800/70 pt-2.5 sm:grid-cols-2">
+        {(drawBands.length > 0 || enemy.drawMagic.length > 0) && (
+          <section className="min-w-0 space-y-1">
+            <h4 className="text-[10px] font-semibold uppercase tracking-wider text-violet-200">Draw by Level</h4>
+            {drawBands.length > 0 ? (
+              <div className="space-y-1">
+                {drawBands.map((band, bi) => {
+                  const active = bandMatchesActive(band)
+                  return (
+                    <div
+                      key={bi}
+                      className={cn(
+                        'rounded border px-2 py-1 text-[11px]',
+                        active ? 'border-violet-500/45 bg-violet-950/25' : 'border-slate-800/70 bg-slate-900/40',
+                      )}
+                    >
+                      <span className="mr-1.5 font-mono text-[10px] text-slate-400">
+                        Lv {band.lvMin === band.lvMax ? band.lvMin : `${band.lvMin}–${band.lvMax}`}
+                        {active && <span className="ml-1 text-violet-300">(active)</span>}
+                      </span>
+                      <span className="text-slate-200">{band.spells.join(', ')}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-200">{enemy.drawMagic.join(', ')}</p>
+            )}
+          </section>
+        )}
+
+        {(mugBands.length > 0 || dropBands.length > 0 || cardFacts.length > 0 || (enemy.mug && !/^(?:---|nothing)$/i.test(enemy.mug)) || (enemy.drop && !/^(?:---|nothing)$/i.test(enemy.drop))) && (
+          <section className="min-w-0 space-y-2">
+            {(mugBands.length > 0 || (enemy.mug && !/^(?:---|nothing)$/i.test(enemy.mug))) && (
+              <div className="space-y-1">
+                <h4 className="text-[10px] font-semibold uppercase tracking-wider text-amber-200">Mug by Level</h4>
+                {mugBands.length > 0 ? (
+                  mugBands.map((band, bi) => {
+                    const active = bandMatchesActive(band)
+                    return (
+                      <div key={bi} className={cn('rounded border px-2 py-1 text-[11px]', active ? 'border-amber-500/40 bg-amber-950/20' : 'border-slate-800/70 bg-slate-900/40')}>
+                        <span className="mr-1.5 font-mono text-[10px] text-slate-400">
+                          Lv {band.lvMin === band.lvMax ? band.lvMin : `${band.lvMin}–${band.lvMax}`}
+                          {band.chance ? ` · ${band.chance}` : ''}
+                        </span>
+                        <span className="break-words text-slate-200">{band.value}</span>
+                      </div>
+                    )
+                  })
+                ) : (
+                  <p className="break-words text-[11px] text-slate-200">{enemy.mug}</p>
+                )}
+              </div>
+            )}
+
+            {(dropBands.length > 0 || (enemy.drop && !/^(?:---|nothing)$/i.test(enemy.drop))) && (
+              <div className="space-y-1">
+                <h4 className="text-[10px] font-semibold uppercase tracking-wider text-cyan-200">Drops by Level</h4>
+                {dropBands.length > 0 ? (
+                  dropBands.map((band, bi) => {
+                    const active = bandMatchesActive(band)
+                    return (
+                      <div key={bi} className={cn('rounded border px-2 py-1 text-[11px]', active ? 'border-cyan-500/40 bg-cyan-950/20' : 'border-slate-800/70 bg-slate-900/40')}>
+                        <span className="mr-1.5 font-mono text-[10px] text-slate-400">
+                          Lv {band.lvMin === band.lvMax ? band.lvMin : `${band.lvMin}–${band.lvMax}`}
+                          {band.chance ? ` · ${band.chance}` : ''}
+                        </span>
+                        <span className="break-words text-slate-200">{band.value}</span>
+                      </div>
+                    )
+                  })
+                ) : (
+                  <p className="break-words text-[11px] text-slate-200">{enemy.drop}</p>
+                )}
+              </div>
+            )}
+
+            {cardFacts.length > 0 && (
+              <div className="space-y-0.5">
+                <h4 className="text-[10px] font-semibold uppercase tracking-wider text-indigo-200">Cards</h4>
+                {cardFacts.map(fact => (
+                  <p key={fact.label} className="text-[11px] text-slate-200">
+                    <span className="text-slate-400">{fact.label}: </span>{fact.value}
+                  </p>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      {lootText && (
+        <BlueMagicConnections
+          text={lootText}
+          items={items}
+          state={{ learnedBlueMagic }}
+          onToggle={onToggleBlueMagic}
+          sourceLabel="Boss Loot"
+        />
+      )}
+
+      {scanText && (
+        <p className="border-t border-slate-800/70 pt-2 text-[11px] leading-relaxed text-slate-300">
+          <span className="mr-1.5 font-semibold uppercase tracking-wider text-slate-400">Scan</span>
+          {scanText}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function BossStatBlock({
+  text,
+  chapterId,
+  enemies,
+  partyContext,
+  items,
+  learnedBlueMagic,
+  onToggleBlueMagic,
+  completedItems,
+  onToggleItem,
+}: {
   text: string
   chapterId: string
   enemies: Enemy[]
+  partyContext: PartyLevelContext
+  items: Item[]
+  learnedBlueMagic: TrackerState['learnedBlueMagic']
+  onToggleBlueMagic: (abilityId: string, next?: boolean) => void
   completedItems: Record<string, boolean>
   onToggleItem: (id: string) => void
 }) {
+  const [dossierOpen, setDossierOpen] = useState(false)
+  const dossierId = useId()
   const lines = text.split('\n')
   const header  = lines[0]
   const bullets = lines.slice(1).filter(l => l.startsWith('- '))
 
   const nameMatch = header.match(/\*\*Boss:\s*(.+?)\*\*/)
-  const lvMatch   = header.match(/\(Lv\s+([^)]+)\)/)
-  const hpMatch   = header.match(/HP:\s*([\d,\s~\-]+?)(?:\s*\||$)/)
+  const headerLevelOverride = bossHeaderLevelRange(header)
+  const hpMatch   = header.match(/HP:\s*([\d,\s~-]+?)(?:\s*\||$)/)
   const apMatch   = header.match(/AP:\s*(\d+)/)
   const expMatch  = header.match(/EXP:\s*([\d,]+)/)
   const name      = nameMatch?.[1] ?? 'Boss'
   const images    = getBossImages(chapterId, name)
-  const enemy     = bossEnemyForName(name, enemies)
-  const defeatedId = enemy ? enemyDefeatedTrackerId(enemy.id) : null
-  const defeated = defeatedId ? Boolean(completedItems[defeatedId]) : false
+  const enemy     = bossEnemyForName(name, enemies, chapterId)
+  const defeated = enemy && isEncounterDefeated(enemy, completedItems)
 
   return (
     <div className="px-4 py-3 space-y-2">
       <div className="flex items-center gap-2 flex-wrap">
         <Skull size={13} className="text-red-400 shrink-0" />
         <span className="text-base font-bold text-red-200">{name}</span>
-        {lvMatch && <Badge variant="slate">Lv {lvMatch[1].trim()}</Badge>}
+        {headerLevelOverride && <Badge variant="slate">Lv {headerLevelOverride.lvMin}{headerLevelOverride.lvMin !== headerLevelOverride.lvMax && `–${headerLevelOverride.lvMax}`}</Badge>}
         {hpMatch && <span className="text-xs font-mono text-slate-400">{hpMatch[1].trim()} HP</span>}
         {apMatch && <span className="text-xs font-mono text-slate-500">{apMatch[1]} AP</span>}
         {expMatch && expMatch[1] !== '0' && (
           <span className="text-xs font-mono text-teal-600">{expMatch[1]} EXP</span>
         )}
-        {defeatedId && (
+        {enemy && (
           <button
             type="button"
             role="checkbox"
-            aria-checked={defeated}
+            aria-checked={defeated ?? false}
             aria-label={`${defeated ? 'Unmark' : 'Mark'} ${name} ${defeated ? 'as not defeated' : 'defeated'}`}
-            onClick={() => onToggleItem(defeatedId)}
+            onClick={() => toggleEncounterDefeated(enemy.id, enemy, completedItems, onToggleItem)}
             className={cn(
               'ml-auto inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border px-2 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950',
               defeated
@@ -2926,14 +3278,14 @@ function BossStatBlock({ text, chapterId, enemies, completedItems, onToggleItem 
                     <span className="text-slate-500 shrink-0 w-[72px] text-right pt-0.5">Draw</span>
                     <div className="space-y-1 flex-1">
                       {bands.map((band, bi) => {
-                        const lvIdx  = band.match(/^(Lv\s*[\d\-\+]+):\s*/)
+                        const lvIdx  = band.match(/^(Lv\s*[\d+-]+):\s*/)
                         const lvTag  = lvIdx ? lvIdx[1] : null
                         const spellPart = lvIdx ? band.slice(lvIdx[0].length) : band
                         const spells = spellPart.split(/,\s*/).map(s => s.trim()).filter(Boolean)
                         return (
                           <div key={bi} className="flex items-center gap-1.5 flex-wrap">
                             {lvTag && (
-                              <span className="text-[10px] text-slate-600 font-mono shrink-0">{lvTag}:</span>
+                              <span className="text-[10px] text-slate-400 font-mono shrink-0">{lvTag}:</span>
                             )}
                             {spells.map(s => <SpellPill key={s} name={s} variant="draw" />)}
                           </div>
@@ -2973,6 +3325,37 @@ function BossStatBlock({ text, chapterId, enemies, completedItems, onToggleItem 
         </>
       )}
 
+      {enemy && (
+        <div className="pt-1">
+          <button
+            type="button"
+            aria-expanded={dossierOpen}
+            aria-controls={dossierId}
+            onClick={() => setDossierOpen(v => !v)}
+            className="flex min-h-8 w-full items-center justify-between gap-2 rounded-md border border-red-800/40 bg-slate-950/45 px-2.5 py-1.5 text-left text-[11px] font-medium text-red-200 transition-colors hover:border-red-700/60 hover:bg-slate-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
+          >
+            <span>Full Boss Dossier (Stats, Affinities, Status &amp; Loot)</span>
+            <ChevronDown
+              size={13}
+              aria-hidden="true"
+              className={cn('shrink-0 text-slate-400 transition-transform duration-150', dossierOpen && 'rotate-180')}
+            />
+          </button>
+          {dossierOpen && (
+            <div id={dossierId} className="mt-2">
+              <BossFullDossierBody
+                enemy={enemy}
+                partyContext={partyContext}
+                levelOverride={headerLevelOverride}
+                items={items}
+                learnedBlueMagic={learnedBlueMagic}
+                onToggleBlueMagic={onToggleBlueMagic}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
       {images.length > 0 && (
         <div className="-mx-4 -mb-3 mt-3 border-t border-red-900/40 bg-slate-950/25">
           <ImageGrid images={images} />
@@ -2984,11 +3367,26 @@ function BossStatBlock({ text, chapterId, enemies, completedItems, onToggleItem 
 
 // ─── Boss section (stat blocks + strategy) ────────────────────────────────────
 
-function BossSection({ chapterId, bosses, strategy, enemies, completedItems, onToggleItem }: {
+function BossSection({
+  chapterId,
+  bosses,
+  strategy,
+  enemies,
+  partyContext,
+  items,
+  learnedBlueMagic,
+  onToggleBlueMagic,
+  completedItems,
+  onToggleItem,
+}: {
   chapterId: string
   bosses: string[]
   strategy: string | null
   enemies: Enemy[]
+  partyContext: PartyLevelContext
+  items: Item[]
+  learnedBlueMagic: TrackerState['learnedBlueMagic']
+  onToggleBlueMagic: (abilityId: string, next?: boolean) => void
   completedItems: Record<string, boolean>
   onToggleItem: (id: string) => void
 }) {
@@ -3006,9 +3404,19 @@ function BossSection({ chapterId, bosses, strategy, enemies, completedItems, onT
   return (
     <div className="rounded-xl border border-red-900/50 bg-gradient-to-br from-red-950/40 to-slate-900/60 overflow-hidden">
       {bosses.map((bossText, i) => (
-        <div key={i}>
+        <div key={`${chapterId}-${i}-${bossText.slice(0, 32)}`}>
           {i > 0 && <div className="mx-4 h-px bg-red-900/30" />}
-          <BossStatBlock text={bossText} chapterId={chapterId} enemies={enemies} completedItems={completedItems} onToggleItem={onToggleItem} />
+          <BossStatBlock
+            text={bossText}
+            chapterId={chapterId}
+            enemies={enemies}
+            partyContext={partyContext}
+            items={items}
+            learnedBlueMagic={learnedBlueMagic}
+            onToggleBlueMagic={onToggleBlueMagic}
+            completedItems={completedItems}
+            onToggleItem={onToggleItem}
+          />
         </div>
       ))}
       {strategy && (
@@ -3164,7 +3572,7 @@ const DISC_NAV_COLORS: Record<number, { border: string; text: string; label: str
   4: { border: 'border-amber-700/50',  text: 'text-amber-400',  label: 'Disc 4' },
 }
 
-export function GuideView({ chapter, completedItems, onToggleItem, enemies = [], magic = [], shops = [], junctions = [], characters = [], sidequests = [], prevChapter, nextChapter, onNavigate, characterLevels = {}, activePartyIds = [], magicCompletedByCharacter = {}, onToggleMagic, items, refinement, learnedBlueMagic, availableBlueMagicIds, onToggleBlueMagic }: Props) {
+export function GuideView({ chapter, completedItems, onToggleItem, enemies = [], magic = [], shops = [], junctions = [], characters = [], sidequests = [], prevChapter, nextChapter, onNavigate, characterLevels = {}, activePartyIds = [], magicCompletedByCharacter = {}, onToggleMagic, items, refinement, learnedBlueMagic, availableBlueMagicIds, onToggleBlueMagic, gfs = [], cards = [], learnedGFAbilities = {}, onToggleGFAbility }: Props) {
   const rootRef = useRef<HTMLDivElement>(null)
   const refinementFlow: RefinementFlowContext = { items, refinement, learnedBlueMagic, onToggleBlueMagic }
 
@@ -3188,8 +3596,30 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
     window.scrollTo(0, 0)
   }, [chapter.id])
 
-  const { paras, checkpointMap } = buildParagraphsWithCheckpoints(chapter.content, chapter.checkpoints)
-  const sidequestMap = buildSidequestPlacementMap(chapter.id, paras.length, sidequests)
+  const { displayItems, checkpointMap, paragraphCount } = useMemo(() => {
+    const { paras, checkpointMap } = buildParagraphsWithCheckpoints(chapter.content, chapter.checkpoints)
+    const displayItems = groupParas(paras, chapter.id).map(item => {
+      if (item.type !== 'para') return { ...item, checkpoints: item.indices.flatMap(idx => checkpointMap[idx] ?? []) }
+      const para = paras[item.idx]
+      const encounterMatch = para.match(ENCOUNTERS_RE)
+      const directiveMatch = para.match(CALLOUT_DIRECTIVE_RE)
+      const kind = normalizeCalloutKind(directiveMatch?.[1] ?? '')
+      const title = directiveMatch?.[2]?.trim() ?? ''
+      return {
+        ...item,
+        para,
+        encounterIndex: encounterMatch ? Number(encounterMatch[1]) : -1,
+        aidPlacement: contextualVisualAidPlacement(chapter.id, para),
+        routeStep: shouldRenderAsRouteStep(paras, item.idx, chapter.id),
+        inlineDossier: directiveMatch && (kind === 'gf' || kind === 'card' || kind === 'item')
+          ? { kind, title, body: para.slice(directiveMatch[0].length).trim() }
+          : null,
+        showBlueMagic: !usesRefinementFlow(title, para, kind ?? calloutKind(para.match(CALLOUT_RE)?.[1] ?? '', para, chapter.id)),
+      }
+    })
+    return { displayItems, checkpointMap, paragraphCount: paras.length }
+  }, [chapter.id, chapter.content, chapter.checkpoints])
+  const sidequestMap = useMemo(() => buildSidequestPlacementMap(chapter.id, paragraphCount, sidequests), [chapter.id, paragraphCount, sidequests])
   const totalCps = chapter.checkpoints.length
   const doneCps  = chapter.checkpoints.filter(cp => completedItems[cp.id]).length
   const encounters = chapter.encounters ?? []
@@ -3242,46 +3672,35 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
         <JunctionReference content={chapter.content} junctions={junctions} />
       ) : chapter.id === 'r0-characters' ? (
         <CharacterReference content={chapter.content} characters={characters} />
-      ) : paras.length > 0 ? (
+      ) : displayItems.length > 0 ? (
         <div className="space-y-4">
-          {groupParas(paras, chapter.id).map((item, di) => {
-            if (item.type === 'boss-group') {
-              const groupCps = item.indices.flatMap(idx => checkpointMap[idx] ?? [])
+          {displayItems.map((item, di) => {
+            if (item.type !== 'para') {
               const groupSidequests = item.indices.flatMap(idx => sidequestMap[idx] ?? [])
               return (
                 <div key={di} className="space-y-3">
-                  <BossSection
-                    chapterId={chapter.id}
-                    bosses={item.bosses}
-                    strategy={item.strategy}
-                    enemies={enemies}
-                    completedItems={completedItems}
-                    onToggleItem={onToggleItem}
-                  />
-                  <CheckpointCards checkpoints={groupCps} completedItems={completedItems} onToggleItem={onToggleItem} />
-                <InlineSidequestBlocks entries={groupSidequests} completedItems={completedItems} onToggleItem={onToggleItem} items={items} learnedBlueMagic={learnedBlueMagic} onToggleBlueMagic={onToggleBlueMagic} />
-                </div>
-              )
-            }
-
-            if (item.type === 'callout-run') {
-              const groupCps = item.indices.flatMap(idx => checkpointMap[idx] ?? [])
-              const groupSidequests = item.indices.flatMap(idx => sidequestMap[idx] ?? [])
-              return (
-                <div key={di} className="space-y-3">
-                  <ReferenceCalloutPanel items={item.paras} chapterId={chapter.id} refinementFlow={refinementFlow} />
-                  <CheckpointCards checkpoints={groupCps} completedItems={completedItems} onToggleItem={onToggleItem} />
+                  {item.type === 'boss-group' ? (
+                    <BossSection
+                      chapterId={chapter.id}
+                      bosses={item.bosses}
+                      strategy={item.strategy}
+                      enemies={enemies}
+                      partyContext={partyContext}
+                      items={items}
+                      learnedBlueMagic={learnedBlueMagic}
+                      onToggleBlueMagic={onToggleBlueMagic}
+                      completedItems={completedItems}
+                      onToggleItem={onToggleItem}
+                    />
+                  ) : <ReferenceCalloutPanel items={item.paras} chapterId={chapter.id} refinementFlow={refinementFlow} />}
+                  <CheckpointCards checkpoints={item.checkpoints} completedItems={completedItems} onToggleItem={onToggleItem} />
                   <InlineSidequestBlocks entries={groupSidequests} completedItems={completedItems} onToggleItem={onToggleItem} items={items} learnedBlueMagic={learnedBlueMagic} onToggleBlueMagic={onToggleBlueMagic} />
                 </div>
               )
             }
 
-            const { idx } = item
-            const para = paras[idx]
-            const encMatch = para.match(ENCOUNTERS_RE)
-            const encIndex = encMatch ? parseInt(encMatch[1], 10) : -1
-            const area = encIndex >= 0 ? encounters[encIndex] : null
-            const aidPlacement = contextualVisualAidPlacement(chapter.id, para)
+            const { idx, para, encounterIndex, aidPlacement, routeStep, inlineDossier, showBlueMagic } = item
+            const area = encounters[encounterIndex]
 
             return (
               <div key={di} className="space-y-3">
@@ -3302,16 +3721,26 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
                       completedItems={completedItems}
                       onToggleItem={onToggleItem}
                     />
-                  : shouldRenderAsRouteStep(paras, idx, chapter.id)
+                  : routeStep
                     ? <RouteStep text={para} />
                     : renderParagraphBlock(para, chapter.id, refinementFlow)
                 }
-                {!area && !usesRefinementFlow(
-                  para.match(CALLOUT_DIRECTIVE_RE)?.[2]?.trim() ?? '',
-                  para,
-                  normalizeCalloutKind(para.match(CALLOUT_DIRECTIVE_RE)?.[1] ?? '')
-                    ?? calloutKind(para.match(CALLOUT_RE)?.[1] ?? '', para, chapter.id),
-                ) && (
+                {!area && inlineDossier && (
+                  <InlineCalloutDossiers
+                    {...inlineDossier}
+                    chapterId={chapter.id}
+                    gfs={gfs}
+                    cards={cards}
+                    items={items}
+                    completedItems={completedItems}
+                    onToggleItem={onToggleItem}
+                    learnedGFAbilities={learnedGFAbilities}
+                    onToggleGFAbility={onToggleGFAbility}
+                    learnedBlueMagic={learnedBlueMagic}
+                    onToggleBlueMagic={onToggleBlueMagic}
+                  />
+                )}
+                {!area && showBlueMagic && (
                   <BlueMagicConnections
                     text={para}
                     items={items}
@@ -3342,7 +3771,7 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
             <CheckpointCards checkpoints={chapter.checkpoints} completedItems={completedItems} onToggleItem={onToggleItem} />
           </div>
         ) : (
-          <div className="glass-panel-sm px-4 py-8 text-center text-slate-600 text-sm">
+          <div className="glass-panel-sm px-4 py-8 text-center text-slate-400 text-sm">
             No walkthrough content for this chapter.
           </div>
         )
@@ -3359,9 +3788,9 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
                 DISC_NAV_COLORS[prevChapter.disc]?.border ?? 'border-slate-700/50'
               )}
             >
-              <ChevronLeft size={16} className="text-slate-500 group-hover:text-slate-300 shrink-0 transition-colors" />
+              <ChevronLeft size={16} className="text-slate-400 group-hover:text-slate-200 shrink-0 transition-colors" />
               <div className="min-w-0">
-                <div className="text-[10px] text-slate-600 uppercase tracking-wider font-medium">
+                <div className="text-[10px] text-slate-400 uppercase tracking-wider font-medium">
                   {DISC_NAV_COLORS[prevChapter.disc]?.label ?? `Disc ${prevChapter.disc}`}
                 </div>
                 <div className={cn(
@@ -3385,7 +3814,7 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
               )}
             >
               <div className="min-w-0">
-                <div className="text-[10px] text-slate-600 uppercase tracking-wider font-medium">
+                <div className="text-[10px] text-slate-400 uppercase tracking-wider font-medium">
                   {DISC_NAV_COLORS[nextChapter.disc]?.label ?? `Disc ${nextChapter.disc}`}
                 </div>
                 <div className={cn(

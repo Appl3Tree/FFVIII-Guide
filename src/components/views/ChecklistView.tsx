@@ -62,8 +62,10 @@ function DiscSection({
   return (
     <div className={cn('glass-panel overflow-hidden', style.topBorder)}>
       <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-4 py-3 hover:bg-white/5 transition-colors"
+        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left transition-colors [--focus-ring-offset:-3px] hover:bg-white/5"
       >
         <div className="flex items-center gap-3">
           <span className={cn('w-2 h-2 rounded-full shrink-0', style.dot)} />
@@ -73,11 +75,11 @@ function DiscSection({
             <span className="text-xs text-amber-500">{misses.length} missable{misses.length !== 1 ? 's' : ''}</span>
           )}
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-24">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="w-12 sm:w-24">
             <ProgressBar value={total ? Math.round((done / total) * 100) : 0} color={style.prog} />
           </div>
-          <ChevronDown size={13} className={cn('text-slate-500 transition-transform duration-200', open && 'rotate-180')} />
+          <ChevronDown size={13} aria-hidden="true" className={cn('text-slate-400 transition-transform duration-200', open && 'rotate-180')} />
         </div>
       </button>
 
@@ -123,14 +125,14 @@ function CheckpointRow({ cp, done, onToggle, onNavigate }: {
     <div className={cn(
       'px-4 py-3 flex items-start gap-3 border-l-2 transition-colors',
       done
-        ? 'opacity-40 border-transparent'
+        ? 'border-transparent'
         : isAch
           ? 'border-yellow-600/0 hover:border-yellow-600/60'
           : isMissable
             ? 'border-amber-600/0 hover:border-amber-600/60'
             : 'border-teal-600/0 hover:border-teal-600/60'
     )}>
-      <Checkbox checked={done} onChange={() => onToggle(cp.id)} className="mt-0.5 shrink-0" />
+      <Checkbox checked={done} onChange={() => onToggle(cp.id)} ariaLabel={cp.label} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
           {isAch && <Trophy size={11} className="text-yellow-500 shrink-0" />}
@@ -138,7 +140,7 @@ function CheckpointRow({ cp, done, onToggle, onNavigate }: {
           {!isAch && !isMissable && <CheckCircle2 size={11} className="text-teal-500 shrink-0" />}
           <span className={cn(
             'text-sm font-medium leading-tight',
-            done ? 'line-through text-slate-600' : isAch ? 'text-yellow-200' : isMissable ? 'text-amber-200' : 'text-slate-200'
+            done ? 'line-through text-slate-400' : isAch ? 'text-yellow-200' : isMissable ? 'text-amber-200' : 'text-slate-200'
           )}>
             {cp.label}
           </span>
@@ -153,8 +155,9 @@ function CheckpointRow({ cp, done, onToggle, onNavigate }: {
         </div>
         <p className="text-xs text-slate-500 leading-relaxed break-words [overflow-wrap:anywhere]">{cp.description}</p>
         <button
+          type="button"
           onClick={() => onNavigate(cp.chapterId)}
-          className="text-xs text-teal-600 hover:text-teal-400 mt-0.5 transition-colors"
+          className="mt-0.5 text-left text-xs text-teal-400 transition-colors hover:text-teal-300"
         >
           → {cp.chapterTitle}
         </button>
@@ -195,6 +198,7 @@ export function ChecklistView({ data, completedItems, onToggleItem, onNavigateTo
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-slate-100">Completion</h2>
           <button
+            type="button"
             onClick={() => setHideCompleted(h => !h)}
             className={cn(
               'flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition-colors',

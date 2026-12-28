@@ -119,6 +119,7 @@ export function magicAvailableByProgression(
         const context = resolveEnemyLevelContext(enemy, party, {
           lvMin: areaEnemy.lvMin,
           lvMax: areaEnemy.lvMax,
+          area: encounter.area,
         })
         const drawOptions = areaEnemy.drawMagic?.length
           ? areaEnemy.drawMagic
