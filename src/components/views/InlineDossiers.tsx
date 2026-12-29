@@ -132,8 +132,8 @@ export function InlineGFDossier({
 
   return (
     <div className={cn(
-      'rounded-lg border bg-slate-950/45 transition-colors',
-      obtained ? 'border-emerald-700/40' : 'border-violet-800/40',
+      'junction-window overflow-hidden transition-colors',
+      obtained && 'border-emerald-500/60',
     )}>
       <button
         type="button"
@@ -277,8 +277,8 @@ export function InlineCardDossier({
 
   return (
     <div className={cn(
-      'rounded-lg border bg-slate-950/45 transition-colors',
-      obtained ? 'border-emerald-700/40' : 'border-indigo-800/40',
+      'junction-window overflow-hidden transition-colors',
+      obtained && 'border-emerald-500/60',
     )}>
       <button
         type="button"
@@ -382,7 +382,7 @@ export function InlineItemDossier({
   const panelId = useId()
 
   return (
-    <div className="rounded-lg border border-emerald-800/40 bg-slate-950/45 transition-colors">
+    <div className="junction-window overflow-hidden transition-colors">
       <button
         type="button"
         aria-expanded={open}

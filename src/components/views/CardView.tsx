@@ -89,17 +89,19 @@ export function CardView({ cards, completedItems, onToggleItem, items, state, on
 
   return (
     <div className="space-y-3 pb-6 w-full">
-      <div className="glass-panel p-4">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-base font-semibold text-slate-100">Triple Triad Cards</h2>
-          <span className="text-sm font-bold text-indigo-300 font-mono">
-            {obtained}<span className="text-slate-600">/{cards.length}</span>
+      <div className="junction-window overflow-hidden">
+        <div className="junction-titlebar flex items-center justify-between pl-4 pr-4 py-2.5">
+          <h1 className="dossier-title text-base sm:text-lg">Triple Triad Cards</h1>
+          <span className="text-sm font-bold text-indigo-300 font-mono tabular-nums">
+            {obtained}<span className="text-slate-400">/{cards.length}</span>
           </span>
         </div>
-        <ProgressBar value={cards.length ? Math.round((obtained / cards.length) * 100) : 0} color="indigo" />
+        <div className="p-4">
+          <ProgressBar value={cards.length ? Math.round((obtained / cards.length) * 100) : 0} color="indigo" />
+        </div>
       </div>
 
-      <div className="glass-panel p-3 space-y-2.5">
+      <div className="junction-window p-3 space-y-2.5">
         <div className="relative">
           <Search size={13} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -155,7 +157,7 @@ export function CardView({ cards, completedItems, onToggleItem, items, state, on
         />
       </div>
 
-      <div className="glass-panel overflow-hidden">
+      <div className="junction-window overflow-hidden">
         {filtered.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-slate-400 [overflow-wrap:anywhere]">No cards match "{query}"</p>
         ) : (

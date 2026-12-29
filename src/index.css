@@ -1,54 +1,77 @@
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
+@import '@fontsource/outfit/latin-600.css';
+@import '@fontsource/outfit/latin-700.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root,
-html.dark {
+:root {
   color-scheme: dark;
-  --focus-ring: #2dd4bf;
-  --surface-page: #020617;
-  --surface-panel: rgb(15 23 42 / 0.6);
-  --surface-panel-sm: rgb(15 23 42 / 0.4);
-  --page-glow-left: rgb(20 184 166 / 0.1);
-  --page-glow-right: rgb(99 102 241 / 0.1);
-  --page-glow-bottom: rgb(139 92 246 / 0.05);
-  --border-panel: rgb(51 65 85 / 0.6);
-  --border-subtle: rgb(51 65 85 / 0.4);
-  --scrollbar-track: rgb(15 23 42 / 0.4);
-  --scrollbar-thumb: rgb(100 116 139 / 0.4);
-  --scrollbar-thumb-hover: rgb(148 163 184 / 0.6);
+  --ink: #f1f5f9;
+  --ink-muted: #b0bed0;
+  --surface-page: #12151c;
+  --surface-panel: #1d222d;
+  --surface-inset: #171c25;
+  --metal-lip: #a3afbf;
+  --metal-edge: #687b96;
+  --metal-seam: #0e1118;
+  --metal-start: #38414f;
+  --metal-end: #252e3c;
+  --control-edge: #8c9eb6;
+  --grid-line: #8292a312;
+  --seed-crimson: #e11d48;
+  --seed-gold: #eab308;
+  --seed-navy: #253856;
+  --seed-insignia: linear-gradient(100deg, var(--seed-crimson) 0 48%, var(--seed-gold) 48% 68%, var(--seed-navy) 68%);
+  --seed-sky: #38bdf8;
+  --seed-metal-ink: #101721;
+  --seed-selection: #223b50;
+  --rank-gold: #eab308;
+  --rank-indigo: #9baaff;
+  --rank-violet: #c4a2ff;
+  --rank-emerald: #54d6a5;
+  --focus-ring: var(--seed-sky);
 }
 
-/* SeeD / Balamb Garden: pale surfaces and dark text in the existing utilities. */
+/* The same silver hardware in daylight, with Garden navy ink. */
 html.light {
   color-scheme: light;
-  --focus-ring: #0f766e;
-  --surface-page: #eef3f8;
-  --surface-panel: rgb(255 255 255 / 0.92);
-  --surface-panel-sm: rgb(255 255 255 / 0.82);
-  --page-glow-left: rgb(13 148 136 / 0.1);
-  --page-glow-right: rgb(79 70 229 / 0.08);
-  --page-glow-bottom: rgb(14 165 233 / 0.06);
-  --border-panel: rgb(148 163 184 / 0.65);
-  --border-subtle: rgb(148 163 184 / 0.5);
-  --scrollbar-track: rgb(226 232 240 / 0.65);
-  --scrollbar-thumb: rgb(100 116 139 / 0.45);
-  --scrollbar-thumb-hover: rgb(71 85 105 / 0.68);
+  --ink: #141b26;
+  --ink-muted: #42536b;
+  --surface-page: #edf1f6;
+  --surface-panel: #fff;
+  --surface-inset: #edf2f7;
+  --metal-lip: #7b8798;
+  --metal-edge: #50627b;
+  --metal-seam: #e0e8f2;
+  --metal-start: #f5f8fc;
+  --metal-end: #dbe4ee;
+  --control-edge: #657487;
+  --grid-line: #61748918;
+  --seed-sky: #09547d;
+  --seed-metal-ink: #fff;
+  --seed-selection: #d4e6f2;
+  --rank-gold: #795606;
+  --rank-indigo: #37479e;
+  --rank-violet: #6039a3;
+  --rank-emerald: #086950;
 
-  --light-slate-50: 15 23 42;
-  --light-slate-100: 15 23 42;
-  --light-slate-200: 30 41 59;
+  --light-slate-50: 20 27 38;
+  --light-slate-100: 20 27 38;
+  --light-slate-200: 31 42 56;
   --light-slate-300: 51 65 85;
-  --light-slate-400: 71 85 105;
-  --light-slate-500: 71 85 105;
-  --light-slate-600: 71 85 105;
+  --light-slate-400: 66 83 107;
+  --light-slate-500: 66 83 107;
+  --light-slate-600: 66 83 107;
   --light-slate-700: 148 163 184;
-  --light-slate-800: 226 232 240;
-  --light-slate-900: 248 250 252;
+  --light-slate-800: 226 233 241;
+  --light-slate-900: 245 248 252;
   --light-slate-950: 255 255 255;
 
   --light-amber-ink: 120 53 15; --light-amber-accent: 146 64 14;
@@ -82,7 +105,7 @@ html.light {
   --light-rose-strong-tint: 254 205 211; --light-rose-tint: 255 228 230;
   --light-sky-ink: 12 74 110; --light-sky-accent: 7 89 133;
   --light-sky-strong-tint: 186 230 253; --light-sky-tint: 224 242 254;
-  --light-teal-ink: 19 78 74; --light-teal-accent: 15 118 110;
+  --light-teal-ink: 19 78 74; --light-teal-accent: 11 97 88;
   --light-teal-800: 94 234 212;
   --light-teal-strong-tint: 153 246 228; --light-teal-tint: 204 251 241;
   --light-violet-ink: 76 29 149; --light-violet-accent: 91 33 182;
@@ -92,77 +115,225 @@ html.light {
 }
 
 @layer base {
-  html {
-    font-family: 'Inter', system-ui, sans-serif;
-  }
   body {
-    @apply min-h-screen text-slate-100;
+    @apply min-h-screen font-sans;
+    color: var(--ink);
     background-color: var(--surface-page);
-    background-image:
-      radial-gradient(ellipse at 20% 0%, var(--page-glow-left) 0%, transparent 55%),
-      radial-gradient(ellipse at 80% 0%, var(--page-glow-right) 0%, transparent 55%),
-      radial-gradient(ellipse at 50% 100%, var(--page-glow-bottom) 0%, transparent 50%);
   }
-  * {
-    @apply box-border;
+  h1, h2, h3, h4 {
+    @apply font-display;
   }
   ::selection {
-    background-color: rgb(20 184 166 / 0.25);
-    color: rgb(var(--light-slate-100, 255 255 255));
+    background-color: var(--seed-sky);
+    color: var(--seed-metal-ink);
   }
 }
 
 /* Outrank focus:outline-none without suppressing the pointer focus styles. */
 html:root :focus-visible {
-  outline: 2px solid var(--focus-ring, #2dd4bf);
+  outline: 2px solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
 @layer components {
-  .glass-panel {
-    @apply border rounded-xl;
+  .terminal-deck {
+    background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .junction-window {
     background-color: var(--surface-panel);
-    border-color: var(--border-panel);
+    border: 2px solid;
+    border-color: var(--metal-lip) var(--metal-edge) var(--metal-edge) var(--metal-lip);
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px var(--metal-seam);
   }
-  .glass-panel-sm {
-    @apply border rounded-lg;
-    background-color: var(--surface-panel-sm);
-    border-color: var(--border-subtle);
+  .junction-inset {
+    background-color: var(--surface-inset);
+    border: 1px solid var(--metal-edge);
+    border-radius: 2px;
+    box-shadow: inset 1px 1px var(--metal-seam);
   }
-  .glass-button {
-    @apply px-3 py-1.5 bg-slate-800/80 border border-slate-600/60 rounded-lg
-           hover:bg-slate-700/80 hover:border-slate-500/80
-           active:bg-slate-800/80
-           transition-all duration-150 text-sm text-slate-200;
+  .terminal-chrome {
+    background-color: var(--surface-panel);
+    border-color: var(--metal-edge);
   }
-  .glass-button-teal {
-    @apply px-3 py-1.5 bg-teal-900/40 border border-teal-500/40 rounded-lg
-           hover:bg-teal-800/60 hover:border-teal-400/60
-           transition-all duration-150 text-sm text-teal-300;
+  .junction-titlebar {
+    position: relative;
+    border-bottom: 1px solid var(--metal-edge);
+    background: linear-gradient(var(--metal-start), var(--metal-end));
+    box-shadow: inset 0 1px var(--metal-lip);
   }
-  .badge-disc {
-    @apply text-xs px-2 py-0.5 rounded-full bg-indigo-900/60 border border-indigo-500/40 text-indigo-300 font-medium;
+  .junction-titlebar::before {
+    content: '';
+    position: absolute;
+    inset: 1px auto 0 0;
+    width: 6px;
+    background: linear-gradient(var(--seed-crimson) 0 46%, var(--seed-gold) 46% 64%, var(--seed-navy) 64%);
+    pointer-events: none;
   }
-  .badge-missable {
-    @apply text-xs px-2 py-0.5 rounded-full bg-amber-900/60 border border-amber-500/40 text-amber-300 font-medium;
+  .terminal-label {
+    @apply font-mono text-[11px] font-medium uppercase tracking-wider;
+    color: var(--ink-muted);
   }
-  .badge-achievement {
-    @apply text-xs px-2 py-0.5 rounded-full bg-emerald-900/60 border border-emerald-500/40 text-emerald-300 font-medium;
+  .dossier-title {
+    @apply font-display text-xl font-semibold leading-tight sm:text-2xl;
+    color: var(--ink);
   }
-  .badge-gf {
-    @apply text-xs px-2 py-0.5 rounded-full bg-violet-900/60 border border-violet-500/40 text-violet-300 font-medium;
+  .field-terminal-cover {
+    --disc-accent: var(--seed-sky);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
   }
-  .badge-card {
-    @apply text-xs px-2 py-0.5 rounded-full bg-sky-900/60 border border-sky-500/40 text-sky-300 font-medium;
+  .field-terminal-cover[data-disc='1'] { --disc-accent: var(--seed-sky); }
+  .field-terminal-cover[data-disc='2'] { --disc-accent: var(--rank-indigo); }
+  .field-terminal-cover[data-disc='3'] { --disc-accent: var(--rank-violet); }
+  .field-terminal-cover[data-disc='4'] { --disc-accent: var(--rank-gold); }
+  .field-terminal-cover::after {
+    position: absolute;
+    content: '';
+    height: 3px;
+    inset: auto 0 0;
+    background: var(--seed-insignia);
+    pointer-events: none;
+  }
+  .field-terminal-cover-body {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--disc-accent) 10%, transparent) 0%, transparent 65%),
+      linear-gradient(110deg, var(--surface-panel) 52%, transparent),
+      repeating-linear-gradient(130deg, var(--grid-line) 0 1px, transparent 1px 12px),
+      var(--surface-panel);
+  }
+  .junction-button,
+  .junction-button-primary,
+  .hub-return {
+    @apply px-3 py-1.5 text-sm transition-colors;
+    color: var(--ink);
+    background: linear-gradient(var(--metal-start), var(--metal-end));
+    border: 1px solid;
+    border-color: var(--metal-lip) var(--metal-edge) var(--metal-edge) var(--metal-lip);
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px var(--metal-seam);
+  }
+  .junction-button-primary,
+  .hub-return {
+    border-color: var(--seed-sky);
+    color: var(--seed-sky);
+    background: var(--surface-inset);
+  }
+  .junction-button:hover,
+  .junction-button-primary:hover,
+  .hub-return:hover {
+    color: var(--seed-sky);
+    background: var(--seed-selection);
+    border-color: var(--seed-sky);
+  }
+  .hub-return {
+    @apply inline-flex min-h-11 items-center gap-2 whitespace-nowrap font-mono text-[11px] font-medium;
+  }
+  .terminal-tab {
+    position: relative;
+    border-bottom: 2px solid transparent;
+    color: var(--ink-muted);
+  }
+  .terminal-tab:hover,
+  .terminal-tab[aria-current='page'],
+  .terminal-tab[data-active='true'] {
+    background-color: var(--seed-selection);
+    color: var(--seed-sky);
+  }
+  .terminal-tab[aria-current='page'],
+  .terminal-tab[data-active='true'] {
+    border-bottom-color: var(--seed-sky);
+  }
+  .chapter-select {
+    position: relative;
+    border: 1px solid transparent;
+    border-radius: 2px;
+  }
+  .chapter-select:hover,
+  .chapter-select[aria-current='page'] {
+    color: var(--ink);
+    background: var(--seed-selection);
+  }
+  .chapter-select[aria-current='page'] {
+    border-color: var(--seed-sky);
+  }
+  .chapter-select[aria-current='page']::before {
+    content: '';
+    position: absolute;
+    top: 0.65rem;
+    left: 0.28rem;
+    border-block: 0.22rem solid transparent;
+    border-left: 0.28rem solid var(--seed-sky);
+  }
+  .junction-slot {
+    @apply inline-flex min-w-0 max-w-full items-baseline gap-1 px-1.5 py-0.5 font-mono text-[10px] font-medium leading-tight;
+    background-color: var(--surface-inset);
+    border: 1px solid var(--metal-edge);
+    border-radius: 2px;
+    box-shadow: inset 1px 1px var(--metal-seam);
+    overflow-wrap: anywhere;
+    text-transform: uppercase;
+  }
+  .junction-slot::before {
+    content: '[' / '';
+  }
+  .junction-slot::after {
+    content: ']' / '';
+  }
+  .junction-check {
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--control-edge);
+    border-radius: 2px;
+    color: var(--seed-metal-ink);
+    background-color: var(--surface-inset);
+    box-shadow: inset 1px 1px var(--metal-seam);
+  }
+  .peer:checked + .junction-check {
+    background-color: var(--seed-sky);
+    border-color: var(--seed-sky);
+    box-shadow: none;
+  }
+  .peer:focus-visible + .junction-check {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .seed-meter {
+    --meter-color: var(--seed-sky);
+    --meter-fill: repeating-linear-gradient(90deg, var(--meter-color) 0 6px, var(--surface-inset) 6px 7px);
+    display: block;
+    appearance: none;
+    width: 100%;
+    height: 0.5rem;
+    border: 1px solid var(--control-edge);
+    border-radius: 1px;
+    background-color: var(--surface-inset);
+    color: var(--meter-color);
+  }
+  .seed-meter[data-color='amber'] { --meter-color: var(--rank-gold); }
+  .seed-meter[data-color='indigo'] { --meter-color: var(--rank-indigo); }
+  .seed-meter[data-color='violet'] { --meter-color: var(--rank-violet); }
+  .seed-meter[data-color='emerald'] { --meter-color: var(--rank-emerald); }
+  .seed-meter[data-color='sky'] { --meter-color: var(--seed-sky); }
+  .seed-meter::-webkit-progress-bar { background: var(--surface-inset); }
+  .seed-meter::-webkit-progress-value { background: var(--meter-fill); }
+  .seed-meter::-moz-progress-bar { background: var(--meter-fill); }
+  .chapter-status {
+    background-color: var(--surface-inset);
+    border-top: 1px solid var(--metal-edge);
   }
   .prose-chapter {
     @apply text-slate-300 text-sm leading-relaxed max-w-prose;
   }
-  .callout-teal {
-    @apply rounded-lg bg-teal-950/20 border-l-[3px] border-teal-500/70 px-4 py-3 space-y-1.5;
-  }
-  .callout-amber {
-    @apply rounded-lg bg-amber-950/25 border-l-[3px] border-amber-500/70 px-4 py-3 space-y-1.5;
+  .junction-callout {
+    border-top: 1px solid var(--metal-edge);
+    border-right: 1px solid var(--metal-edge);
+    border-bottom: 1px solid var(--metal-edge);
+    border-radius: 2px;
+    box-shadow: inset 0 1px var(--metal-seam);
   }
   .bottom-nav-compact {
     display: flex;
@@ -200,13 +371,26 @@ html:root :focus-visible {
   }
 }
 
-/* Raise muted foregrounds without altering the borders or surfaces using those shades. */
-:where(html:not(.light)) :is(.text-slate-500, .text-slate-600, .text-slate-700) {
-  color: rgb(148 163 184 / var(--tw-text-opacity, 1));
+/* Preserve the visibility of controls using the older translucent utility borders. */
+:where(button, a, input, select, textarea).border:not(:where(.border-transparent, :disabled)) {
+  border-color: var(--control-edge);
+}
+:where(button, a, input, select, textarea).border:hover:not(:where(.border-transparent, :disabled)) {
+  border-color: var(--focus-ring);
 }
 
+/* Muted foregrounds are a separate role from fills and divider shades. */
+:where(html:not(.light)) :is(.text-slate-500, .text-slate-600, .text-slate-700),
 :where(html.light) .text-slate-700 {
-  color: rgb(var(--light-slate-400) / var(--tw-text-opacity, 1));
+  color: var(--ink-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .junction-reveal { animation: junction-reveal 140ms ease-out; }
+}
+
+@keyframes junction-reveal {
+  from { opacity: 0.7; }
 }
 
 /* Existing literal colors used for headings, inset fills and modal scrims. */
@@ -242,16 +426,15 @@ html.light .shadow-black\/70 {
 }
 
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
+  background: var(--surface-inset);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: 3px;
+  background: var(--metal-edge);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover);
+  background: var(--control-edge);
 }

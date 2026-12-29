@@ -257,7 +257,7 @@ export function BackupModal({
         aria-describedby={descId}
         aria-busy={busy || undefined}
         tabIndex={-1}
-        className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-700/70 bg-slate-950 p-4 shadow-2xl shadow-black/70 focus:outline-none"
+        className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto junction-window p-4 shadow-2xl shadow-black/70 focus:outline-none"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
@@ -310,7 +310,7 @@ export function BackupModal({
               type="button"
               disabled={busy}
               onClick={handleDownload}
-              className="glass-button-teal inline-flex items-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
+              className="junction-button-primary inline-flex items-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Download size={13} />
               Download JSON File
@@ -319,7 +319,7 @@ export function BackupModal({
               type="button"
               disabled={busy}
               onClick={handleCopy}
-              className="glass-button inline-flex items-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
+              className="junction-button inline-flex items-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
             >
               <ClipboardCopy size={13} />
               {operation === 'copy' ? 'Copying backup…' : 'Copy Backup Text'}
@@ -376,7 +376,7 @@ export function BackupModal({
               type="button"
               disabled={restoreDisabled}
               onClick={openFilePicker}
-              className="glass-button inline-flex items-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
+              className="junction-button inline-flex items-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
             >
               {operation === 'file' ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
               {operation === 'file' ? 'Reading file…' : 'Upload JSON File'}
@@ -401,7 +401,7 @@ export function BackupModal({
                 type="button"
                 disabled={restoreDisabled || pasteText.length === 0}
                 onClick={handlePasteRestore}
-                className="glass-button-teal text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                className="junction-button-primary text-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Restore pasted JSON
               </button>
@@ -449,7 +449,7 @@ export function BackupModal({
                 <button
                   type="button"
                   onClick={() => setResetPin(null)}
-                  className="glass-button text-xs disabled:cursor-not-allowed disabled:opacity-60"
+                  className="junction-button text-xs disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Cancel
                 </button>

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, ChevronDown, Compass, Filter, Gift, MapPin, Search } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '../../lib/utils'
+import { cn, discLabel } from '../../lib/utils'
 import { Checkbox } from '../ui/Checkbox'
 import { Badge } from '../ui/Badge'
 import { BlueMagicConnections } from '../ui/BlueMagicTracker'
@@ -48,7 +47,7 @@ function RouteList({ steps }: { steps: string[] }) {
     <ol className="space-y-2">
       {steps.map((step, index) => (
         <li key={index} className="grid grid-cols-[1.5rem_1fr] gap-2 text-sm leading-relaxed text-slate-300">
-          <span className="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-slate-700/70 bg-slate-900/70 text-[10px] font-semibold text-slate-500">
+          <span className="junction-inset mt-0.5 flex h-5 w-5 items-center justify-center font-mono text-[10px] font-semibold text-slate-300">
             {index + 1}
           </span>
           <span className="min-w-0 break-words [overflow-wrap:anywhere]">{renderInlineText(step)}</span>
@@ -98,14 +97,14 @@ function SidequestDetail({
   const firstPlacement = sidequest.placements[0]
 
   return (
-    <article className={cn('rounded-xl border bg-slate-950/35', style.border)}>
-      <header className="border-b border-slate-800/70 px-4 py-4">
+    <article className="junction-window overflow-hidden">
+      <header className="junction-titlebar pl-4 pr-4 py-4">
         <div className="flex items-start gap-3">
           <Checkbox checked={completed} onChange={onToggle} ariaLabel={`${sidequest.title} complete`} />
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               <Badge variant={style.badge}>{sidequest.category}</Badge>
-              <span className="text-xs text-slate-500">Disc {sidequest.disc}</span>
+              <span className="font-mono text-xs text-slate-300 uppercase">{discLabel(sidequest.disc)}</span>
               {completed && <span className="text-xs text-emerald-400">Complete</span>}
             </div>
             <h2 className="text-lg font-bold leading-tight text-slate-100">{sidequest.title}</h2>
@@ -203,7 +202,7 @@ export function InlineSidequestBlock({
   const isPartial = !!placement?.route
 
   return (
-    <section className={cn('rounded-lg border bg-indigo-950/12', style.border)}>
+    <section className={cn('junction-window overflow-hidden', style.border)}>
       <div className="flex items-start gap-2.5 px-3 py-2.5">
         <Checkbox checked={completed} onChange={onToggle} ariaLabel={`${title} complete`} />
         <div className="min-w-0 flex-1">
@@ -231,16 +230,8 @@ export function InlineSidequestBlock({
             {open ? 'Hide sidequest details' : isPartial ? 'Show steps for this point' : 'Show full sidequest route'}
           </button>
 
-          <AnimatePresence initial={false}>
-            {open && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.18, ease: 'easeInOut' }}
-                className="overflow-hidden"
-              >
-                <div className="mt-3 space-y-3 border-t border-slate-800/70 pt-3">
+          {open && (
+            <div className="junction-reveal mt-3 space-y-3 border-t border-slate-700/60 pt-3">
                   <p className="max-w-[78ch] text-xs leading-relaxed text-slate-400">{summary}</p>
                   {requirements.length ? (
                     <InfoList title="Requirements" icon={<AlertTriangle size={12} />} items={requirements} />
@@ -259,10 +250,8 @@ export function InlineSidequestBlock({
                       ))}
                     </ul>
                   ) : null}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -299,28 +288,28 @@ export function SidequestView({ sidequests, completedItems, onToggleItem, onNavi
 
   return (
     <div className="space-y-4 pb-8">
-      <header className="rounded-xl border border-slate-700/50 bg-slate-950/35 px-4 py-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div>
-            <div className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-indigo-300">
-              <Compass size={13} />
-              Sidequests
-            </div>
-            <h1 className="text-xl font-bold text-slate-100">Optional Routes</h1>
-            <p className="mt-1 max-w-[78ch] text-sm leading-relaxed text-slate-400">
-              Full sidequest routes live here for later cleanup. The same routes appear collapsed in the walkthrough when they first become available.
-            </p>
+      <header className="junction-window field-terminal-cover overflow-hidden">
+        <div className="junction-titlebar flex items-center justify-between gap-2 pl-4 pr-4 py-2">
+          <div className="flex items-center gap-2 terminal-label text-indigo-300">
+            <Compass size={13} aria-hidden="true" />
+            <span>Sidequest Directives</span>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <CheckCircle2 size={13} className="text-emerald-400" />
+          <div className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-slate-200">
+            <CheckCircle2 size={13} className="text-emerald-400" aria-hidden="true" />
             {sidequests.filter(s => completedItems[trackerId(s)]).length}/{sidequests.length} complete
           </div>
+        </div>
+        <div className="field-terminal-cover-body px-4 py-4">
+          <h1 className="dossier-title">Optional Routes</h1>
+          <p className="mt-1 max-w-[78ch] text-sm leading-relaxed text-slate-400">
+            Full sidequest routes live here for later cleanup. The same routes appear collapsed in the walkthrough when they first become available.
+          </p>
         </div>
       </header>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(260px,360px)_1fr]">
         <aside className="min-w-0 space-y-3">
-          <div className="rounded-xl border border-slate-800/70 bg-slate-950/25 p-3">
+          <div className="junction-window p-3">
             <div className="relative">
               <Search size={13} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-2.5 text-slate-400" />
               <input
@@ -365,9 +354,9 @@ export function SidequestView({ sidequests, completedItems, onToggleItem, onNavi
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-800/70 bg-slate-950/20">
-            <div className="flex items-center gap-2 border-b border-slate-800/70 px-3 py-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-              <Filter size={12} />
+          <div className="junction-window overflow-hidden">
+            <div className="junction-titlebar flex items-center gap-2 pl-4 pr-3 py-2 terminal-label text-slate-200">
+              <Filter size={12} aria-hidden="true" />
               Routes
             </div>
             <div className="max-h-[62vh] overflow-y-auto divide-y divide-slate-800/60">

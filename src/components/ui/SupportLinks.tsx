@@ -25,7 +25,7 @@ interface Props {
 export function SupportLinks({ compact = false }: Props) {
   if (compact) {
     return (
-      <div className="flex min-w-0 flex-wrap items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         {links.map(link => (
           <a
             key={link.href}
@@ -35,7 +35,7 @@ export function SupportLinks({ compact = false }: Props) {
             title={link.title}
             aria-label={link.title}
             className={cn(
-              'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-800/80 bg-slate-900/35 text-slate-400 transition-colors lg:h-7 lg:w-7',
+              'junction-button inline-flex h-11 w-11 shrink-0 items-center justify-center p-0 text-slate-300 lg:h-7 lg:w-7',
               link.accent
             )}
           >
@@ -57,7 +57,7 @@ export function SupportLinks({ compact = false }: Props) {
             target="_blank"
             rel="noopener noreferrer"
             title={link.title}
-            className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-slate-800/80 bg-slate-900/45 px-2 py-1.5 text-[11px] font-medium text-slate-400 transition-colors lg:min-h-0 ${link.accent}`}
+            className={`junction-button inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-medium text-slate-300 lg:min-h-0 ${link.accent}`}
           >
             {link.icon}
             <span className="truncate">{link.label}</span>

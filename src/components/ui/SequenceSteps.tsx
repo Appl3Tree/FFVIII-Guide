@@ -22,10 +22,10 @@ export function SequenceSteps({ items, label, className }: Props) {
       {items.map((item, index) => (
         <span key={index} className="contents">
           <span className={cn(
-            'inline-flex min-w-0 max-w-full items-baseline gap-1.5 rounded-md border px-2 py-1 text-[11px] leading-tight',
+            'inline-flex min-w-0 max-w-full items-baseline gap-1.5 rounded border px-2 py-1 text-[11px] leading-tight',
             index === items.length - 1
-              ? 'border-teal-700/45 bg-teal-950/25 text-teal-100'
-              : 'border-slate-700/55 bg-slate-900/55 text-slate-200',
+              ? 'border-sky-400/70 bg-sky-950/35 text-sky-100'
+              : 'junction-inset text-slate-200',
           )}>
             <span className="shrink-0 font-mono text-[9px] text-slate-500">{String(index + 1).padStart(2, '0')}</span>
             <span className="min-w-0 break-words [overflow-wrap:anywhere]">{item}</span>

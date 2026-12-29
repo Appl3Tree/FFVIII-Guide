@@ -47,15 +47,15 @@ const quickNotes = [
   'Come back before: ',
 ]
 
-const RESIZE_HANDLES: Array<{ direction: ResizeDirection; label: string; className: string; cursor: string }> = [
-  { direction: 'n',  label: 'from top edge',         className: '-top-1 left-8 right-8 h-3',       cursor: 'n-resize' },
-  { direction: 's',  label: 'from bottom edge',      className: '-bottom-1 left-8 right-8 h-3',    cursor: 's-resize' },
-  { direction: 'e',  label: 'from right edge',       className: '-right-1 bottom-8 top-8 w-3',     cursor: 'e-resize' },
-  { direction: 'w',  label: 'from left edge',        className: '-left-1 bottom-8 top-8 w-3',      cursor: 'w-resize' },
-  { direction: 'ne', label: 'from top right corner', className: '-right-2 -top-2 h-10 w-10',       cursor: 'ne-resize' },
-  { direction: 'nw', label: 'from top left corner',  className: '-left-2 -top-2 h-10 w-10',        cursor: 'nw-resize' },
-  { direction: 'se', label: 'from bottom right corner', className: '-bottom-2 -right-2 h-10 w-10', cursor: 'se-resize' },
-  { direction: 'sw', label: 'from bottom left corner', className: '-bottom-2 -left-2 h-10 w-10',   cursor: 'sw-resize' },
+const RESIZE_HANDLES: Array<{ direction: ResizeDirection; label: string; className: string }> = [
+  { direction: 'n',  label: 'from top edge',            className: '-top-1 left-8 right-8 h-3 cursor-n-resize' },
+  { direction: 's',  label: 'from bottom edge',         className: '-bottom-1 left-8 right-8 h-3 cursor-s-resize' },
+  { direction: 'e',  label: 'from right edge',          className: '-right-1 bottom-8 top-8 w-3 cursor-e-resize' },
+  { direction: 'w',  label: 'from left edge',           className: '-left-1 bottom-8 top-8 w-3 cursor-w-resize' },
+  { direction: 'ne', label: 'from top right corner',    className: '-right-2 -top-2 h-10 w-10 cursor-ne-resize' },
+  { direction: 'nw', label: 'from top left corner',     className: '-left-2 -top-2 h-10 w-10 cursor-nw-resize' },
+  { direction: 'se', label: 'from bottom right corner', className: '-bottom-2 -right-2 h-10 w-10 cursor-se-resize' },
+  { direction: 'sw', label: 'from bottom left corner',  className: '-bottom-2 -left-2 h-10 w-10 cursor-sw-resize' },
 ]
 
 const accentStyles = {
@@ -121,8 +121,9 @@ export function NotesDrawer({
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<NotesTab>('page')
-  const [bounds, setBounds] = useState<PanelBounds | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
+  const boundsRef = useRef<PanelBounds | null>(null)
+  const geometryAnimRef = useRef<Animation | null>(null)
   const dragRef = useRef<{ pointerId: number; offsetX: number; offsetY: number } | null>(null)
   const resizeRef = useRef<{
     pointerId: number
@@ -162,26 +163,61 @@ export function NotesDrawer({
     }
   }, [open])
 
+  function applyPanelBounds(next: PanelBounds) {
+    boundsRef.current = next
+    const panel = panelRef.current
+    if (!panel || typeof panel.animate !== 'function') return
+    const frame: Keyframe = {
+      offset: 1,
+      width: `${next.width}px`,
+      height: `${next.height}px`,
+      maxHeight: 'none',
+      left: `${next.x}px`,
+      top: `${next.y}px`,
+      right: 'auto',
+      bottom: 'auto',
+    }
+    const existing = geometryAnimRef.current
+    if (existing?.effect instanceof KeyframeEffect) {
+      existing.effect.setKeyframes([frame])
+      existing.finish()
+      return
+    }
+    const anim = panel.animate([frame], { duration: 0, fill: 'forwards' })
+    anim.finish()
+    geometryAnimRef.current = anim
+  }
+
   useLayoutEffect(() => {
-    if (!open) return
+    if (!open) {
+      geometryAnimRef.current?.cancel()
+      geometryAnimRef.current = null
+      boundsRef.current = null
+      return
+    }
 
     const isWide = window.innerWidth >= 640
     const size = clampPanelSize(isWide ? 352 : 360, isWide ? 500 : 320)
-    setBounds({
+    applyPanelBounds({
       ...size,
       ...clampPanelPosition(window.innerWidth - size.width - PANEL_MARGIN, isWide ? 64 : window.innerHeight - size.height - 76, size),
     })
 
-    const reclamp = () => setBounds(current => {
-      if (!current) return current
-      const size = clampPanelSize(current.width, current.height)
-      const { x, y } = clampPanelPosition(current.x, current.y, size)
-      return x === current.x && y === current.y && size.width === current.width && size.height === current.height
-        ? current
-        : { ...size, x, y }
-    })
+    const reclamp = () => {
+      const current = boundsRef.current
+      if (!current) return
+      const nextSize = clampPanelSize(current.width, current.height)
+      const { x, y } = clampPanelPosition(current.x, current.y, nextSize)
+      if (x !== current.x || y !== current.y || nextSize.width !== current.width || nextSize.height !== current.height) {
+        applyPanelBounds({ ...nextSize, x, y })
+      }
+    }
     window.addEventListener('resize', reclamp)
-    return () => window.removeEventListener('resize', reclamp)
+    return () => {
+      window.removeEventListener('resize', reclamp)
+      geometryAnimRef.current?.cancel()
+      geometryAnimRef.current = null
+    }
   }, [open])
 
   useDialogA11y({ open, dialogRef: panelRef, onClose, modal: false })
@@ -206,7 +242,7 @@ export function NotesDrawer({
     const nextLeft = growsWest ? startLeft + startWidth - nextSize.width : startLeft
     const nextTop = growsNorth ? startTop + startHeight - nextSize.height : startTop
 
-    setBounds({ ...nextSize, ...clampPanelPosition(nextLeft, nextTop, nextSize) })
+    applyPanelBounds({ ...nextSize, ...clampPanelPosition(nextLeft, nextTop, nextSize) })
   }
 
   function handleDragStart(event: PointerEvent<HTMLElement>) {
@@ -297,7 +333,8 @@ export function NotesDrawer({
     if (!drag || drag.pointerId !== event.pointerId) return
     const x = event.clientX - drag.offsetX
     const y = event.clientY - drag.offsetY
-    setBounds(current => current && { ...current, ...clampPanelPosition(x, y, current) })
+    const current = boundsRef.current
+    if (current) applyPanelBounds({ ...current, ...clampPanelPosition(x, y, current) })
   }
 
   function handleDragEnd(event: PointerEvent<HTMLElement>) {
@@ -317,13 +354,10 @@ export function NotesDrawer({
             aria-label="Player Notes"
             tabIndex={-1}
             data-notes-panel="true"
-            className="pointer-events-auto fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-2 flex flex-col overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-950/95 shadow-2xl shadow-black/70 sm:bottom-auto sm:right-4 sm:top-16"
-            style={bounds
-              ? { width: bounds.width, height: bounds.height, left: bounds.x, top: bounds.y, right: 'auto', bottom: 'auto' }
-              : { width: 'min(calc(100vw - 1rem), 22rem)', maxHeight: 'min(68dvh, 30rem)' }}
+            className="pointer-events-auto junction-window fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-2 flex max-h-[min(68dvh,30rem)] w-[min(calc(100vw-1rem),22rem)] flex-col overflow-hidden shadow-2xl shadow-black/70 sm:bottom-auto sm:right-4 sm:top-16"
           >
             <header
-              className="shrink-0 cursor-grab touch-none border-b border-slate-800/80 px-3 py-2.5 active:cursor-grabbing"
+              className="junction-titlebar shrink-0 cursor-grab touch-none pl-4 pr-3 py-2.5 active:cursor-grabbing"
               onPointerDown={handleDragStart}
               onPointerMove={handleDragMove}
               onPointerUp={handleDragEnd}
@@ -500,7 +534,6 @@ export function NotesDrawer({
                 aria-label={`Resize notes panel ${handle.label}`}
                 aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
                 title={`Drag ${handle.label} to resize. Arrow keys also work.`}
-                style={{ cursor: handle.cursor }}
                 onPointerDown={event => handleResizeStart(event, handle.direction)}
                 onPointerMove={handleResizeMove}
                 onPointerUp={handleResizeEnd}
@@ -597,7 +630,6 @@ function NotePanel({
             disabled={disabled}
             aria-label={`${title} note`}
             placeholder={placeholder}
-            style={{ minHeight: '10rem' }}
             className={cn(
               'min-h-[10rem] w-full flex-1 resize-none rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm leading-relaxed text-slate-200 placeholder:text-slate-400 focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
               styles.focus

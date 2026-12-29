@@ -114,15 +114,15 @@ export function PlayerContextPanel({
   }
 
   return (
-    <section className="glass-panel overflow-hidden">
-      <div className="p-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-widest text-teal-300">
-            <Users size={12} />
-            <span>Player context</span>
-          </div>
-          <span className="shrink-0 font-mono text-[10px] text-teal-300">{activeCharacters.length}/3 active</span>
+    <section className="junction-window overflow-hidden">
+      <div className="junction-titlebar flex items-center justify-between gap-2 pl-4 pr-3 py-2">
+        <div className="flex min-w-0 items-center gap-1.5 terminal-label whitespace-nowrap text-sky-300">
+          <Users size={12} aria-hidden="true" className="shrink-0" />
+          <span>Party</span>
         </div>
+        <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-semibold text-sky-300 tabular-nums">{activeCharacters.length}/3 ACTIVE</span>
+      </div>
+      <div className="p-3">
 
         <div className="mt-2 flex flex-wrap gap-1">
           {activeCharacters.map(character => {
@@ -164,13 +164,13 @@ export function PlayerContextPanel({
         )}
 
         <div className="mt-2 grid grid-cols-2 gap-1.5 font-mono text-[10px]">
-          <div className="rounded border border-slate-800 bg-slate-950/35 px-2 py-1.5">
+          <div className="junction-inset px-2 py-1.5">
             <span className="block text-slate-400">Enemy levels</span>
-            <span className="text-teal-200">{formatPossibleLevels(partyContext.possibleLevels)}</span>
+            <span className="text-sky-300 tabular-nums">{formatPossibleLevels(partyContext.possibleLevels)}</span>
           </div>
-          <div className="rounded border border-slate-800 bg-slate-950/35 px-2 py-1.5">
+          <div className="junction-inset px-2 py-1.5">
             <span className="block text-slate-400">Party average</span>
-            <span className="text-slate-200">{partyContext.averageLevel.toFixed(1)} · base {partyContext.baseLevel}</span>
+            <span className="text-slate-200 tabular-nums">{partyContext.averageLevel.toFixed(1)} · base {partyContext.baseLevel}</span>
           </div>
         </div>
 

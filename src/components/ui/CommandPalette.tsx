@@ -118,10 +118,10 @@ export function CommandPalette({ open, query, results, onQueryChange, onClose, o
         aria-modal="true"
         aria-label="Search FFVIII Guide"
         tabIndex={-1}
-        className="relative w-full max-w-lg glass-panel shadow-2xl shadow-black/60"
+        className="relative w-full max-w-lg junction-window overflow-hidden shadow-2xl shadow-black/60"
       >
         {/* Search input */}
-        <div className="flex items-center gap-3 p-3 border-b border-slate-600/40">
+        <div className="junction-titlebar flex items-center gap-3 pl-4 pr-3 py-3">
           <Search size={16} className="text-slate-400 shrink-0" aria-hidden="true" />
           <input
             type="text"

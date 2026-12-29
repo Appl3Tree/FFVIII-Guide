@@ -444,9 +444,9 @@ export function ItemsView({ items, weapons, state, onToggleBlueMagic, targetId, 
   return (
     <div className="mx-auto min-w-0 max-w-3xl space-y-3 pb-6">
       {/* Header */}
-      <div className="glass-panel p-4 space-y-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-base font-semibold text-slate-100">Items & Weapons</h2>
+      <div className="junction-window overflow-hidden">
+        <div className="junction-titlebar flex flex-col gap-2 pl-4 pr-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="dossier-title text-base sm:text-lg">Items &amp; Weapons</h1>
           <div className="flex gap-1.5">
             <button type="button" aria-pressed={tab === 'items'} onClick={() => changeTab('items')} className={tabBtn('items')}>
               <Package size={12} aria-hidden="true" /> Items
@@ -457,6 +457,7 @@ export function ItemsView({ items, weapons, state, onToggleBlueMagic, targetId, 
           </div>
         </div>
 
+        <div className="p-4 space-y-3">
         <div className="relative">
           <Search size={13} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -503,8 +504,8 @@ export function ItemsView({ items, weapons, state, onToggleBlueMagic, targetId, 
                 className={cn(
                   'px-2 py-0.5 rounded text-xs border transition-colors',
                   section === s
-                    ? 'bg-teal-900/50 border-teal-600/50 text-teal-200'
-                    : 'bg-slate-800/40 border-slate-700/40 text-slate-500 hover:text-slate-300'
+                    ? 'bg-sky-900/50 border-sky-400/70 text-sky-200'
+                    : 'bg-slate-800/40 border-slate-700/60 text-slate-300 hover:text-slate-100'
                 )}
               >
                 {s === 'all' ? 'All' : s}
@@ -512,10 +513,11 @@ export function ItemsView({ items, weapons, state, onToggleBlueMagic, targetId, 
             ))}
           </div>
         )}
+        </div>
       </div>
 
       {/* Content */}
-      <div className="glass-panel p-4">
+      <div className="junction-window p-4">
         {activeTarget?.kind === 'item' ? (
           <ItemCard
             key={activeTarget.entry.id}

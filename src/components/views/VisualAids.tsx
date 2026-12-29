@@ -1198,23 +1198,22 @@ function ChocoboForestSolver() {
   const active = CHOCOBO_FORESTS.find(f => f.id === activeId) ?? CHOCOBO_FORESTS[0]
 
   return (
-    <div className="rounded-xl border border-cyan-800/40 bg-slate-900/55 overflow-hidden">
-      <div className="px-4 py-3 border-b border-cyan-900/35 bg-cyan-950/15">
+    <div className="junction-window overflow-hidden">
+      <div className="junction-titlebar pl-4 pr-4 py-3">
         <div className="flex items-center gap-2">
-          <Images size={13} className="text-cyan-300" />
+          <Images size={13} className="text-sky-300" aria-hidden="true" />
           <h3 className="text-sm font-semibold text-slate-100">Chocobo Forest Solver</h3>
           <span className="ml-auto text-[10px] font-mono text-amber-300">{active.reward}</span>
         </div>
-        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
+        <div className="mt-3 flex flex-wrap gap-1.5">
           {CHOCOBO_FORESTS.map(forest => (
             <button
               key={forest.id}
+              type="button"
               onClick={() => setActiveId(forest.id)}
               className={cn(
-                'shrink-0 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors',
-                forest.id === active.id
-                  ? 'border-cyan-400/70 bg-cyan-400/15 text-cyan-100'
-                  : 'border-slate-700/50 bg-slate-950/40 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+                'px-2.5 py-1 text-xs font-medium',
+                forest.id === active.id ? 'junction-button-primary' : 'junction-button',
               )}
             >
               {forest.label}
@@ -1229,10 +1228,10 @@ function ChocoboForestSolver() {
 
 function InlineImagePanel({ title, subtitle, images }: { title: string; subtitle: string; images: GuideImage[] }) {
   return (
-    <div className="rounded-xl border border-cyan-800/40 bg-slate-900/55 overflow-hidden">
-      <div className="px-4 py-3 border-b border-cyan-900/35 bg-cyan-950/15">
+    <div className="junction-window overflow-hidden">
+      <div className="junction-titlebar pl-4 pr-4 py-3">
         <div className="flex items-center gap-2">
-          <Images size={13} className="text-cyan-300" />
+          <Images size={13} className="text-sky-300" aria-hidden="true" />
           <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-slate-400">{subtitle}</p>

@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronDown, Eye, EyeOff, Trophy, AlertTriangle, CheckCircle2 } from 'lucide-react'
-import { cn } from '../../lib/utils'
+import { cn, discLabel } from '../../lib/utils'
 import { Checkbox } from '../ui/Checkbox'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Badge } from '../ui/Badge'
@@ -15,10 +14,10 @@ interface Props {
 }
 
 const DISC_STYLES = {
-  1: { color: 'text-teal-400',   dot: 'bg-teal-400',   prog: 'teal' as const,    border: 'border-teal-700/40',   topBorder: 'border-t-2 border-teal-500/60' },
-  2: { color: 'text-indigo-400', dot: 'bg-indigo-400', prog: 'indigo' as const,  border: 'border-indigo-700/40', topBorder: 'border-t-2 border-indigo-500/60' },
-  3: { color: 'text-violet-400', dot: 'bg-violet-400', prog: 'violet' as const,  border: 'border-violet-700/40', topBorder: 'border-t-2 border-violet-500/60' },
-  4: { color: 'text-amber-400',  dot: 'bg-amber-400',  prog: 'amber' as const,   border: 'border-amber-700/40',  topBorder: 'border-t-2 border-amber-500/60' },
+  1: { color: 'text-sky-400',    dot: 'bg-sky-400',    prog: 'sky' as const,     border: 'border-sky-700/40' },
+  2: { color: 'text-indigo-400', dot: 'bg-indigo-400', prog: 'indigo' as const,  border: 'border-indigo-700/40' },
+  3: { color: 'text-violet-400', dot: 'bg-violet-400', prog: 'violet' as const,  border: 'border-violet-700/40' },
+  4: { color: 'text-amber-400',  dot: 'bg-amber-400',  prog: 'amber' as const,   border: 'border-amber-700/40' },
 }
 
 interface CheckpointWithChapter extends Checkpoint {
@@ -60,55 +59,45 @@ function DiscSection({
   const total = checkpoints.length
 
   return (
-    <div className={cn('glass-panel overflow-hidden', style.topBorder)}>
+    <div className="junction-window overflow-hidden">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left transition-colors [--focus-ring-offset:-3px] hover:bg-white/5"
+        className="junction-titlebar flex w-full items-center justify-between gap-2 pl-4 pr-4 py-3 text-left transition-colors [--focus-ring-offset:-3px]"
       >
-        <div className="flex items-center gap-3">
-          <span className={cn('w-2 h-2 rounded-full shrink-0', style.dot)} />
-          <span className={cn('text-sm font-bold', style.color)}>Disc {disc}</span>
-          <span className="text-xs text-slate-500">{done}/{total}</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className={cn('w-2 h-2 shrink-0', style.dot)} aria-hidden="true" />
+          <span className={cn('font-mono text-xs font-bold uppercase tracking-wider', style.color)}>{discLabel(disc)}</span>
+          <span className="font-mono text-xs tabular-nums text-slate-300">{done}/{total}</span>
           {misses.length > 0 && (
-            <span className="text-xs text-amber-500">{misses.length} missable{misses.length !== 1 ? 's' : ''}</span>
+            <Badge variant="amber">{misses.length} missable{misses.length !== 1 ? 's' : ''}</Badge>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div className="w-12 sm:w-24">
             <ProgressBar value={total ? Math.round((done / total) * 100) : 0} color={style.prog} />
           </div>
-          <ChevronDown size={13} aria-hidden="true" className={cn('text-slate-400 transition-transform duration-200', open && 'rotate-180')} />
+          <ChevronDown size={13} aria-hidden="true" className={cn('text-slate-300 transition-transform duration-200', open && 'rotate-180')} />
         </div>
       </button>
 
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
-            className="overflow-hidden"
-          >
-            <div className={cn('border-t divide-y divide-slate-800/40', style.border)}>
-              {visible.length === 0 && (
-                <p className="px-4 py-4 text-xs text-slate-600 text-center">All done!</p>
-              )}
-              {visible.map(cp => (
-                <CheckpointRow
-                  key={cp.id}
-                  cp={cp}
-                  done={!!completedItems[cp.id]}
-                  onToggle={onToggle}
-                  onNavigate={onNavigate}
-                />
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {open && (
+        <div className={cn('junction-reveal border-t divide-y divide-slate-800/60', style.border)}>
+          {visible.length === 0 && (
+            <p className="px-4 py-4 text-xs text-slate-400 text-center">All done!</p>
+          )}
+          {visible.map(cp => (
+            <CheckpointRow
+              key={cp.id}
+              cp={cp}
+              done={!!completedItems[cp.id]}
+              onToggle={onToggle}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -194,41 +183,39 @@ export function ChecklistView({ data, completedItems, onToggleItem, onNavigateTo
   return (
     <div className="space-y-3 pb-6 w-full">
       {/* Dashboard */}
-      <div className="glass-panel p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-100">Completion</h2>
+      <div className="junction-window overflow-hidden">
+        <div className="junction-titlebar flex items-center justify-between gap-2 pl-4 pr-4 py-2.5">
+          <h1 className="dossier-title text-base sm:text-lg">Completion Checklist</h1>
           <button
             type="button"
             onClick={() => setHideCompleted(h => !h)}
             className={cn(
-              'flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition-colors',
-              hideCompleted
-                ? 'bg-teal-900/40 border-teal-600/40 text-teal-300'
-                : 'border-slate-700/40 text-slate-500 hover:text-slate-300'
+              'flex items-center gap-1.5 text-xs px-2.5 py-1.5',
+              hideCompleted ? 'junction-button-primary' : 'junction-button',
             )}
           >
             {hideCompleted ? <EyeOff size={11} /> : <Eye size={11} />}
             {hideCompleted ? 'Showing incomplete' : 'Hide completed'}
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="glass-panel-sm p-3 text-center">
-            <div className="text-xl font-bold text-yellow-300 font-mono">
-              {achDone}<span className="text-slate-600 text-base">/{allAchs.length}</span>
+        <div className="grid grid-cols-2 gap-3 p-4">
+          <div className="junction-inset p-3 text-center">
+            <div className="text-xl font-bold text-yellow-300 font-mono tabular-nums">
+              {achDone}<span className="text-slate-400 text-base">/{allAchs.length}</span>
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">Achievements</div>
+            <div className="terminal-label mt-0.5 text-[10px]">Achievements</div>
             <ProgressBar
               value={allAchs.length ? Math.round((achDone / allAchs.length) * 100) : 0}
               color="amber"
               className="mt-2"
             />
           </div>
-          <div className="glass-panel-sm p-3 text-center">
-            <div className="text-xl font-bold text-amber-300 font-mono">
-              {missDone}<span className="text-slate-600 text-base">/{allMisses.length}</span>
+          <div className="junction-inset p-3 text-center">
+            <div className="text-xl font-bold text-amber-300 font-mono tabular-nums">
+              {missDone}<span className="text-slate-400 text-base">/{allMisses.length}</span>
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">Missables Tracked</div>
-            <div className="text-[10px] text-slate-600 mt-0.5">Check when handled</div>
+            <div className="terminal-label mt-0.5 text-[10px]">Missables Tracked</div>
+            <div className="text-[10px] text-slate-400 mt-0.5">Check when handled</div>
             <ProgressBar
               value={allMisses.length ? Math.round((missDone / allMisses.length) * 100) : 0}
               color="amber"

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronDown, CheckCircle2 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Checkbox } from '../ui/Checkbox'
@@ -33,14 +32,16 @@ export function GFView({ gfs, completedItems, onToggleItem, learnedGFAbilities, 
 
   return (
     <div className="space-y-3 pb-6 w-full">
-      <div className="glass-panel p-4">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-base font-semibold text-slate-100">Guardian Forces</h2>
-          <span className="text-sm font-bold text-violet-300 font-mono">
-            {obtained}<span className="text-slate-600">/{gfs.length}</span>
+      <div className="junction-window overflow-hidden">
+        <div className="junction-titlebar flex items-center justify-between pl-4 pr-4 py-2.5">
+          <h1 className="dossier-title text-base sm:text-lg">Guardian Forces</h1>
+          <span className="text-sm font-bold text-violet-300 font-mono tabular-nums">
+            {obtained}<span className="text-slate-400">/{gfs.length}</span>
           </span>
         </div>
-        <ProgressBar value={gfs.length ? Math.round((obtained / gfs.length) * 100) : 0} color="violet" />
+        <div className="p-4">
+          <ProgressBar value={gfs.length ? Math.round((obtained / gfs.length) * 100) : 0} color="violet" />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
@@ -53,7 +54,7 @@ export function GFView({ gfs, completedItems, onToggleItem, learnedGFAbilities, 
           const learnedCount = recommended.filter(ability => isGFAbilityLearned({ learnedGFAbilities }, gf.id, ability.name)).length
 
           return (
-            <div key={gf.id} className={cn('glass-panel overflow-hidden', obtained && 'border-emerald-600/30')}>
+            <div key={gf.id} className="junction-window overflow-hidden">
               <div className="flex items-center gap-3 px-4 py-3">
                 <Checkbox checked={obtained} onChange={() => onToggleItem(gf.id)} ariaLabel={`${gf.name} obtained`} />
                 <div className="flex-1 min-w-0">
@@ -87,16 +88,8 @@ export function GFView({ gfs, completedItems, onToggleItem, learnedGFAbilities, 
                 </button>
               </div>
 
-              <AnimatePresence initial={false}>
-                {isExpanded && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.18, ease: 'easeInOut' }}
-                    className="overflow-hidden"
-                  >
-                    <div className="border-t border-slate-700/40 px-4 py-3 space-y-3">
+              {isExpanded && (
+                <div className="junction-reveal border-t border-slate-700/60 px-4 py-3 space-y-3">
                       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                         <div><span className="text-slate-600">Attack: </span><span className="text-slate-300 break-words [overflow-wrap:anywhere]">{gf.attack}</span></div>
                         <div><span className="text-slate-600">Element: </span><span className="text-slate-300">{gf.element === '---' || gf.element === 'None' ? 'Non-elemental' : gf.element}</span></div>
@@ -135,10 +128,8 @@ export function GFView({ gfs, completedItems, onToggleItem, learnedGFAbilities, 
                           </div>
                         </div>
                       )}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                </div>
+              )}
             </div>
           )
         })}

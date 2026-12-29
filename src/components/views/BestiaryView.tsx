@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
 import { BadgeCheck, BookOpen, ChevronDown, Circle, CircleCheck, MapPin, Search, Shield, Sparkles, Swords } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { BlueMagicConnections } from '../ui/BlueMagicTracker'
@@ -24,8 +23,8 @@ type LootProps = Pick<Props, 'items' | 'state' | 'onToggleBlueMagic' | 'onOpenIt
 type LootTableProps = LootProps & { inventoryNames?: ReadonlyMap<string, string> }
 type Category = 'All' | BestiaryCategory
 const CATEGORIES: Category[] = ['All', 'Enemies', 'Bosses', 'Chocobo World']
-const panel = 'min-w-0 rounded-lg border border-slate-800/70 bg-slate-950/35 p-3.5 sm:p-4'
-const caption = 'text-[10px] font-semibold uppercase tracking-wider text-slate-400'
+const panel = 'min-w-0 junction-window p-3.5 sm:p-4'
+const caption = 'terminal-label text-[10px]'
 const imageBase = `${import.meta.env.BASE_URL}images/bestiary/`
 
 function levelName(min: number, max: number) {
@@ -340,7 +339,7 @@ function EnemyDossier({ record, image, defeated, onSetDefeated, ...lootProps }: 
 
   return (
     <article className="min-w-0 space-y-3">
-      <header className="rounded-xl border border-violet-300/15 bg-gradient-to-br from-violet-950/35 via-slate-950/80 to-slate-950/50 px-4 py-4 sm:px-5">
+      <header className="junction-window field-terminal-cover px-4 py-4 sm:px-5">
         <div className="flex items-start gap-3.5">
           <img src={image} alt="" className="h-14 w-14 shrink-0 rounded-lg border border-violet-200/15 bg-black/25 object-contain p-1 sm:h-[4.25rem] sm:w-[4.25rem]" loading="lazy" />
           <div className="min-w-0 flex-1">
@@ -350,7 +349,7 @@ function EnemyDossier({ record, image, defeated, onSetDefeated, ...lootProps }: 
             </div>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="font-serif text-2xl font-semibold tracking-wide text-slate-50 sm:text-[1.8rem]">{record.name}</h2>
+                <h2 className="dossier-title">{record.name}</h2>
                 {record.scan && <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-300">{record.scan}</p>}
               </div>
               <button type="button" aria-pressed={defeated} onClick={() => onSetDefeated(!defeated)} className={cn(
@@ -439,7 +438,6 @@ function EnemyDossier({ record, image, defeated, onSetDefeated, ...lootProps }: 
 }
 
 function BestiaryDirectory({ data, enemies, completedItems, onSetItem, targetEnemyId, ...dossierProps }: Omit<Props, 'dataset'> & { data: CompactBestiaryData }) {
-  const reduceMotion = useReducedMotion()
   const [category, setCategory] = useState<Category>(targetEnemyId ? 'All' : 'Enemies')
   const [searchText, setSearchText] = useState('')
   const [selectedId, setSelectedId] = useState(targetEnemyId ?? '')
@@ -512,8 +510,8 @@ function BestiaryDirectory({ data, enemies, completedItems, onSetItem, targetEne
             </select>
           </label>
           <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
-            <aside className="sticky top-2 hidden max-h-[calc(100vh-13rem)] min-w-0 overflow-hidden rounded-lg border border-slate-800/70 bg-slate-950/45 lg:block">
-              <div className={cn(caption, 'border-b border-slate-800/80 px-3 py-2.5')}>Enemy index</div>
+            <aside className="junction-window sticky top-2 hidden max-h-[calc(100vh-13rem)] min-w-0 overflow-hidden lg:block">
+              <div className={cn(caption, 'junction-titlebar pl-4 pr-3 py-2.5 text-slate-200')}>Enemy Index</div>
               <nav aria-label="Enemy records" className="max-h-[calc(100vh-16.2rem)] overflow-y-auto p-1">
                 {filtered.map(entry => {
                   const { record, image } = entry
@@ -538,7 +536,7 @@ function BestiaryDirectory({ data, enemies, completedItems, onSetItem, targetEne
                 })}
               </nav>
             </aside>
-            <motion.div key={selected.record.id} className="min-w-0" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.16, ease: 'easeOut' }}>
+            <div key={selected.record.id} className="junction-reveal min-w-0">
               <EnemyDossier
                 record={selected.record}
                 image={selected.image}
@@ -553,7 +551,7 @@ function BestiaryDirectory({ data, enemies, completedItems, onSetItem, targetEne
                 inventoryNames={inventoryNames}
                 {...dossierProps}
               />
-            </motion.div>
+            </div>
           </div>
         </>
       )}
@@ -577,12 +575,15 @@ export function BestiaryView({ dataset, ...props }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-[78rem] px-3 pb-8 pt-4 sm:px-5 lg:px-6">
-      <header className="mb-4 border-b border-slate-800/70 pb-4">
-        <div className="mb-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-violet-300/80">
-          <Sparkles size={12} aria-hidden="true" /> Field guide · Reference archive
+      <header className="junction-window field-terminal-cover mb-4 overflow-hidden">
+        <div className="junction-titlebar flex items-center gap-2 pl-4 pr-4 py-2 terminal-label text-violet-300">
+          <Sparkles size={12} aria-hidden="true" />
+          <span>Field Guide // Bestiary Archive</span>
         </div>
-        <h1 className="font-serif text-2xl font-semibold tracking-wide text-slate-50 sm:text-[1.8rem]">Bestiary</h1>
-        <p className="mt-1 text-xs leading-relaxed text-slate-400">Explore enemy stats, Draw, Mug and drops at any recorded level.</p>
+        <div className="field-terminal-cover-body px-4 py-4">
+          <h1 className="dossier-title">Bestiary</h1>
+          <p className="mt-1 text-xs leading-relaxed text-slate-400">Explore enemy stats, Draw, Mug and drops at any recorded level.</p>
+        </div>
       </header>
       {data === 'error' ? (
         <div className={cn(panel, 'space-y-2 text-sm text-rose-200')}>

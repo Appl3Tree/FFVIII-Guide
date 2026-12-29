@@ -1,5 +1,6 @@
 import { Suspense, lazy, useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react'
 import {
+  ArrowLeft,
   BookOpen,
   CheckSquare,
   Compass,
@@ -19,7 +20,7 @@ import {
   NotebookPen,
   UserRound,
 } from 'lucide-react'
-import { cn } from './lib/utils'
+import { cn, discLabel } from './lib/utils'
 import { useTracker } from './hooks/useTracker'
 import { useSearch } from './hooks/useSearch'
 import { Sidebar } from './components/layout/Sidebar'
@@ -28,6 +29,7 @@ import { BottomNav } from './components/layout/BottomNav'
 import { CommandPalette } from './components/ui/CommandPalette'
 import { NotesDrawer } from './components/ui/NotesDrawer'
 import { SupportLinks } from './components/ui/SupportLinks'
+import { GardenMark } from './components/ui/GardenMark'
 import { AuthControl } from './components/ui/AuthControl'
 import { BackupModal } from './components/ui/BackupModal'
 import { SyncConflictModal } from './components/ui/SyncConflictModal'
@@ -101,7 +103,7 @@ const initialView =
     : null
 
 const DISC_COLORS: Record<number, string> = {
-  1: 'text-teal-400',
+  1: 'text-sky-400',
   2: 'text-indigo-400',
   3: 'text-violet-400',
   4: 'text-amber-400',
@@ -514,7 +516,7 @@ export default function App() {
   )
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen terminal-deck">
       {/* Single responsive shell: ONE <main>, ONE <AuthControl>, zero duplicate mounts */}
       <div
         ref={shellRef}
@@ -535,18 +537,22 @@ export default function App() {
               main.focus({ preventScroll: true })
             }
           }}
-          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[120] focus:rounded-lg focus:border focus:border-teal-400 focus:bg-slate-950 focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-teal-200 focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[120] focus:junction-button-primary focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:shadow-lg"
         >
           Skip to content
         </a>
 
-        {/* Column 1 (Desktop only): Navigation sidebar */}
-        <aside className="hidden lg:flex glass-panel border-r border-slate-700/60 rounded-none flex-col overflow-hidden">
-          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/40 shrink-0">
-            <div className="text-sm font-bold tracking-tight">
-              <span className="text-slate-400">FF</span>
-              <span className="text-white font-black">VIII</span>
-              <span className="text-slate-400 font-normal ml-1">Guide</span>
+        {/* Column 1 (Desktop only): Balamb Garden Navigation Rail */}
+        <aside className="hidden lg:flex terminal-chrome border-r flex-col overflow-hidden">
+          <div className="junction-titlebar flex items-center justify-between gap-1.5 pl-3.5 pr-2.5 py-2.5 shrink-0">
+            <div className="flex min-w-0 items-center gap-2">
+              <GardenMark className="h-7 w-7" />
+              <div className="min-w-0">
+                <div className="font-display text-sm font-bold leading-none tracking-tight text-slate-100 whitespace-nowrap">
+                  FFVIII <span className="font-semibold text-sky-400">Guide</span>
+                </div>
+                <div className="terminal-label mt-0.5 truncate text-[9px] tracking-wide">SeeD Terminal</div>
+              </div>
             </div>
             <SupportLinks compact />
           </div>
@@ -557,181 +563,92 @@ export default function App() {
             getChapterProgress={chapterProgress}
             className="flex-1 overflow-y-auto"
           />
-          <div className="px-3 py-2 border-t border-slate-700/40 shrink-0">
+          <div className="chapter-status px-3 py-2 shrink-0">
             <button
               type="button"
               onClick={openSearch}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-700/50 text-slate-400 hover:text-slate-200 hover:border-slate-500 transition-colors text-xs"
+              className="junction-button w-full flex items-center gap-2 px-3 py-2 text-xs"
             >
               <Search size={12} aria-hidden="true" />
-              <span>Search…</span>
-              <kbd className="ml-auto text-[10px] bg-slate-800/60 border border-slate-700 rounded px-1 text-slate-300">
+              <span>Search terminal…</span>
+              <kbd className="junction-inset ml-auto px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
                 ⌘K
               </kbd>
             </button>
           </div>
         </aside>
 
-        {/* Column 2 (Desktop + Mobile): Unified header & single <main> */}
+        {/* Column 2 (Desktop + Mobile): Unified Balamb Terminal header & single <main> */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="relative z-40 shrink-0 border-b border-slate-700/50 bg-slate-950/90">
-            {/* Top utility bar: Mobile brand + utility controls + single AuthControl */}
-            <div className="flex flex-col gap-2 px-3 py-2 sm:px-4 lg:flex-row lg:items-center lg:gap-2 lg:py-1">
-              {/* Mobile brand + action icons row */}
-              <div className="flex items-center justify-between gap-2 lg:hidden">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <div className="text-sm font-bold tracking-tight leading-tight">
-                      <span className="text-slate-400">FF</span>
-                      <span className="text-white font-black">VIII</span>
-                      <span className="text-slate-400 font-normal ml-1">Guide</span>
-                    </div>
-                    <SupportLinks compact />
-                  </div>
-                  {view === 'guide' && activeChapter && (
-                    <p
-                      className={cn(
-                        'mt-0.5 text-[11px] leading-tight break-words [overflow-wrap:anywhere]',
-                        activeChapter.disc === 0 ? 'text-sky-400' : DISC_COLORS[activeChapter.disc],
-                      )}
-                    >
-                      {activeChapter.disc === 0 ? 'Reference' : `Disc ${activeChapter.disc}`} · {activeChapter.title}
-                    </p>
-                  )}
+          <header className="terminal-chrome relative z-40 shrink-0 border-b">
+            {/* Persistent SeeD Masthead: ← All Guides + Brand/Readout + Utility controls + single AuthControl */}
+            <div className="junction-titlebar flex flex-wrap items-center justify-between gap-2 pl-3.5 pr-3 py-1.5 sm:pl-4 sm:pr-4">
+              <div className="flex min-w-0 items-center gap-2">
+                <a
+                  href="https://appl3tree.github.io/FF-Guides/"
+                  className="hub-return shrink-0 px-2.5 py-2"
+                >
+                  <ArrowLeft size={13} aria-hidden="true" />
+                  <span>All Guides</span>
+                </a>
+                <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
+                  <GardenMark className="h-6 w-6" />
+                  <span className="font-display truncate text-sm font-bold tracking-tight text-slate-100">
+                    FFVIII
+                  </span>
                 </div>
-
-                <div className="flex shrink-0 items-center gap-0.5">
-                  <button
-                    type="button"
-                    onClick={toggleTheme}
-                    aria-label={themeToggleLabel}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-slate-400 hover:text-slate-100 transition-colors"
-                  >
-                    {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNotesOpen(true)}
-                    aria-label={hasNotes ? 'Open notes with saved notes' : 'Open notes'}
-                    className={cn(
-                      'relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md transition-colors',
-                      hasNotes ? 'text-teal-300 hover:text-teal-200' : 'text-slate-400 hover:text-slate-100',
-                    )}
-                  >
-                    <NotebookPen size={16} aria-hidden="true" />
-                    {hasNotes && <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-teal-300" />}
-                  </button>
-                  {view === 'guide' && (
-                    <button
-                      ref={mobileMenuButtonRef}
-                      type="button"
-                      onClick={() => setSidebarOpen(s => !s)}
-                      aria-label={sidebarOpen ? 'Close guide menu' : 'Open guide menu'}
-                      aria-expanded={sidebarOpen}
-                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-slate-400 hover:text-slate-100 transition-colors"
-                    >
-                      {sidebarOpen ? <X size={16} aria-hidden="true" /> : <Menu size={16} aria-hidden="true" />}
-                    </button>
-                  )}
-                </div>
+                <span className="terminal-label hidden xl:inline-flex items-center gap-1.5 pl-1">
+                  Balamb Garden // SeeD Field Terminal
+                </span>
               </div>
 
-              {/* Desktop navigation tabs (single <nav> switching compact More vs full tabs via CSS) */}
-              <nav aria-label="Guide sections" className="hidden lg:flex lg:min-w-0 lg:flex-1 lg:items-center">
-                {DESKTOP_PRIMARY_TABS.map(tab => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    aria-current={view === tab.id ? 'page' : undefined}
-                    onClick={() => selectView(tab.id)}
-                    className={cn(
-                      'relative flex items-center gap-1.5 px-2.5 py-2 text-xs transition-colors whitespace-nowrap',
-                      view === tab.id
-                        ? 'text-teal-300 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-teal-400 after:rounded-t'
-                        : 'text-slate-400 hover:text-slate-200',
-                    )}
-                  >
-                    {tab.icon}
-                    {tab.label}
-                  </button>
-                ))}
-
-                {/* Compact More menu (1024px–1159px) */}
-                <div ref={desktopMoreRef} className="desktop-tabs-compact relative items-center">
-                  <button
-                    ref={desktopMoreButtonRef}
-                    type="button"
-                    aria-label="More sections"
-                    aria-expanded={desktopMoreOpen}
-                    aria-controls={desktopMoreOpen ? 'desktop-more-menu-panel' : undefined}
-                    onClick={() => setDesktopMoreOpen(open => !open)}
-                    className={cn(
-                      'relative flex items-center gap-1.5 px-2.5 py-2 text-xs transition-colors whitespace-nowrap',
-                      DESKTOP_MORE_TABS.some(tab => tab.id === view) || desktopMoreOpen
-                        ? 'text-teal-300 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-teal-400 after:rounded-t'
-                        : 'text-slate-400 hover:text-slate-200',
-                    )}
-                  >
-                    <Ellipsis size={13} aria-hidden="true" />
-                    More
-                  </button>
-                  {desktopMoreOpen && (
-                    <div
-                      id="desktop-more-menu-panel"
-                      data-testid="desktop-more-menu"
-                      className="absolute left-0 top-full z-[80] mt-1 w-44 overflow-hidden rounded-lg border border-slate-700/70 bg-slate-950/95 shadow-2xl shadow-black/50"
-                    >
-                      {DESKTOP_MORE_TABS.map(tab => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          aria-current={view === tab.id ? 'page' : undefined}
-                          onClick={() => selectView(tab.id)}
-                          className={cn(
-                            'flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors',
-                            view === tab.id
-                              ? 'bg-teal-950/30 text-teal-300'
-                              : 'text-slate-300 hover:bg-slate-900/80 hover:text-slate-100',
-                          )}
-                        >
-                          {tab.icon}
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
+              {/* Mobile quick controls */}
+              <div className="flex shrink-0 items-center gap-0.5 lg:hidden">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={themeToggleLabel}
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-slate-300 hover:text-sky-400 transition-colors"
+                >
+                  {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNotesOpen(true)}
+                  aria-label={hasNotes ? 'Open notes with saved notes' : 'Open notes'}
+                  className={cn(
+                    'relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded transition-colors',
+                    hasNotes ? 'text-sky-400 hover:text-sky-300' : 'text-slate-300 hover:text-sky-400',
                   )}
-                </div>
+                >
+                  <NotebookPen size={16} aria-hidden="true" />
+                  {hasNotes && <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-sky-400" />}
+                </button>
+                {view === 'guide' && (
+                  <button
+                    ref={mobileMenuButtonRef}
+                    type="button"
+                    onClick={() => setSidebarOpen(s => !s)}
+                    aria-label={sidebarOpen ? 'Close guide menu' : 'Open guide menu'}
+                    aria-expanded={sidebarOpen}
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-slate-300 hover:text-sky-400 transition-colors"
+                  >
+                    {sidebarOpen ? <X size={16} aria-hidden="true" /> : <Menu size={16} aria-hidden="true" />}
+                  </button>
+                )}
+              </div>
 
-                {/* Full secondary tabs (>= 1160px) */}
-                <div className="desktop-tabs-full items-center">
-                  {DESKTOP_MORE_TABS.map(tab => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      aria-current={view === tab.id ? 'page' : undefined}
-                      onClick={() => selectView(tab.id)}
-                      className={cn(
-                        'relative flex items-center gap-1.5 px-2.5 py-2 text-xs transition-colors whitespace-nowrap',
-                        view === tab.id
-                          ? 'text-teal-300 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-teal-400 after:rounded-t'
-                          : 'text-slate-400 hover:text-slate-200',
-                      )}
-                    >
-                      {tab.icon}
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-              </nav>
-
-              {/* Single shared Backup + Theme (desktop) + AuthControl bar */}
+              {/* Single shared Support (mobile) + Theme (desktop) + Backup + AuthControl bar */}
               <div className="flex w-full items-center gap-1.5 lg:ml-auto lg:w-auto lg:shrink-0">
+                <div className="lg:hidden">
+                  <SupportLinks compact />
+                </div>
                 <button
                   type="button"
                   onClick={toggleTheme}
                   aria-label={themeToggleLabel}
                   title={themeToggleLabel}
-                  className="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-800/70 hover:text-slate-100 transition-colors"
+                  className="junction-button hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center p-0"
                 >
                   {theme === 'dark' ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
                 </button>
@@ -741,7 +658,7 @@ export default function App() {
                   onClick={() => setBackupOpen(true)}
                   aria-label="Backup and restore progress"
                   title="Backup & Restore JSON"
-                  className="inline-flex min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 lg:h-8 lg:w-8 shrink-0 items-center justify-center rounded-md border border-slate-700/50 lg:border-transparent text-slate-400 hover:bg-slate-800/70 hover:text-slate-100 transition-colors"
+                  className="junction-button inline-flex min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 lg:h-8 lg:w-8 shrink-0 items-center justify-center p-0"
                 >
                   <Download size={15} aria-hidden="true" />
                 </button>
@@ -755,21 +672,90 @@ export default function App() {
               </div>
             </div>
 
-            {/* Desktop chapter breadcrumb strip */}
+            {/* Desktop navigation tabs (single <nav> switching compact More vs full tabs via CSS) */}
+            <nav aria-label="Guide sections" className="hidden lg:flex lg:min-w-0 lg:items-center lg:px-3">
+              {DESKTOP_PRIMARY_TABS.map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-current={view === tab.id ? 'page' : undefined}
+                  onClick={() => selectView(tab.id)}
+                  className="terminal-tab flex items-center gap-1.5 px-3 py-2 font-display text-xs font-semibold transition-colors whitespace-nowrap"
+                >
+                  {tab.icon}
+                  {tab.label}
+                </button>
+              ))}
+
+              {/* Compact More menu (1024px–1579px) */}
+              <div ref={desktopMoreRef} className="desktop-tabs-compact relative items-center">
+                <button
+                  ref={desktopMoreButtonRef}
+                  type="button"
+                  aria-label="More sections"
+                  aria-expanded={desktopMoreOpen}
+                  aria-controls={desktopMoreOpen ? 'desktop-more-menu-panel' : undefined}
+                  data-active={DESKTOP_MORE_TABS.some(tab => tab.id === view) || desktopMoreOpen ? 'true' : undefined}
+                  onClick={() => setDesktopMoreOpen(open => !open)}
+                  className="terminal-tab flex items-center gap-1.5 px-3 py-2 font-display text-xs font-semibold transition-colors whitespace-nowrap"
+                >
+                  <Ellipsis size={13} aria-hidden="true" />
+                  More
+                </button>
+                {desktopMoreOpen && (
+                  <div
+                    id="desktop-more-menu-panel"
+                    data-testid="desktop-more-menu"
+                    className="junction-window absolute left-0 top-full z-[80] mt-1 w-44 overflow-hidden shadow-2xl shadow-black/50"
+                  >
+                    {DESKTOP_MORE_TABS.map(tab => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-current={view === tab.id ? 'page' : undefined}
+                        onClick={() => selectView(tab.id)}
+                        className="chapter-select flex w-full items-center gap-2 pl-5 pr-3 py-2 text-left font-display text-xs font-semibold text-slate-300 transition-colors"
+                      >
+                        {tab.icon}
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Full secondary tabs (>= 1580px) */}
+              <div className="desktop-tabs-full items-center">
+                {DESKTOP_MORE_TABS.map(tab => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-current={view === tab.id ? 'page' : undefined}
+                    onClick={() => selectView(tab.id)}
+                    className="terminal-tab flex items-center gap-1.5 px-3 py-2 font-display text-xs font-semibold transition-colors whitespace-nowrap"
+                  >
+                    {tab.icon}
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </nav>
+
+            {/* Chapter status strip (Desktop & Mobile) */}
             {view === 'guide' && activeChapter && (
-              <div className="hidden lg:flex px-4 py-1.5 items-center gap-3 text-xs border-t border-slate-700/30">
+              <div className="chapter-status flex px-3 sm:px-4 py-1.5 items-center gap-2.5 text-xs">
                 <span
                   className={cn(
-                    'font-semibold',
+                    'shrink-0 font-mono text-[11px] font-semibold uppercase',
                     activeChapter.disc === 0 ? 'text-sky-400' : DISC_COLORS[activeChapter.disc],
                   )}
                 >
-                  {activeChapter.disc === 0 ? 'Reference' : `Disc ${activeChapter.disc}`}
+                  {discLabel(activeChapter.disc)}
                 </span>
                 <span className="text-slate-500" aria-hidden="true">
-                  ·
+                  //
                 </span>
-                <span className="text-slate-300 leading-relaxed break-words [overflow-wrap:anywhere]">
+                <span className="min-w-0 truncate text-slate-200 leading-snug">
                   {activeChapter.title}
                 </span>
               </div>
@@ -791,7 +777,7 @@ export default function App() {
 
         {/* Column 3 (Desktop only): Contextual progress; Bestiary uses full width */}
         {view !== 'bestiary' && (
-          <div className="hidden lg:flex border-l border-slate-700/60 overflow-hidden flex-col">
+          <div className="hidden lg:flex terminal-chrome border-l overflow-hidden flex-col">
             <ContextPanel
               chapter={view === 'guide' ? (activeChapter ?? null) : null}
               data={data}
@@ -842,10 +828,10 @@ export default function App() {
             aria-modal="true"
             aria-label="Guide chapters"
             tabIndex={-1}
-            className="relative flex h-dvh w-64 flex-col overflow-hidden rounded-none border-r border-slate-700/60 glass-panel"
+            className="relative flex h-dvh w-64 flex-col overflow-hidden terminal-chrome border-r"
           >
-            <div className="flex items-center justify-between border-b border-slate-700/50 px-3 py-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">Chapters</span>
+            <div className="junction-titlebar flex items-center justify-between pl-4 pr-2 py-2">
+              <span className="terminal-label text-slate-200">Chapters</span>
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
@@ -909,7 +895,7 @@ export default function App() {
           <button
             type="button"
             onClick={retryBestiaryLoad}
-            className="glass-button-teal text-xs font-semibold"
+            className="junction-button-primary text-xs font-semibold"
           >
             Retry Loading Bestiary
           </button>

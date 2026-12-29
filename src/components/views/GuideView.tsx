@@ -1,5 +1,4 @@
 import { useState, useLayoutEffect, useRef, useEffect, useId, useMemo } from 'react'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import {
   Activity,
   AlertTriangle,
@@ -24,7 +23,7 @@ import {
   UserRound,
   Zap,
 } from 'lucide-react'
-import { cn } from '../../lib/utils'
+import { cn, discLabel } from '../../lib/utils'
 import {
   bossHeaderLevelRange,
   contextualDrawMagic,
@@ -42,6 +41,8 @@ import {
 import { enemyDefeatedTrackerId, isBlueMagicLearned, isMagicCompleted, magicByName } from '../../lib/playerState'
 import { Checkbox } from '../ui/Checkbox'
 import { Badge } from '../ui/Badge'
+import { GardenMark } from '../ui/GardenMark'
+import { ProgressBar, type ProgressColor } from '../ui/ProgressBar'
 import { SequenceSteps } from '../ui/SequenceSteps'
 import { BLUE_MAGIC_BY_ITEM_ID } from '../../data/blueMagic'
 import { BlueMagicConnections, BlueMagicRouteStep, BlueMagicTracker } from '../ui/BlueMagicTracker'
@@ -50,12 +51,12 @@ import { InlineSidequestBlock, sidequestTrackerId } from './SidequestView'
 import { InlineCalloutDossiers, partitionStatusEffects } from './InlineDossiers'
 import type { Chapter, Checkpoint, AreaEncounter, Card, Enemy, GuardianForce, Item, MagicSpell, RefinementAbility, ShopInventory, JunctionTable, CharacterProfile, Sidequest, TrackerState } from '../../types'
 
-const DISC_HEADER: Record<number, { border: string; text: string; gradient: string; badge: string }> = {
-  0: { border: 'border-sky-500',    text: 'text-sky-400',    gradient: 'rgba(14,165,233,0.05)',  badge: 'bg-sky-900/60 border-sky-500/40 text-sky-300' },
-  1: { border: 'border-teal-500',   text: 'text-teal-400',   gradient: 'rgba(20,184,166,0.05)',  badge: 'bg-teal-900/60 border-teal-500/40 text-teal-300' },
-  2: { border: 'border-indigo-500', text: 'text-indigo-400', gradient: 'rgba(99,102,241,0.05)',  badge: 'bg-indigo-900/60 border-indigo-500/40 text-indigo-300' },
-  3: { border: 'border-violet-500', text: 'text-violet-400', gradient: 'rgba(139,92,246,0.05)',  badge: 'bg-violet-900/60 border-violet-500/40 text-violet-300' },
-  4: { border: 'border-amber-500',  text: 'text-amber-400',  gradient: 'rgba(245,158,11,0.05)',  badge: 'bg-amber-900/60 border-amber-500/40 text-amber-300' },
+const DISC_ACCENTS: Record<number, 'sky' | 'indigo' | 'violet' | 'amber'> = {
+  0: 'sky',
+  1: 'sky',
+  2: 'indigo',
+  3: 'violet',
+  4: 'amber',
 }
 
 const ENCOUNTERS_RE = /^\{\{ENCOUNTERS:(\d+)\}\}$/
@@ -168,7 +169,7 @@ function SpellPill({ name, variant = 'draw' }: { name: string; variant?: 'draw' 
   }
   return (
     <span className={cn(
-      'inline-flex min-w-0 max-w-full items-center px-1.5 py-0.5 rounded text-[10px] font-medium border whitespace-normal break-words [overflow-wrap:anywhere]',
+      'junction-slot',
       spellColor ?? fallbacks[variant]
     )}>
       {name}
@@ -359,29 +360,16 @@ function ShopGrid({ items, label }: { items: ShopItem[]; label?: string }) {
         />
       </button>
 
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.18, ease: 'easeInOut' }}
-            className="overflow-hidden"
-          >
-            <div className="px-3 pb-3 pt-1 grid grid-cols-2 gap-1.5">
-              {items.map((item, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700/30 text-xs gap-2 min-w-0"
-                >
-                  <span className="text-slate-200 font-medium truncate">{item.name}</span>
-                  <span className="text-emerald-400/80 font-mono shrink-0">{item.price.toLocaleString()}</span>
-                </div>
-              ))}
+      {open && (
+        <div className="junction-reveal px-3 pb-3 pt-1 grid grid-cols-2 gap-1.5">
+          {items.map((item, i) => (
+            <div key={i} className="junction-inset flex min-w-0 items-center justify-between gap-2 px-2.5 py-1.5 text-xs">
+              <span className="text-slate-200 font-medium truncate">{item.name}</span>
+              <span className="text-emerald-300 font-mono shrink-0">{item.price.toLocaleString()}</span>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -404,7 +392,7 @@ function KVTable({ text }: { text: string }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 py-0.5">
       {parts.map((p, i) => (
-        <div key={i} className="flex items-center justify-between px-2.5 py-1 rounded bg-slate-800/40 border border-slate-700/25 text-xs gap-2">
+        <div key={i} className="junction-inset flex items-center justify-between px-2.5 py-1 text-xs gap-2">
           <span className="text-slate-400 shrink-0">{p.key}</span>
           <span className="text-slate-200 font-medium font-mono">{p.val}</span>
         </div>
@@ -456,12 +444,12 @@ function MarkdownTable({ lines }: { lines: string[] }) {
   const rows = lines.slice(2).map(splitMarkdownRow)
 
   return (
-    <div className="-mx-1 overflow-x-auto rounded-lg border border-slate-700/45 bg-slate-950/35">
-      <table className="min-w-full border-collapse text-left text-xs">
-        <thead className="bg-slate-800/70 text-slate-200">
+    <div className="junction-inset max-w-full overflow-x-auto">
+      <table className="w-full table-auto border-collapse text-left text-[11px] sm:text-xs">
+        <thead className="bg-slate-800/70 font-mono text-slate-200">
           <tr>
             {headers.map((header, i) => (
-              <th key={i} className="border-b border-r border-slate-700/50 px-3 py-2 font-semibold last:border-r-0">
+              <th key={i} className="border-b border-r border-slate-700/50 px-2 py-1.5 font-semibold break-words [overflow-wrap:anywhere] last:border-r-0">
                 {renderInline(header)}
               </th>
             ))}
@@ -471,7 +459,7 @@ function MarkdownTable({ lines }: { lines: string[] }) {
           {rows.map((row, rowIndex) => (
             <tr key={rowIndex} className="odd:bg-slate-900/30 even:bg-slate-900/10">
               {headers.map((_, cellIndex) => (
-                <td key={cellIndex} className="border-r border-slate-800/70 px-3 py-2 align-top text-slate-300 last:border-r-0">
+                <td key={cellIndex} className="border-r border-slate-800/70 px-2 py-1.5 align-top text-slate-300 break-words [overflow-wrap:anywhere] last:border-r-0">
                   {renderInline(row[cellIndex] ?? '')}
                 </td>
               ))}
@@ -985,7 +973,7 @@ function JunctionReference({ content, junctions }: { content: string; junctions:
         <div key={i}>{renderParagraphBlock(paragraph, 'r0-junction-reference')}</div>
       ))}
 
-      <div className="rounded-xl border border-cyan-900/35 bg-slate-900/55 p-4">
+      <div className="junction-window p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-cyan-300">
@@ -1007,13 +995,13 @@ function JunctionReference({ content, junctions }: { content: string; junctions:
 
       <div className="grid gap-3 xl:grid-cols-2">
         {filtered.map(table => (
-          <section key={table.id} className="rounded-xl border border-slate-700/45 bg-slate-900/45 overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-800/70 px-4 py-3">
+          <section key={table.id} className="junction-window min-w-0 overflow-hidden">
+            <div className="junction-titlebar flex items-center justify-between px-4 py-3">
               <h2 className="text-sm font-semibold text-slate-100">{table.name}</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full text-left text-xs">
-                <thead className="bg-slate-950/45 text-slate-400">
+                <thead className="bg-slate-950/45 font-mono text-slate-300">
                   <tr>
                     {table.headers.map((header, hi) => (
                       <th key={hi} className="border-b border-slate-800/70 px-4 py-2 font-semibold">{header}</th>
@@ -1024,7 +1012,7 @@ function JunctionReference({ content, junctions }: { content: string; junctions:
                   {table.rows.map((row, rowIndex) => (
                     <tr key={rowIndex} className="odd:bg-slate-950/20">
                       {table.headers.map((_, cellIndex) => (
-                        <td key={cellIndex} className="px-4 py-2 align-top text-slate-300">
+                        <td key={cellIndex} className={cn('px-4 py-2 align-top text-slate-300', cellIndex > 0 && 'font-mono tabular-nums')}>
                           {row[cellIndex] ?? ''}
                         </td>
                       ))}
@@ -1809,12 +1797,11 @@ function CollapsibleCallout({
   const style = calloutStyle(kind)
 
   return (
-    <div className={style.className}>
-      <div className={cn('mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide', style.titleClass)}>
+    <div className={cn('junction-callout', style.className)}>
+      <div className={cn('mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold', style.titleClass)}>
         {style.icon}
-        <span>{style.eyebrow}</span>
-        <span className="text-slate-400">/</span>
-        <span className="normal-case tracking-normal text-slate-200">{title}</span>
+        <span className="junction-slot">{style.eyebrow}</span>
+        <span className="font-display text-sm text-slate-100">{title}</span>
       </div>
       {kind === 'spoiler' && !revealed ? (
         <div className="rounded-md border border-slate-700/50 bg-slate-950/45 px-3 py-2">
@@ -1861,10 +1848,10 @@ function ReferenceCalloutPanel({ items, chapterId, refinementFlow }: { items: st
   const style = calloutStyle(first.kind)
 
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-700/45 bg-slate-900/45">
-      <div className="flex items-center gap-2 border-b border-slate-800/70 bg-slate-950/30 px-4 py-3">
+    <section className="junction-window overflow-hidden">
+      <div className="junction-titlebar flex items-center gap-2 px-4 py-2.5">
         <span className={style.titleClass}>{style.icon}</span>
-        <span className={cn('text-xs font-bold uppercase tracking-wide', style.titleClass)}>
+        <span className={cn('terminal-label', style.titleClass)}>
           {style.eyebrow}
         </span>
       </div>
@@ -1968,11 +1955,7 @@ function CheckpointCard({ cp, completed, onToggle }: {
         }
 
   return (
-    <div className={cn(
-      'rounded-lg border overflow-hidden transition-opacity duration-200',
-      tone.wrap,
-      completed && 'opacity-50',
-    )}>
+    <div className={cn('junction-inset overflow-hidden', tone.wrap)}>
       <div className="flex items-start gap-3 px-3 py-2.5">
         <Checkbox checked={completed} onChange={onToggle} ariaLabel={cp.label} className="mt-0.5 shrink-0" />
         <div className="flex-1 min-w-0">
@@ -1994,7 +1977,7 @@ function CheckpointCard({ cp, completed, onToggle }: {
                 <Badge variant={achTypeBadge(cp.achievementType)}>{cp.achievementType}</Badge>
               )}
               {!cp.achievementType && (
-                <span className="text-[10px] uppercase tracking-wide text-slate-500">{tone.badge}</span>
+                <Badge variant={isMissable ? 'amber' : isAch ? 'emerald' : 'teal'}>{tone.badge}</Badge>
               )}
             </div>
             <button
@@ -2008,24 +1991,11 @@ function CheckpointCard({ cp, completed, onToggle }: {
             </button>
           </div>
 
-          <AnimatePresence initial={false}>
-            {open && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.18, ease: 'easeInOut' }}
-                className="overflow-hidden"
-              >
-                <p className={cn(
-                  'text-xs leading-relaxed mt-2',
-                  tone.body
-                )}>
-                  {cp.description}
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {open && (
+            <p className={cn('junction-reveal mt-2 text-xs leading-relaxed', tone.body)}>
+              {cp.description}
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -2081,10 +2051,7 @@ function CheckpointGroupCard({
   }
 
   return (
-    <div className={cn(
-      'rounded-lg border overflow-hidden transition-opacity duration-200 bg-amber-950/20 border-amber-600/45',
-      completed && 'opacity-50',
-    )}>
+    <div className="junction-inset overflow-hidden bg-amber-950/20">
       <div className="flex items-start gap-3 px-3 py-2.5">
         <Checkbox checked={completed} onChange={toggleAll} ariaLabel={primary.label} className="mt-0.5 shrink-0" />
         <div className="flex-1 min-w-0">
@@ -2103,8 +2070,8 @@ function CheckpointGroupCard({
                 {primary.label}
               </span>
               {hasAchievement && <Badge variant="violet">achievement</Badge>}
-              {hasMissable && <span className="text-[10px] uppercase tracking-wide text-amber-400">missable</span>}
-              {hasTask && <span className="text-[10px] uppercase tracking-wide text-teal-400">task</span>}
+              {hasMissable && <Badge variant="amber">missable</Badge>}
+              {hasTask && <Badge variant="teal">task</Badge>}
               {completedCount > 0 && !completed && (
                 <span className="text-[10px] text-slate-500">{completedCount}/{checkpoints.length}</span>
               )}
@@ -2120,25 +2087,15 @@ function CheckpointGroupCard({
             </button>
           </div>
 
-          <AnimatePresence initial={false}>
-            {open && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.18, ease: 'easeInOut' }}
-                className="overflow-hidden"
-              >
-                <div className="space-y-1.5 mt-2">
-                  {details.map((detail, index) => (
-                    <p key={index} className="text-xs leading-relaxed text-amber-100/70">
-                      {detail}
-                    </p>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {open && (
+            <div className="junction-reveal mt-2 space-y-1.5">
+              {details.map((detail, index) => (
+                <p key={index} className="text-xs leading-relaxed text-amber-100">
+                  {detail}
+                </p>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -2224,7 +2181,6 @@ function AreaEncounterCard({
   const [activeEnemyIndex, setActiveEnemyIndex] = useState(0)
   const enemyTabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const enemyTabId = useId().replace(/:/g, '')
-  const reducedMotion = useReducedMotion()
   const enemyMap = useMemo(() => new Map(enemies.map(enemy => [enemy.id, enemy])), [enemies])
   const activeEnemyIndexSafe = Math.min(activeEnemyIndex, Math.max(area.enemies.length - 1, 0))
   const activeEncounterEnemy = area.enemies[activeEnemyIndexSafe]
@@ -2247,8 +2203,8 @@ function AreaEncounterCard({
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-violet-800/30 bg-violet-950/20">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-violet-800/20 bg-violet-900/20 px-4 py-2">
+    <section className="junction-window overflow-hidden">
+      <div className="junction-titlebar flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2">
         <Swords size={11} className="text-violet-400 shrink-0" />
         <h2 className="min-w-0 flex-1 break-words text-xs font-semibold uppercase tracking-wider text-violet-200">{area.area}</h2>
         {defeatedCount > 0 && <span className="shrink-0 text-[10px] text-teal-300">{defeatedCount} defeated</span>}
@@ -2298,15 +2254,12 @@ function AreaEncounterCard({
       {activeEncounterEnemy && (() => {
         const enemy = enemyMap.get(activeEncounterEnemy.id)
         return (
-          <motion.div
+          <div
             id={`${enemyTabId}-panel`}
             role={area.enemies.length > 1 ? 'tabpanel' : undefined}
             aria-labelledby={area.enemies.length > 1 ? `${enemyTabId}-tab-${activeEnemyIndexSafe}` : undefined}
             tabIndex={area.enemies.length > 1 ? 0 : undefined}
-            initial={reducedMotion ? false : { opacity: 0, y: 2 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reducedMotion ? 0 : 0.12, ease: 'easeOut' }}
-            className="min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-300"
+            className="junction-reveal min-w-0 [--focus-ring-offset:-3px]"
           >
             <EnemyRow
               key={`${activeEncounterEnemy.id}-${activeEnemyIndexSafe}`}
@@ -2326,7 +2279,7 @@ function AreaEncounterCard({
               completedItems={completedItems}
               onToggleItem={onToggleItem}
             />
-          </motion.div>
+          </div>
         )
       })()}
     </section>
@@ -3402,7 +3355,10 @@ function BossSection({
     : []
 
   return (
-    <div className="rounded-xl border border-red-900/50 bg-gradient-to-br from-red-950/40 to-slate-900/60 overflow-hidden">
+    <div className="junction-window overflow-hidden">
+      <div className="junction-titlebar px-4 py-2">
+        <p className="terminal-label text-rose-300">Boss briefing</p>
+      </div>
       {bosses.map((bossText, i) => (
         <div key={`${chapterId}-${i}-${bossText.slice(0, 32)}`}>
           {i > 0 && <div className="mx-4 h-px bg-red-900/30" />}
@@ -3564,14 +3520,6 @@ function InlineSidequestBlocks({
 
 // ─── Main GuideView ───────────────────────────────────────────────────────────
 
-const DISC_NAV_COLORS: Record<number, { border: string; text: string; label: string }> = {
-  0: { border: 'border-sky-700/50',    text: 'text-sky-400',    label: 'Reference' },
-  1: { border: 'border-teal-700/50',   text: 'text-teal-400',   label: 'Disc 1' },
-  2: { border: 'border-indigo-700/50', text: 'text-indigo-400', label: 'Disc 2' },
-  3: { border: 'border-violet-700/50', text: 'text-violet-400', label: 'Disc 3' },
-  4: { border: 'border-amber-700/50',  text: 'text-amber-400',  label: 'Disc 4' },
-}
-
 export function GuideView({ chapter, completedItems, onToggleItem, enemies = [], magic = [], shops = [], junctions = [], characters = [], sidequests = [], prevChapter, nextChapter, onNavigate, characterLevels = {}, activePartyIds = [], magicCompletedByCharacter = {}, onToggleMagic, items, refinement, learnedBlueMagic, availableBlueMagicIds, onToggleBlueMagic, gfs = [], cards = [], learnedGFAbilities = {}, onToggleGFAbility }: Props) {
   const rootRef = useRef<HTMLDivElement>(null)
   const refinementFlow: RefinementFlowContext = { items, refinement, learnedBlueMagic, onToggleBlueMagic }
@@ -3625,41 +3573,39 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
   const encounters = chapter.encounters ?? []
   const partyContext = createPartyLevelContext(activePartyIds, characterLevels)
 
-  const discStyle = DISC_HEADER[chapter.disc] ?? DISC_HEADER[1]
+  const discAccent = DISC_ACCENTS[chapter.disc] ?? 'sky'
+  const isReference = chapter.disc === 0
+  const dossierCode = `${String(chapter.disc).padStart(2, '0')}.${String(chapter.index).padStart(2, '0')}`
 
   return (
     <div ref={rootRef} className="space-y-4 pb-8 w-full">
-      {/* Chapter header */}
-      <div
-        className={cn('glass-panel p-5 border-t-2', discStyle.border)}
-        style={{ backgroundImage: `linear-gradient(to bottom, ${discStyle.gradient}, transparent)` }}
-      >
-        <div className="mb-2">
-          <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-            <span className={cn('text-xs px-2 py-0.5 rounded-full border font-medium', discStyle.badge)}>
-              {chapter.disc === 0 ? 'Reference' : `Disc ${chapter.disc}`}
-            </span>
-            {totalCps > 0 && (
-              <span className="text-xs text-slate-500">{doneCps}/{totalCps} checkpoints</span>
-            )}
-          </div>
-          <h1 className="text-xl font-bold text-slate-100 leading-tight">{chapter.title}</h1>
+      <header className="junction-window field-terminal-cover" data-disc={chapter.disc}>
+        <div className="junction-titlebar flex items-center justify-between gap-2 px-4 py-2">
+          <p className="terminal-label text-slate-200">{isReference ? 'Cadet Handbook' : 'Field Briefing'}</p>
+          <span className="font-mono text-[11px] font-medium tabular-nums text-slate-300">FILE {dossierCode}</span>
         </div>
-        {totalCps > 0 && (
-          <div className="h-1 rounded-full bg-slate-800/60 overflow-hidden mt-3">
-            <div
-              className={cn('h-full rounded-full bg-gradient-to-r transition-all duration-300',
-                chapter.disc === 0 ? 'from-sky-600 to-sky-400' :
-                chapter.disc === 1 ? 'from-teal-600 to-teal-400' :
-                chapter.disc === 2 ? 'from-indigo-600 to-indigo-400' :
-                chapter.disc === 3 ? 'from-violet-600 to-violet-400' :
-                'from-amber-600 to-amber-400'
-              )}
-              style={{ width: `${Math.round((doneCps / totalCps) * 100)}%` }}
-            />
+        <div className="field-terminal-cover-body px-4 pb-5 pt-4 sm:px-5 sm:pt-5">
+          <div className="flex items-center gap-3.5 sm:gap-5">
+            <GardenMark className="h-14 w-14 sm:h-[4.5rem] sm:w-[4.5rem]" />
+            <div className="min-w-0">
+              <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <Badge variant={discAccent}>{discLabel(chapter.disc)}</Badge>
+                <span className="terminal-label text-[10px]">Balamb Garden</span>
+              </div>
+              <h1 className="font-display break-words text-2xl font-bold leading-[1.05] text-slate-100 sm:text-3xl">{chapter.title}</h1>
+            </div>
           </div>
-        )}
-      </div>
+          {totalCps > 0 && (
+            <div className="mt-4">
+              <p className="mb-1 flex justify-between gap-2 font-mono text-[11px] text-slate-300">
+                <span>Checkpoints</span>
+                <span className="tabular-nums">{doneCps}/{totalCps}</span>
+              </p>
+              <ProgressBar value={(doneCps / totalCps) * 100} color={discAccent satisfies ProgressColor} />
+            </div>
+          )}
+        </div>
+      </header>
 
       {/* Content */}
       {chapter.id === 'r0-controls-interface' ? (
@@ -3771,7 +3717,7 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
             <CheckpointCards checkpoints={chapter.checkpoints} completedItems={completedItems} onToggleItem={onToggleItem} />
           </div>
         ) : (
-          <div className="glass-panel-sm px-4 py-8 text-center text-slate-400 text-sm">
+          <div className="junction-inset px-4 py-8 text-center text-slate-400 text-sm">
             No walkthrough content for this chapter.
           </div>
         )
@@ -3783,20 +3729,12 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
           {prevChapter ? (
             <button
               onClick={() => onNavigate?.(prevChapter.id)}
-              className={cn(
-                'w-full min-w-0 sm:flex-1 sm:basis-0 flex items-center gap-3 px-4 py-3 rounded-xl border bg-slate-800/30 hover:bg-slate-800/60 text-left transition-colors group',
-                DISC_NAV_COLORS[prevChapter.disc]?.border ?? 'border-slate-700/50'
-              )}
+              className="junction-button w-full min-w-0 sm:flex-1 sm:basis-0 flex items-center gap-3 px-4 py-3 text-left"
             >
-              <ChevronLeft size={16} className="text-slate-400 group-hover:text-slate-200 shrink-0 transition-colors" />
+              <ChevronLeft size={16} className="shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <div className="text-[10px] text-slate-400 uppercase tracking-wider font-medium">
-                  {DISC_NAV_COLORS[prevChapter.disc]?.label ?? `Disc ${prevChapter.disc}`}
-                </div>
-                <div className={cn(
-                  'text-sm font-semibold truncate transition-colors group-hover:text-white',
-                  DISC_NAV_COLORS[prevChapter.disc]?.text ?? 'text-slate-300'
-                )}>
+                <div className="terminal-label text-[10px]">{discLabel(prevChapter.disc)}</div>
+                <div className="font-display truncate text-sm font-semibold">
                   {prevChapter.title}
                 </div>
               </div>
@@ -3808,23 +3746,15 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
           {nextChapter ? (
             <button
               onClick={() => onNavigate?.(nextChapter.id)}
-              className={cn(
-                'w-full min-w-0 sm:flex-1 sm:basis-0 flex items-center justify-end gap-3 px-4 py-3 rounded-xl border bg-slate-800/30 hover:bg-slate-800/60 text-right transition-colors group',
-                DISC_NAV_COLORS[nextChapter.disc]?.border ?? 'border-slate-700/50'
-              )}
+              className="junction-button w-full min-w-0 sm:flex-1 sm:basis-0 flex items-center justify-end gap-3 px-4 py-3 text-right"
             >
               <div className="min-w-0">
-                <div className="text-[10px] text-slate-400 uppercase tracking-wider font-medium">
-                  {DISC_NAV_COLORS[nextChapter.disc]?.label ?? `Disc ${nextChapter.disc}`}
-                </div>
-                <div className={cn(
-                  'text-sm font-semibold truncate transition-colors group-hover:text-white',
-                  DISC_NAV_COLORS[nextChapter.disc]?.text ?? 'text-slate-300'
-                )}>
+                <div className="terminal-label text-[10px]">{discLabel(nextChapter.disc)}</div>
+                <div className="font-display truncate text-sm font-semibold">
                   {nextChapter.title}
                 </div>
               </div>
-              <ChevronRight size={16} className="text-slate-500 group-hover:text-slate-300 shrink-0 transition-colors" />
+              <ChevronRight size={16} className="shrink-0" aria-hidden="true" />
             </button>
           ) : (
             <div className="hidden sm:block sm:flex-1 sm:basis-0" />

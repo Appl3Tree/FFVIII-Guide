@@ -156,7 +156,7 @@ export function SyncConflictModal({ conflict, formatLabel, onResolve }: Props) {
         aria-describedby={descId}
         aria-busy={busy || undefined}
         tabIndex={-1}
-        className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-700/70 bg-slate-950 p-4 shadow-2xl shadow-black/70 focus:outline-none"
+        className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto junction-window p-4 shadow-2xl shadow-black/70 focus:outline-none"
       >
         <header className="mb-4">
           <h2 id={titleId} className="text-base font-semibold text-slate-100">
@@ -278,7 +278,7 @@ export function SyncConflictModal({ conflict, formatLabel, onResolve }: Props) {
             type="button"
             onClick={resolve}
             disabled={busy}
-            className="glass-button-teal inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
+            className="junction-button-primary inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy && <Loader2 size={14} className="animate-spin" />}
             {busy ? 'Applying…' : 'Save choice'}

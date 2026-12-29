@@ -218,7 +218,7 @@ export function AuthControl({
         aria-describedby={descId}
         aria-busy={actionBusy || undefined}
         tabIndex={-1}
-        className="relative w-full max-w-sm rounded-xl border border-slate-700/70 bg-slate-950 p-4 shadow-2xl shadow-black/60 focus:outline-none"
+        className="relative w-full max-w-sm junction-window p-4 shadow-2xl shadow-black/60 focus:outline-none"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
@@ -268,7 +268,7 @@ export function AuthControl({
                   type="button"
                   disabled={actionBusy}
                   onClick={handleOpenBackup}
-                  className="glass-button inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
+                  className="junction-button inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
                 >
                   <Download size={14} />
                   Backup &amp; restore JSON
@@ -278,7 +278,7 @@ export function AuthControl({
                 type="button"
                 disabled={actionBusy}
                 onClick={handleSignOut}
-                className="glass-button-teal inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
+                className="junction-button-primary inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
               >
                 {signingOut ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />}
                 {signingOut ? 'Saving & signing out…' : 'Sign out'}
@@ -362,7 +362,7 @@ export function AuthControl({
               <button
                 type="submit"
                 disabled={signInDisabled}
-                className="glass-button-teal inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
+                className="junction-button-primary inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
               >
                 {busy ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
                 {mode === 'signin' ? 'Sign in with email' : 'Create account'}
@@ -371,7 +371,7 @@ export function AuthControl({
                 type="button"
                 onClick={handleGoogle}
                 disabled={signInDisabled}
-                className="glass-button inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
+                className="junction-button inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
               >
                 Continue with Google
               </button>
@@ -380,7 +380,7 @@ export function AuthControl({
                   type="button"
                   onClick={handleOpenBackup}
                   disabled={actionBusy}
-                  className="glass-button inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
+                  className="junction-button inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
                 >
                   <Download size={14} />
                   Backup &amp; restore JSON
@@ -494,9 +494,9 @@ export function AuthControl({
             id={tooltipId}
             role="tooltip"
             hidden={!tooltipOpen}
-            className="absolute left-0 top-full z-[90] w-[min(16rem,calc(100vw-2rem))] pt-2 lg:left-auto lg:right-0"
+            className="absolute right-0 top-full z-[90] w-[min(16rem,calc(100vw-2rem))] pt-2"
           >
-            <div className="rounded-lg border border-slate-700/70 bg-slate-950 px-3 py-2 text-xs leading-relaxed text-slate-300 shadow-2xl shadow-black/50">{tooltip}</div>
+            <div className="junction-window px-3 py-2 text-xs leading-relaxed text-slate-200 shadow-2xl shadow-black/50">{tooltip}</div>
           </div>
         </div>
         {signedIn && (

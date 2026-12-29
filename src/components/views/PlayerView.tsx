@@ -87,23 +87,30 @@ export function PlayerView({
 
   return (
     <div className="space-y-4 pb-8 w-full">
-      <section className="glass-panel border-t-2 border-teal-500/70 p-4">
+      <section className="junction-window field-terminal-cover overflow-hidden">
+        <div className="junction-titlebar flex items-center justify-between gap-2 pl-4 pr-4 py-2">
+          <div className="flex items-center gap-2 terminal-label text-sky-300">
+            <Users size={13} aria-hidden="true" />
+            <span>SeeD Squad Status</span>
+          </div>
+          <span className="font-mono text-[11px] tabular-nums text-sky-300">
+            {activeIds.length}/3 ACTIVE
+          </span>
+        </div>
+        <div className="p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-teal-300">
-              <Users size={13} /> Player state
-            </div>
-            <h1 className="mt-1 text-xl font-bold text-slate-100">Party context</h1>
+            <h1 className="dossier-title">Party Context</h1>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
               Set the save file’s levels and current battle party. Enemy context uses only these active characters.
             </p>
           </div>
-          <div className="min-w-[13rem] rounded-lg border border-teal-700/35 bg-teal-950/20 px-3 py-2 text-right">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-teal-400">Enemy context</div>
-            <div className="mt-1 font-mono text-sm text-slate-100">
+          <div className="junction-inset min-w-[13rem] px-3 py-2 text-right">
+            <div className="terminal-label text-[10px] text-sky-300">Enemy Context</div>
+            <div className="mt-1 font-mono text-sm tabular-nums text-slate-100">
               {party.activeLevels.length ? `Avg ${party.averageLevel.toFixed(1)} · base ${party.baseLevel}` : 'No active party'}
             </div>
-            <div className="mt-0.5 text-xs text-teal-200">Possible levels: {formatPossibleLevels(party.possibleLevels)}</div>
+            <div className="mt-0.5 font-mono text-xs tabular-nums text-sky-300">Possible levels: {formatPossibleLevels(party.possibleLevels)}</div>
           </div>
         </div>
 
@@ -161,6 +168,7 @@ export function PlayerView({
         <p className="mt-2 text-[11px] text-slate-600">
           {activeIds.length}/3 active · select up to three. A fourth character is disabled while the party is full.
         </p>
+        </div>
       </section>
 
       <BlueMagicTracker
@@ -171,8 +179,8 @@ export function PlayerView({
         variant="full"
       />
 
-      <section className="glass-panel overflow-hidden">
-        <div className="border-b border-slate-700/40 px-4 py-3">
+      <section className="junction-window overflow-hidden">
+        <div className="junction-titlebar pl-4 pr-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-violet-300">
@@ -182,7 +190,7 @@ export function PlayerView({
             </div>
             {selectedCharacter && <span className="font-mono text-sm text-violet-200">{selectedMagicDone}/{magic.length}</span>}
           </div>
-          <div className="mt-3 flex gap-1 overflow-x-auto">
+          <div className="mt-3 flex flex-wrap gap-1">
             {characters.map(character => (
               <button
                 type="button"
@@ -253,8 +261,8 @@ export function PlayerView({
         </div>
       </section>
 
-      <section className="glass-panel overflow-hidden">
-        <div className="border-b border-slate-700/40 px-4 py-3">
+      <section className="junction-window overflow-hidden">
+        <div className="junction-titlebar pl-4 pr-4 py-3">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-300">
             <Zap size={13} /> GF learning paths
           </div>

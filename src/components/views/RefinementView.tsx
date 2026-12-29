@@ -123,7 +123,7 @@ function RecipeRow({
 function AbilityPanel({ ability, entries, items, state, onToggleBlueMagic }: { ability: string; entries: RefinementAbility['entries']; items: Item[]; state: TrackerState; onToggleBlueMagic: (abilityId: string, next?: boolean) => void }) {
   const accent = ABILITY_ACCENT[ability] ?? fallbackAccent
   return (
-    <div className="glass-panel overflow-hidden">
+    <div className="junction-window overflow-hidden">
       <div className="flex items-center justify-between px-3 py-2 bg-slate-800/50 border-b border-slate-700/40">
         <span className={cn('text-xs font-semibold', accent.text)}>{ability}</span>
       </div>
@@ -196,7 +196,7 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
       )
     }
     return (
-      <div className="glass-panel overflow-hidden">
+      <div className="junction-window overflow-hidden">
         {searchResults.map((r, i) => {
           const accent = ABILITY_ACCENT[r.ability] ?? fallbackAccent
           return (
@@ -269,7 +269,7 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
               {group.sub.map(level => (
-                <div key={level.label} className="glass-panel overflow-hidden">
+                <div key={level.label} className="junction-window overflow-hidden">
                   <div className="flex items-center justify-between px-3 py-2 bg-slate-800/50 border-b border-slate-700/40">
                     <span className="text-xs font-semibold text-yellow-300">{level.label}</span>
                   </div>
@@ -299,7 +299,7 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
             const accent = ABILITY_ACCENT[r.ability] ?? fallbackAccent
             const isOpen = expanded.has(r.ability)
             return (
-              <div key={r.ability} className="glass-panel overflow-hidden">
+              <div key={r.ability} className="junction-window overflow-hidden">
                 <button
                   type="button"
                   aria-expanded={isOpen}
@@ -330,7 +330,7 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
         </div>
 
         {/* Card Mod: compact summary with expand */}
-        <div className="glass-panel overflow-hidden">
+        <div className="junction-window overflow-hidden">
           <button
             type="button"
             aria-expanded={expanded.has('Card Mod')}
@@ -389,9 +389,10 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
 
   return (
     <div className="space-y-3 pb-6 w-full">
-      <div className="glass-panel p-4">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-base font-semibold text-slate-100">Refinement</h2>
+      <div className="junction-window overflow-hidden">
+        <div className="junction-titlebar flex flex-col gap-1 pl-4 pr-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="dossier-title text-base sm:text-lg">Refinement Recipes</h1>
+          <span className="terminal-label">Mag-RF · Med-RF · Card Mod</span>
         </div>
       </div>
 
@@ -434,10 +435,8 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
                 aria-pressed={category === cat.id}
                 onClick={() => setCategory(cat.id)}
                 className={cn(
-                  'px-3 py-1 rounded-full text-xs border transition-colors',
-                  category === cat.id
-                    ? 'bg-teal-500/15 text-teal-300 border-teal-500/30'
-                    : 'text-slate-500 border-slate-700/50 hover:text-slate-200 hover:border-slate-600',
+                  'px-3 py-1 text-xs font-medium',
+                  category === cat.id ? 'junction-button-primary' : 'junction-button',
                 )}
               >
                 {cat.label}

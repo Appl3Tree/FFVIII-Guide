@@ -7,9 +7,20 @@ const accentRoles = {
   900: 'strong-tint', 950: 'tint',
 }
 
-// Keep Tailwind's colors in dark mode and preserve opacity modifiers in both themes.
-function themedScale(family, roles = {}) {
-  return Object.fromEntries(Object.entries(colors[family]).map(([shade, hex]) => {
+const terminalSlate = {
+  ...colors.slate,
+  400: '#b0bed0',
+  500: '#8799b1',
+  600: '#71839c',
+  700: '#475569',
+  800: '#313947',
+  900: '#1d222d',
+  950: '#12151c',
+}
+
+// Keep opacity modifiers available on the themed palettes.
+function themedScale(family, roles = {}, palette = colors[family]) {
+  return Object.fromEntries(Object.entries(palette).map(([shade, hex]) => {
     const rgb = hex.slice(1).match(/../g).map(channel => parseInt(channel, 16)).join(' ')
     return [shade, `rgb(var(--light-${family}-${roles[shade] ?? shade}, ${rgb}) / <alpha-value>)`]
   }))
@@ -22,13 +33,16 @@ export default {
   theme: {
     extend: {
       colors: {
-        slate: themedScale('slate'),
+        slate: themedScale('slate', {}, terminalSlate),
         ...Object.fromEntries(accentFamilies.map(family => [family, themedScale(family, accentRoles)])),
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+        display: ['Outfit', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'Consolas', 'monospace'],
       },
+      // Garden hardware has the same shallow tooling radius at every window size.
+      borderRadius: Object.fromEntries(['sm', 'DEFAULT', 'md', 'lg', 'xl', '2xl', '3xl'].map(size => [size, '2px'])),
       maxWidth: {
         prose: '75ch',
       },

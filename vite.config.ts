@@ -40,7 +40,7 @@ export default defineConfig(({ command, mode }) => {
   const csp = [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
-    isDev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
+    "style-src 'self'",
     "font-src 'self'",
     "img-src 'self'",
     `connect-src ${connectSrc}`,
@@ -69,7 +69,6 @@ export default defineConfig(({ command, mode }) => {
             const normalized = id.replace(/\\/g, '/')
             if (normalized.endsWith('/src/data/ff8_master.json')) return 'master-data'
             if (/node_modules\/(?:firebase|@firebase)\//.test(normalized)) return 'firebase'
-            if (/node_modules\/(?:framer-motion|motion-dom|motion-utils)\//.test(normalized)) return 'motion'
             if (/node_modules\/(?:react|react-dom|scheduler)\//.test(normalized)) return 'vendor'
             return undefined
           },
