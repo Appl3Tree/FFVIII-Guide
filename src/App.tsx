@@ -1001,6 +1001,7 @@ export default function App() {
             onChangePlaystyle={companion.setPlaystyle}
             checkedRoutePickups={companion.state.checkedRoutePickups}
             onToggleRoutePickup={companion.toggleRoutePickup}
+            learnedBlueMagic={tracker.state.learnedBlueMagic}
           />
         )
 

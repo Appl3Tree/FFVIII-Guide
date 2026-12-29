@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import type { User } from 'firebase/auth'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import masterDataRaw from '../src/data/ff8_master.json'
+import { BLUE_MAGIC } from '../src/data/blueMagic'
 import { SIDEQUESTS } from '../src/data/sidequests'
 import {
   COMPANION_STORAGE_KEY,
@@ -21,6 +22,7 @@ import {
   ROUTE_PICKUPS,
   STANDALONE_BOSS_PLACEMENTS,
   buildBossQuickCard,
+  computeChapterPlaystyleProgress,
   computePlaystyleSummary,
   evaluatePreCutoffGate,
   getCheckpointRecoveryInfo,
@@ -28,6 +30,7 @@ import {
   isPermanentMissable,
 } from '../src/data/companionData'
 import { createDefaultTrackerState } from '../src/lib/backup'
+import { ChecklistView } from '../src/components/views/ChecklistView'
 import { GuideView } from '../src/components/views/GuideView'
 import type { MasterData, TrackerState } from '../src/types'
 
@@ -229,6 +232,20 @@ describe('FFVIII playstyle completion recalculation & recovery badges', () => {
       expect(isCheckpointVisibleInPlaystyle(cp, '100%')).toBe(true)
     }
 
+    // Shared alias & legacy-pickup helpers keep summary, chapter progress, and gates consistent
+    const aliasCompleted: Record<string, boolean> = {
+      'ach-siren': true,
+      'miss-magic-miner-draw-points': true,
+    }
+    const seedExamChapter = data.chapters.find(ch => ch.id === 'd1-the-seed-exam')!
+    const missileChapter = data.chapters.find(ch => ch.id === 'd2-missile-base')!
+    expect(
+      computeChapterPlaystyleProgress(seedExamChapter, aliasCompleted, {}, '100%').done,
+    ).toBeGreaterThanOrEqual(2)
+    expect(
+      computeChapterPlaystyleProgress(missileChapter, aliasCompleted, {}, '100%').done,
+    ).toBeGreaterThanOrEqual(3)
+
     // Recovery status distinguishes Disc 4 Recoverable GFs from Permanent missables
     expect(getCheckpointRecoveryInfo({ id: 'miss-siren-elvoret', type: 'missable' })?.status).toBe('recoverable-disc4')
     expect(getCheckpointRecoveryInfo({ id: 'miss-carbuncle-iguion', type: 'missable' })?.status).toBe('recoverable-disc4')
@@ -266,6 +283,30 @@ describe('FFVIII Pre-Cutoff Gates & Gate Release Invariant', () => {
       for (const pickupId of gate.routePickupIds ?? []) {
         expect(pickupIdSet.has(pickupId)).toBe(true)
       }
+    }
+
+    // Every ROUTE_PICKUPS entry renders an interactive checkbox inside its own chapterId
+    const renderedInOwnChapter = new Set<string>()
+    for (const stop of INLINE_SHOP_STOPS) {
+      for (const id of stop.routePickupIds) {
+        const pickup = ROUTE_PICKUPS.find(item => item.id === id)
+        if (pickup?.chapterId === stop.chapterId) renderedInOwnChapter.add(id)
+      }
+    }
+    for (const group of INLINE_DRAW_POINTS) {
+      for (const pt of group.points) {
+        const pickup = ROUTE_PICKUPS.find(item => item.id === pt.routePickupId)
+        if (pickup?.chapterId === group.chapterId) renderedInOwnChapter.add(pt.routePickupId)
+      }
+    }
+    for (const gate of PRE_CUTOFF_GATES) {
+      for (const id of gate.routePickupIds ?? []) {
+        const pickup = ROUTE_PICKUPS.find(item => item.id === id)
+        if (pickup?.chapterId === gate.chapterId) renderedInOwnChapter.add(id)
+      }
+    }
+    for (const pickup of ROUTE_PICKUPS) {
+      expect(renderedInOwnChapter.has(pickup.id)).toBe(true)
     }
 
     // Disc 3 Lunatic Pandora Point of No Return gate release invariant in True 100%
@@ -321,6 +362,11 @@ describe('FFVIII Boss Quick-Cards, GuideView inline companion UI & Wake Lock', (
     expect(iguion.weakness.join(' ')).toMatch(/Earth/i)
     expect(iguion.mustDraw.join(' ')).toMatch(/Carbuncle/i)
     expect(iguion.killMoveWarning.join(' ')).toMatch(/Magma Breath/i)
+    expect(iguion.killMoveWarning.join(' ')).toMatch(/Junction Break to ST-Def.*Soft/i)
+    expect(iguion.killMoveWarning.join(' ')).not.toMatch(/Golden Needles/i)
+
+    const norg = buildBossQuickCard(byId.get('enemy-norg')!)
+    expect(norg.mustMugOrDrop.join(' ')).toMatch(/Circlet \(Mag\+20%\)/)
 
     const adel = buildBossQuickCard(byId.get('enemy-adel')!)
     expect(adel.immuneOrAbsorb.join(' ')).toMatch(/Absorbs Holy/i)
@@ -407,6 +453,52 @@ describe('FFVIII Boss Quick-Cards, GuideView inline companion UI & Wake Lock', (
     expect(host.querySelector('[data-testid="ff8-focus-step-header"]')).not.toBeNull()
     expect(host.querySelector('[data-testid="ff8-focus-sticky-bar"]')).not.toBeNull()
     expect(host.textContent).toContain('Complete Step & Advance →')
+    expect(host.querySelectorAll('[style]').length).toBe(0)
+  })
+
+  it('reaches 100% in ChecklistView when all True 100% trackables including Blue Magic are complete', async () => {
+    const completedItems: Record<string, boolean> = {}
+    for (const ch of data.chapters) {
+      for (const cp of ch.checkpoints) completedItems[cp.id] = true
+    }
+    for (const gf of data.lookup.gfs) completedItems[gf.id] = true
+    for (const card of data.lookup.cards) completedItems[card.id] = true
+    for (const sq of SIDEQUESTS) completedItems[`sidequest-${sq.id}`] = true
+
+    const checkedRoutePickups: Record<string, true> = {}
+    for (const pickup of ROUTE_PICKUPS) checkedRoutePickups[pickup.id] = true
+
+    const learnedBlueMagic: Record<string, boolean> = {}
+    for (const ability of BLUE_MAGIC) learnedBlueMagic[ability.id] = true
+
+    const expected = computePlaystyleSummary(
+      data,
+      completedItems,
+      checkedRoutePickups,
+      '100%',
+      learnedBlueMagic,
+    )
+    expect(expected.blueMagicDone).toBe(15)
+    expect(expected.blueMagicTotal).toBe(15)
+    expect(expected.overallPct).toBe(100)
+
+    await act(async () => {
+      root.render(
+        createElement(ChecklistView, {
+          data,
+          completedItems,
+          onToggleItem: vi.fn(),
+          onNavigateToChapter: vi.fn(),
+          playstyle: '100%',
+          onChangePlaystyle: vi.fn(),
+          checkedRoutePickups,
+          onToggleRoutePickup: vi.fn(),
+          learnedBlueMagic,
+        }),
+      )
+    })
+
+    expect(host.textContent).toContain('100%')
     expect(host.querySelectorAll('[style]').length).toBe(0)
   })
 

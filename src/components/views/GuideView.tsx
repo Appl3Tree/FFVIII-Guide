@@ -68,7 +68,9 @@ import {
   computeChapterPlaystyleProgress,
   evaluatePreCutoffGate,
   getCheckpointRecoveryInfo,
+  isCheckpointComplete,
   isCheckpointVisibleInPlaystyle,
+  isRoutePickupComplete,
   type EvaluatedPreCutoffGate,
   type InlineCardRuleCallout,
   type InlineDrawPointGroup,
@@ -2080,10 +2082,10 @@ function CheckpointGroupCard({
 
   if (checkpoints.length === 1) {
     const cp = checkpoints[0]
-    return <CheckpointCard cp={cp} completed={!!completedItems[cp.id]} onToggle={() => onToggleItem(cp.id)} />
+    return <CheckpointCard cp={cp} completed={isCheckpointComplete(cp.id, completedItems)} onToggle={() => onToggleItem(cp.id)} />
   }
 
-  const completedCount = checkpoints.filter(cp => completedItems[cp.id]).length
+  const completedCount = checkpoints.filter(cp => isCheckpointComplete(cp.id, completedItems)).length
   const completed = completedCount === checkpoints.length
   const primary = checkpoints[0]
   const hasAchievement = checkpoints.some(cp => cp.type === 'achievement')
@@ -3616,6 +3618,7 @@ function InlineCompanionExtras({
         <InlineDrawPointDisclosure
           key={group.id}
           group={group}
+          completedItems={completedItems}
           checkedRoutePickups={checkedRoutePickups}
           onToggleRoutePickup={onToggleRoutePickup}
         />
@@ -3833,10 +3836,10 @@ export function GuideView({
     const firstActionable = displayItems.findIndex(item => {
       const indices = item.type === 'para' ? [item.idx] : item.indices
       const cps = item.type === 'para' ? (checkpointMap[item.idx] ?? []) : item.checkpoints
-      if (cps.some(cp => !completedItems[cp.id])) return true
+      if (cps.some(cp => !isCheckpointComplete(cp.id, completedItems))) return true
       for (const idx of indices) {
-        if ((shopStopMap[idx] ?? []).some(stop => stop.routePickupIds.some(id => !checkedRoutePickups[id]))) return true
-        if ((drawPointMap[idx] ?? []).some(group => group.points.some(pt => !checkedRoutePickups[pt.routePickupId]))) return true
+        if ((shopStopMap[idx] ?? []).some(stop => stop.routePickupIds.some(id => !isRoutePickupComplete(id, checkedRoutePickups, completedItems)))) return true
+        if ((drawPointMap[idx] ?? []).some(group => group.points.some(pt => !isRoutePickupComplete(pt.routePickupId, checkedRoutePickups, completedItems)))) return true
         if ((gateMap[idx] ?? []).some(evaluation => !evaluation.safeToAdvance)) return true
       }
       return false
@@ -3911,17 +3914,17 @@ export function GuideView({
     setGateHoldNotice(null)
     const stepCps = current.type === 'para' ? (checkpointMap[current.idx] ?? []) : current.checkpoints
     for (const cp of stepCps) {
-      if (!completedItems[cp.id]) onToggleItem(cp.id)
+      if (!isCheckpointComplete(cp.id, completedItems)) onToggleItem(cp.id)
     }
     for (const idx of indices) {
       for (const stop of shopStopMap[idx] ?? []) {
         for (const id of stop.routePickupIds) {
-          if (!checkedRoutePickups[id]) handleToggleRoutePickup(id, true)
+          if (!isRoutePickupComplete(id, checkedRoutePickups, completedItems)) handleToggleRoutePickup(id, true)
         }
       }
       for (const group of drawPointMap[idx] ?? []) {
         for (const pt of group.points) {
-          if (!checkedRoutePickups[pt.routePickupId]) handleToggleRoutePickup(pt.routePickupId, true)
+          if (!isRoutePickupComplete(pt.routePickupId, checkedRoutePickups, completedItems)) handleToggleRoutePickup(pt.routePickupId, true)
         }
       }
     }

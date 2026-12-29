@@ -89,6 +89,16 @@ const LEGACY_PICKUP_CHECKS: Readonly<Record<string, readonly string[]>> = {
   'route-keep-girl-next-door': ['miss-zone-b3ff99'],
 }
 
+export function isRoutePickupComplete(
+  id: string,
+  checkedRoutePickups: Readonly<Record<string, true>>,
+  completedItems: Record<string, boolean>,
+): boolean {
+  if (checkedRoutePickups[id] === true) return true
+  const legacyIds = LEGACY_PICKUP_CHECKS[id]
+  return Boolean(legacyIds?.some(legacyId => completedItems[legacyId] === true))
+}
+
 const RECOVERY_BY_ID: Readonly<Record<string, RecoveryInfo>> = {
   // Disc 4 Ultimecia Castle GF fallbacks (non-original-JP releases)
   'miss-siren-elvoret': {
@@ -879,7 +889,7 @@ export const ROUTE_PICKUPS: readonly RoutePickupItem[] = [
     chapterId: 'd2-return-to-balamb-garden',
     label: 'Mug Circlet from NORG (Optional Steal)',
     category: 'event',
-    detail: 'Once NORG emerges and Leviathan is drawn, Mug Circlet (Spr+40%) before finishing the fight.',
+    detail: 'Once NORG emerges and Leviathan is drawn, Mug Circlet (Mag+20%) before finishing the fight.',
     recovery: 'recoverable-later',
     modes: ['100%'],
   },
@@ -1629,7 +1639,7 @@ export const BOSS_QUICK_CARD_META: Readonly<Record<string, BossQuickCardMeta>> =
     mustDraw: ['GF Carbuncle (MUST DRAW)', 'Break'],
     mustMugOrDrop: ['Mug 6× G-Returner'],
     strategy: 'Both Iguions start under Reflect — draw Carbuncle on turn 1, then hit with physicals, Earth/Holy Elem-Atk, or Brothers.',
-    killMoveWarning: ['Magma Breath deals Fire damage + Petrify! Junction ST-Def Break/Soft or keep Golden Needles / Esuna ready.'],
+    killMoveWarning: ['Magma Breath deals Fire damage + Petrify! Junction Break to ST-Def or keep Soft / Esuna ready.'],
     recovery: 'recoverable-disc4',
     recoveryNote: 'Carbuncle is Disc 4 recoverable from Krysta in Ultimecia’s Castle (non-JP releases).',
   },
@@ -1653,7 +1663,7 @@ export const BOSS_QUICK_CARD_META: Readonly<Record<string, BossQuickCardMeta>> =
   },
   'enemy-norg': {
     mustDraw: ['GF Leviathan (MUST DRAW after pod opens)', 'Shell', 'Protect', 'Esuna'],
-    mustMugOrDrop: ['Mug Circlet (Spr+40%)'],
+    mustMugOrDrop: ['Mug Circlet (Mag+20%)'],
     strategy: 'Break NORG Pod shell first so NORG emerges, then immediately Draw Leviathan. Hit Orbs once to reset red back to blue.',
     killMoveWarning: ['Psycho Blast + Red Left Orb (-aga magic) / Red Right Orb (status spam) — never let both orbs stay red!'],
     recovery: 'recoverable-disc4',
@@ -2025,6 +2035,13 @@ export const PRE_CUTOFF_GATES: readonly PreCutoffGateDefinition[] = [
     checkpointIds: ['miss-x-atm092-7d4d3a'],
   },
   {
+    id: 'gate-d1-after-exam-garden', chapterId: 'd1-after-the-exam', afterParagraph: 16,
+    shortLabel: 'Disc 1 · Balamb graduation errands', title: 'Before leaving Balamb Garden’s Front Gate briefing',
+    cutoffSummary: 'Speak to Cid again at the Front Gate for the Battle Meter and Magical Lamp, pick up Weapons Monthly April from Squall’s desk, and finish the first Novice SeeD Cafeteria check.',
+    checkpointIds: ['miss-battle-meter-magical-lamp-325705'],
+    routePickupIds: ['route-callshop-balamb', 'route-novice-seed-1', 'route-magazine-april'],
+  },
+  {
     id: 'gate-d1-timber-departure', chapterId: 'd1-the-timber-mission', afterParagraph: 1,
     shortLabel: 'Disc 1 · Before the Timber train', title: 'Before boarding the train to Timber',
     cutoffSummary: 'Speak to Cid at the Garden front gate for the Battle Meter and Magical Lamp. You can fight Diablos later if you have the lamp.',
@@ -2298,12 +2315,11 @@ function evaluateCutoff(
   for (const pickupId of pickupIds) {
     const pickup = ROUTE_PICKUP_BY_ID.get(pickupId)
     if (!pickup?.modes.includes(playstyle)) continue
-    const legacyIds = LEGACY_PICKUP_CHECKS[pickup.id]
     applicableItems.push({
       id: pickup.id, kind: 'route-pickup', label: pickup.label, chapterId: pickup.chapterId,
       chapterTitle: chapterTitle(pickup.chapterId), detail: pickup.detail,
       recovery: { status: pickup.recovery, detail: pickup.detail },
-      checked: checkedRoutePickups[pickup.id] === true || Boolean(legacyIds?.some(id => completedItems[id] === true)),
+      checked: isRoutePickupComplete(pickup.id, checkedRoutePickups, completedItems),
     })
   }
   if (playstyle === '100%') {
@@ -2399,9 +2415,9 @@ export function computePlaystyleSummary(
   const visibleAchs = visibleCps.filter(cp => cp.type === 'achievement')
   const visibleMisses = visibleCps.filter(cp => cp.type === 'missable')
 
-  const achDone = visibleAchs.filter(cp => completedItems[cp.id] === true).length
-  const missDone = visibleMisses.filter(cp => completedItems[cp.id] === true).length
-  const cpDone = visibleCps.filter(cp => completedItems[cp.id] === true).length
+  const achDone = visibleAchs.filter(cp => isCheckpointComplete(cp.id, completedItems)).length
+  const missDone = visibleMisses.filter(cp => isCheckpointComplete(cp.id, completedItems)).length
+  const cpDone = visibleCps.filter(cp => isCheckpointComplete(cp.id, completedItems)).length
 
   const gfTotal = playstyle === '100%' ? data.lookup.gfs.length : 0
   const gfDone =
@@ -2434,7 +2450,7 @@ export function computePlaystyleSummary(
       : ROUTE_PICKUPS.filter(pickup => pickup.modes.includes(playstyle))
   const routePickupTotal = visibleRoutePickups.length
   const routePickupDone = visibleRoutePickups.filter(
-    pickup => checkedRoutePickups[pickup.id] === true,
+    pickup => isRoutePickupComplete(pickup.id, checkedRoutePickups, completedItems),
   ).length
 
   const totalTracked =
@@ -2489,8 +2505,8 @@ export function computeChapterPlaystyleProgress(
   const total = visibleCps.length + visiblePickups.length
   if (total === 0) return { done: 0, total: 0, pct: 0 }
   const done =
-    visibleCps.filter(cp => completedItems[cp.id] === true).length +
-    visiblePickups.filter(pickup => checkedRoutePickups[pickup.id] === true).length
+    visibleCps.filter(cp => isCheckpointComplete(cp.id, completedItems)).length +
+    visiblePickups.filter(pickup => isRoutePickupComplete(pickup.id, checkedRoutePickups, completedItems)).length
   return {
     done,
     total,

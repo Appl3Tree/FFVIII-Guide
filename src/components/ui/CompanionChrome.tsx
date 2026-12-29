@@ -14,6 +14,8 @@ import { cn } from '../../lib/utils'
 import {
   PLAYSTYLE_OPTIONS,
   ROUTE_PICKUP_BY_ID,
+  isCheckpointComplete,
+  isRoutePickupComplete,
   type BossQuickCardData,
   type EvaluatedPreCutoffGate,
   type InlineCardRuleCallout,
@@ -269,7 +271,7 @@ export function InlineShopDisclosure({
     .map(id => ROUTE_PICKUP_BY_ID.get(id))
     .filter((item): item is NonNullable<typeof item> => Boolean(item))
 
-  const doneCount = pickups.filter(item => checkedRoutePickups[item.id] === true).length
+  const doneCount = pickups.filter(item => isRoutePickupComplete(item.id, checkedRoutePickups, completedItems)).length
 
   return (
     <details
@@ -339,7 +341,7 @@ export function InlineShopDisclosure({
             </p>
             <div className="divide-y divide-slate-800/70 junction-inset">
               {pickups.map(pickup => {
-                const checked = checkedRoutePickups[pickup.id] === true
+                const checked = isRoutePickupComplete(pickup.id, checkedRoutePickups, completedItems)
                 return (
                   <div key={pickup.id} className="flex items-start gap-2.5 px-3 py-2">
                     <Checkbox
@@ -373,7 +375,7 @@ export function InlineShopDisclosure({
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-2">
             <span className="terminal-label text-[10px]">Linked Story Checkpoints:</span>
             {stop.linkedCheckpointIds.map(cpId => {
-              const done = completedItems[cpId] === true
+              const done = isCheckpointComplete(cpId, completedItems)
               return (
                 <button
                   key={cpId}
@@ -436,14 +438,18 @@ export function InlineShopDisclosure({
 
 export function InlineDrawPointDisclosure({
   group,
+  completedItems = {},
   checkedRoutePickups,
   onToggleRoutePickup,
 }: {
   group: InlineDrawPointGroup
+  completedItems?: Record<string, boolean>
   checkedRoutePickups: Readonly<Record<string, true>>
   onToggleRoutePickup: (id: string) => void
 }) {
-  const doneCount = group.points.filter(p => checkedRoutePickups[p.routePickupId] === true).length
+  const doneCount = group.points.filter(p =>
+    isRoutePickupComplete(p.routePickupId, checkedRoutePickups, completedItems),
+  ).length
   return (
     <details
       className="junction-window overflow-hidden"
@@ -464,7 +470,7 @@ export function InlineDrawPointDisclosure({
       </summary>
       <div className="divide-y divide-slate-800/70 p-2 text-xs">
         {group.points.map(point => {
-          const checked = checkedRoutePickups[point.routePickupId] === true
+          const checked = isRoutePickupComplete(point.routePickupId, checkedRoutePickups, completedItems)
           return (
             <div key={point.routePickupId} className="flex items-start gap-2.5 px-2 py-2">
               <Checkbox

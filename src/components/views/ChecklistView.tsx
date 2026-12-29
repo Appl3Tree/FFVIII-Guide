@@ -10,7 +10,9 @@ import {
   ROUTE_PICKUPS,
   computePlaystyleSummary,
   getCheckpointRecoveryInfo,
+  isCheckpointComplete,
   isCheckpointVisibleInPlaystyle,
+  isRoutePickupComplete,
 } from '../../data/companionData'
 import type { MasterData, Checkpoint, Chapter, PlaystyleMode } from '../../types'
 
@@ -23,6 +25,7 @@ interface Props {
   onChangePlaystyle?: (mode: PlaystyleMode) => void
   checkedRoutePickups?: Readonly<Record<string, true>>
   onToggleRoutePickup?: (id: string) => void
+  learnedBlueMagic?: Record<string, boolean>
 }
 
 const DISC_STYLES = {
@@ -66,8 +69,8 @@ function DiscSection({
   const style = DISC_STYLES[disc as keyof typeof DISC_STYLES] ?? DISC_STYLES[1]
 
   const misses = checkpoints.filter(cp => cp.type === 'missable')
-  const visible = checkpoints.filter(cp => !hideCompleted || !completedItems[cp.id])
-  const done = checkpoints.filter(cp => completedItems[cp.id]).length
+  const visible = checkpoints.filter(cp => !hideCompleted || !isCheckpointComplete(cp.id, completedItems))
+  const done = checkpoints.filter(cp => isCheckpointComplete(cp.id, completedItems)).length
   const total = checkpoints.length
 
   return (
@@ -103,7 +106,7 @@ function DiscSection({
             <CheckpointRow
               key={cp.id}
               cp={cp}
-              done={!!completedItems[cp.id]}
+              done={isCheckpointComplete(cp.id, completedItems)}
               onToggle={onToggle}
               onNavigate={onNavigate}
             />
@@ -177,13 +180,20 @@ export function ChecklistView({
   onChangePlaystyle,
   checkedRoutePickups = {},
   onToggleRoutePickup,
+  learnedBlueMagic = {},
 }: Props) {
   const [hideCompleted, setHideCompleted] = useState(false)
 
   const allCps = flattenCheckpoints(data.chapters).filter(cp =>
     isCheckpointVisibleInPlaystyle(cp, playstyle),
   )
-  const summary = computePlaystyleSummary(data, completedItems, checkedRoutePickups, playstyle)
+  const summary = computePlaystyleSummary(
+    data,
+    completedItems,
+    checkedRoutePickups,
+    playstyle,
+    learnedBlueMagic,
+  )
 
   const discs = [...new Set(data.chapters.map(c => c.disc))].filter(d => d > 0).sort()
 
@@ -298,8 +308,8 @@ export function ChecklistView({
             </span>
           </div>
           <div className="divide-y divide-slate-800/60">
-            {ROUTE_PICKUPS.filter(item => !hideCompleted || !checkedRoutePickups[item.id]).map(item => {
-              const done = checkedRoutePickups[item.id] === true
+            {ROUTE_PICKUPS.filter(item => !hideCompleted || !isRoutePickupComplete(item.id, checkedRoutePickups, completedItems)).map(item => {
+              const done = isRoutePickupComplete(item.id, checkedRoutePickups, completedItems)
               const chapterTitle = data.chapters.find(c => c.id === item.chapterId)?.title ?? item.chapterId
               return (
                 <div key={item.id} className="flex items-start gap-3 px-4 py-2.5">

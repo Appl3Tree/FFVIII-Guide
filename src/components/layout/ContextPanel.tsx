@@ -8,6 +8,7 @@ import { PlaystyleModeSelector, RecoveryBadge } from '../ui/CompanionChrome'
 import {
   computePlaystyleSummary,
   getCheckpointRecoveryInfo,
+  isCheckpointComplete,
   isCheckpointVisibleInPlaystyle,
   seedRankFromPercent,
 } from '../../data/companionData'
@@ -119,7 +120,7 @@ export function ContextPanel({
       .filter(c => c.disc === disc)
       .flatMap(c => c.checkpoints)
       .filter(cp => isCheckpointVisibleInPlaystyle(cp, playstyle))
-    const done = cps.filter(cp => completedItems[cp.id]).length
+    const done = cps.filter(cp => isCheckpointComplete(cp.id, completedItems)).length
     return { disc, done, total: cps.length }
   })
   const visibleChapterCps = chapter
@@ -174,7 +175,7 @@ export function ContextPanel({
             </div>
             <div className="divide-y divide-slate-800/60 max-h-[clamp(6.5rem,28vh,14rem)] overflow-y-auto">
               {visibleChapterCps.map(cp => {
-                const done = !!completedItems[cp.id]
+                const done = isCheckpointComplete(cp.id, completedItems)
                 const { Icon, iconColor, labelColor } = checkpointStyles[cp.type]
                 return (
                   <div key={cp.id} className="flex items-start gap-2 px-2.5 py-2">
