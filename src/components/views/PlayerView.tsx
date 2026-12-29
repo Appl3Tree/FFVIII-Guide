@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Check, Users, WandSparkles, Zap } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Checkbox } from '../ui/Checkbox'
+import { DrawMagicIcon, JunctionRingIcon, SeedSquadIcon } from '../ui/GameIcons'
 import { Badge } from '../ui/Badge'
 import { ProgressBar } from '../ui/ProgressBar'
 import { BlueMagicTracker } from '../ui/BlueMagicTracker'
@@ -90,7 +91,7 @@ export function PlayerView({
       <section className="junction-window field-terminal-cover overflow-hidden">
         <div className="junction-titlebar flex items-center justify-between gap-2 pl-4 pr-4 py-2">
           <div className="flex items-center gap-2 terminal-label text-sky-300">
-            <Users size={13} aria-hidden="true" />
+            <SeedSquadIcon size={14} />
             <span>SeeD Squad Status</span>
           </div>
           <span className="font-mono text-[11px] tabular-nums text-sky-300">
@@ -184,7 +185,7 @@ export function PlayerView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-violet-300">
-                <WandSparkles size={13} /> Magic stocks
+                <DrawMagicIcon size={14} /> Magic stocks
               </div>
               <p className="mt-1 text-sm text-slate-400">Completion means {100} copies for junction calculations.</p>
             </div>
@@ -264,7 +265,7 @@ export function PlayerView({
       <section className="junction-window overflow-hidden">
         <div className="junction-titlebar pl-4 pr-4 py-3">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-300">
-            <Zap size={13} /> GF learning paths
+            <JunctionRingIcon size={14} /> GF learning paths
           </div>
           <p className="mt-1 text-sm text-slate-400">Recommended abilities are expanded from each GF’s existing learning order and prerequisites.</p>
         </div>

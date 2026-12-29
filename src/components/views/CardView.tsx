@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Checkbox } from '../ui/Checkbox'
+import { TripleTriadCardIcon } from '../ui/GameIcons'
 import { Badge } from '../ui/Badge'
 import { ProgressBar } from '../ui/ProgressBar'
 import { SequenceSteps } from '../ui/SequenceSteps'
@@ -91,7 +92,10 @@ export function CardView({ cards, completedItems, onToggleItem, items, state, on
     <div className="space-y-3 pb-6 w-full">
       <div className="junction-window overflow-hidden">
         <div className="junction-titlebar flex items-center justify-between pl-4 pr-4 py-2.5">
-          <h1 className="dossier-title text-base sm:text-lg">Triple Triad Cards</h1>
+          <div className="flex items-center gap-2">
+            <TripleTriadCardIcon size={16} className="text-amber-300" />
+            <h1 className="dossier-title text-base sm:text-lg">Triple Triad Cards</h1>
+          </div>
           <span className="text-sm font-bold text-indigo-300 font-mono tabular-nums">
             {obtained}<span className="text-slate-400">/{cards.length}</span>
           </span>

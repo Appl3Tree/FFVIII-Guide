@@ -13,66 +13,136 @@
 
 :root {
   color-scheme: dark;
-  --ink: #f1f5f9;
-  --ink-muted: #b0bed0;
-  --surface-page: #12151c;
-  --surface-panel: #1d222d;
-  --surface-inset: #171c25;
-  --metal-lip: #a3afbf;
-  --metal-edge: #687b96;
-  --metal-seam: #0e1118;
-  --metal-start: #38414f;
-  --metal-end: #252e3c;
-  --control-edge: #8c9eb6;
-  --grid-line: #8292a312;
-  --seed-crimson: #e11d48;
-  --seed-gold: #eab308;
-  --seed-navy: #253856;
-  --seed-insignia: linear-gradient(100deg, var(--seed-crimson) 0 48%, var(--seed-gold) 48% 68%, var(--seed-navy) 68%);
-  --seed-sky: #38bdf8;
-  --seed-metal-ink: #101721;
-  --seed-selection: #223b50;
-  --rank-gold: #eab308;
-  --rank-indigo: #9baaff;
-  --rank-violet: #c4a2ff;
-  --rank-emerald: #54d6a5;
-  --focus-ring: var(--seed-sky);
+  --ink: #f3f5f8;
+  --ink-muted: #b8c1ce;
+  --surface-page: #090a0d;
+  --surface-panel: #2b2e35;
+  --surface-inset: #191b20;
+
+  /* Authentic PS1 / Remastered FFVIII metallic silver-slate bevel system */
+  --metal-lip: #bfc5d0;
+  --metal-inner-hi: rgba(240, 244, 252, 0.18);
+  --metal-inner-lo: rgba(6, 7, 10, 0.62);
+  --metal-edge: #15171c;
+  --metal-border-subtle: #4c515d;
+  --metal-seam: #050608;
+  --metal-start: #3c3f49;
+  --metal-mid: #4f535f;
+  --metal-end: #3d414b;
+  --plate-start: #262930;
+  --plate-mid: #32363f;
+  --plate-end: #292c34;
+  --control-edge: #7b8291;
+  --menu-text-shadow: 1px 1px 0 rgba(5, 6, 9, 0.94);
+  --tag-text-shadow: 1px 1px 0 #06070a, -1px 0 0 #06070a, 0 -1px 0 #06070a, 1px 0 0 #06070a;
+
+  /* FFVIII Balamb Garden & Amano crimson-ember accents */
+  --seed-crimson: #dc2644;
+  --seed-gold: #f5b938;
+  --seed-navy: #273955;
+  --seed-insignia: linear-gradient(96deg, var(--seed-crimson) 0 46%, var(--seed-gold) 46% 66%, var(--seed-navy) 66%);
+  --seed-sky: #60c5f8;
+  --seed-metal-ink: #0c1017;
+  --seed-selection: rgba(220, 38, 68, 0.22);
+  --seed-selection-soft: rgba(255, 255, 255, 0.08);
+  --rank-gold: #f5b938;
+  --rank-indigo: #a5b4fc;
+  --rank-violet: #c4b5fd;
+  --rank-emerald: #5eead4;
+  --focus-ring: #f5b938;
+
+  /* GameEmblem & FF8HandCursor SVG theme variables (Dark Mode) */
+  --ff8-aura-core: rgba(220, 38, 68, 0.34);
+  --ff8-aura-mid: rgba(153, 27, 45, 0.14);
+  --ff8-aura-edge: rgba(9, 10, 13, 0);
+  --ff8-ember-hi: #e11d48;
+  --ff8-ember-mid: #ea580c;
+  --ff8-ember-lo: #f59e0b;
+  --ff8-ember-tip: #fde047;
+  --ff8-silver-hi: #f8fafc;
+  --ff8-silver-mid: #b8c1d1;
+  --ff8-silver-lo: #5a6272;
+  --ff8-emblem-stroke: #08090c;
+  --ff8-emblem-gleam: rgba(255, 255, 255, 0.85);
+  --ff8-wordmark-fill: #f8fafc;
+  --ff8-wordmark-stroke: #08090c;
+  --ff8-hairline: #cbd5e1;
+  --ff8-cursor-fill: #ffffff;
+  --ff8-cursor-shade: #b4bcc9;
+  --ff8-cursor-stroke: #08090c;
+  --ff8-cursor-crease: #262a33;
 }
 
-/* The same silver hardware in daylight, with Garden navy ink. */
+/* Balamb Garden Daylight: brushed parchment-silver metallic plates & Garden charcoal-navy ink */
 html.light {
   color-scheme: light;
-  --ink: #141b26;
-  --ink-muted: #42536b;
-  --surface-page: #edf1f6;
-  --surface-panel: #fff;
-  --surface-inset: #edf2f7;
-  --metal-lip: #7b8798;
-  --metal-edge: #50627b;
-  --metal-seam: #e0e8f2;
-  --metal-start: #f5f8fc;
-  --metal-end: #dbe4ee;
-  --control-edge: #657487;
-  --grid-line: #61748918;
-  --seed-sky: #09547d;
-  --seed-metal-ink: #fff;
-  --seed-selection: #d4e6f2;
-  --rank-gold: #795606;
+  --ink: #141923;
+  --ink-muted: #424d5e;
+  --surface-page: #dfe3ea;
+  --surface-panel: #eceef2;
+  --surface-inset: #e2e6ed;
+
+  --metal-lip: #ffffff;
+  --metal-inner-hi: rgba(255, 255, 255, 0.88);
+  --metal-inner-lo: rgba(51, 61, 77, 0.25);
+  --metal-edge: #656e7d;
+  --metal-border-subtle: #9ba4b4;
+  --metal-seam: #9ea7b6;
+  --metal-start: #d8dde6;
+  --metal-mid: #eef0f4;
+  --metal-end: #cdd4df;
+  --plate-start: #f6f5f1;
+  --plate-mid: #eceef2;
+  --plate-end: #e3e6ed;
+  --control-edge: #5d6777;
+  --menu-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  --tag-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92);
+
+  --seed-crimson: #be123c;
+  --seed-gold: #9a6700;
+  --seed-navy: #1e3352;
+  --seed-sky: #0b537e;
+  --seed-metal-ink: #ffffff;
+  --seed-selection: rgba(190, 18, 60, 0.13);
+  --seed-selection-soft: rgba(20, 25, 35, 0.07);
+  --rank-gold: #8a5a00;
   --rank-indigo: #37479e;
   --rank-violet: #6039a3;
   --rank-emerald: #086950;
+  --focus-ring: #be123c;
 
-  --light-slate-50: 20 27 38;
-  --light-slate-100: 20 27 38;
-  --light-slate-200: 31 42 56;
-  --light-slate-300: 51 65 85;
-  --light-slate-400: 66 83 107;
-  --light-slate-500: 66 83 107;
-  --light-slate-600: 66 83 107;
-  --light-slate-700: 148 163 184;
-  --light-slate-800: 226 233 241;
-  --light-slate-900: 245 248 252;
-  --light-slate-950: 255 255 255;
+  /* GameEmblem & FF8HandCursor SVG theme variables (Light Mode) */
+  --ff8-aura-core: rgba(190, 18, 60, 0.17);
+  --ff8-aura-mid: rgba(217, 119, 6, 0.08);
+  --ff8-aura-edge: rgba(223, 227, 234, 0);
+  --ff8-ember-hi: #b91c1c;
+  --ff8-ember-mid: #c2410c;
+  --ff8-ember-lo: #b45309;
+  --ff8-ember-tip: #d97706;
+  --ff8-silver-hi: #eef2f6;
+  --ff8-silver-mid: #94a0b2;
+  --ff8-silver-lo: #475366;
+  --ff8-emblem-stroke: #1e2430;
+  --ff8-emblem-gleam: rgba(255, 255, 255, 0.92);
+  --ff8-wordmark-fill: #141923;
+  --ff8-wordmark-stroke: #f6f5f1;
+  --ff8-hairline: #334155;
+  --ff8-cursor-fill: #ffffff;
+  --ff8-cursor-shade: #c7cfdc;
+  --ff8-cursor-stroke: #151a24;
+  --ff8-cursor-crease: #334155;
+
+  --light-slate-50: 20 25 35;
+  --light-slate-100: 20 25 35;
+  --light-slate-200: 31 39 52;
+  --light-slate-300: 47 58 75;
+  --light-slate-400: 66 77 94;
+  --light-slate-500: 66 77 94;
+  --light-slate-600: 66 77 94;
+  --light-slate-700: 144 154 170;
+  --light-slate-800: 214 220 230;
+  --light-slate-900: 236 238 242;
+  --light-slate-950: 247 246 242;
 
   --light-amber-ink: 120 53 15; --light-amber-accent: 146 64 14;
   --light-amber-strong-tint: 253 230 138; --light-amber-tint: 254 243 199;
@@ -124,68 +194,179 @@ html.light {
     @apply font-display;
   }
   ::selection {
-    background-color: var(--seed-sky);
-    color: var(--seed-metal-ink);
+    background-color: var(--seed-crimson);
+    color: #ffffff;
   }
 }
 
-/* Outrank focus:outline-none without suppressing the pointer focus styles. */
+/* Outrank focus:outline-none without suppressing pointer focus styles. */
 html:root :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
 @layer components {
-  .terminal-deck {
-    background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-    background-size: 24px 24px;
+  /* Open Balamb twilight backdrop — ZERO cyber-grid */
+  .ff8-stage {
+    background:
+      radial-gradient(ellipse 75% 42% at 50% 0%, var(--ff8-aura-mid) 0%, transparent 72%),
+      var(--surface-page);
   }
+
+  /* Structural black/slate PS1 menu seam gutter */
+  .ff8-shell-grid {
+    background-color: var(--metal-seam);
+  }
+
+  /* Primary PS1 FFVIII metallic silver-slate / parchment-silver 3D bevelled plate */
   .junction-window {
-    background-color: var(--surface-panel);
+    background: linear-gradient(104deg, var(--plate-start) 0%, var(--plate-mid) 52%, var(--plate-end) 100%);
     border: 2px solid;
     border-color: var(--metal-lip) var(--metal-edge) var(--metal-edge) var(--metal-lip);
-    border-radius: 2px;
-    box-shadow: inset 0 0 0 1px var(--metal-seam);
+    border-radius: 0;
+    box-shadow:
+      inset 1px 1px 0 var(--metal-inner-hi),
+      inset -1px -1px 0 var(--metal-inner-lo),
+      0 0 0 1px var(--metal-seam);
   }
+
+  /* Brighter iconic PS1 FFVIII menu chrome plate (HELP bar, COMMAND list, Location, SeeD Telemetry) */
+  .ff8-menu-plate {
+    background: linear-gradient(96deg, var(--metal-start) 0%, var(--metal-mid) 56%, var(--metal-end) 100%);
+    border: 2px solid;
+    border-color: var(--metal-lip) var(--metal-edge) var(--metal-edge) var(--metal-lip);
+    border-radius: 0;
+    box-shadow:
+      inset 1px 1px 0 var(--metal-inner-hi),
+      inset -1px -1px 0 var(--metal-inner-lo);
+  }
+
+  /* Recessed gunmetal/parchment data slot */
   .junction-inset {
     background-color: var(--surface-inset);
-    border: 1px solid var(--metal-edge);
-    border-radius: 2px;
-    box-shadow: inset 1px 1px var(--metal-seam);
+    border: 1px solid;
+    border-color: var(--metal-edge) var(--metal-border-subtle) var(--metal-border-subtle) var(--metal-edge);
+    border-radius: 0;
+    box-shadow: inset 1px 1px 0 var(--metal-seam);
   }
+
   .terminal-chrome {
-    background-color: var(--surface-panel);
-    border-color: var(--metal-edge);
+    background: linear-gradient(180deg, var(--plate-mid) 0%, var(--plate-start) 100%);
+    border-color: var(--metal-border-subtle);
   }
+
+  /* Bevelled metallic title strip with crisp FFVIII crimson-gold-navy SeeD ribbon */
   .junction-titlebar {
     position: relative;
-    border-bottom: 1px solid var(--metal-edge);
-    background: linear-gradient(var(--metal-start), var(--metal-end));
-    box-shadow: inset 0 1px var(--metal-lip);
+    border-bottom: 1px solid var(--metal-border-subtle);
+    background: linear-gradient(96deg, var(--metal-start) 0%, var(--metal-mid) 54%, var(--metal-end) 100%);
+    box-shadow:
+      inset 0 1px 0 var(--metal-inner-hi),
+      inset 0 -1px 0 var(--metal-inner-lo);
   }
   .junction-titlebar::before {
     content: '';
     position: absolute;
-    inset: 1px auto 0 0;
-    width: 6px;
-    background: linear-gradient(var(--seed-crimson) 0 46%, var(--seed-gold) 46% 64%, var(--seed-navy) 64%);
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: linear-gradient(var(--seed-crimson) 0 50%, var(--seed-gold) 50% 70%, var(--seed-navy) 70%);
     pointer-events: none;
   }
+
+  /* Signature PS1 FFVIII micro-embossed uppercase plate header tag (HELP, COMMAND, STATUS, SeeD) */
+  .ff8-plate-tag {
+    @apply font-mono text-[10px] font-bold uppercase tracking-[0.14em] leading-none;
+    color: var(--ink);
+    text-shadow: var(--tag-text-shadow);
+  }
+
+  /* Drop-shadowed PS1 FFVIII menu command text */
+  .ff8-menu-text {
+    color: var(--ink);
+    text-shadow: var(--menu-text-shadow);
+  }
+
+  /* Iconic FFVIII crimson HP underline accent */
+  .ff8-hp-rule {
+    border-bottom: 2px solid var(--seed-crimson);
+  }
+
+  .ff8-card-star {
+    color: var(--rank-gold);
+    text-shadow: var(--menu-text-shadow);
+  }
+
+  /* PS1 FFVIII Right-Column Stacked Command Row */
+  .ff8-cmd-row {
+    @apply relative flex w-full items-center gap-1.5 px-2 py-1 text-left transition-colors;
+    color: var(--ink);
+    text-shadow: var(--menu-text-shadow);
+    border: 1px solid transparent;
+  }
+  .ff8-cmd-row:hover,
+  .ff8-cmd-row:focus-visible {
+    background: var(--seed-selection-soft);
+    border-color: var(--metal-inner-hi);
+  }
+  .ff8-cmd-row[aria-current='page'] {
+    background: linear-gradient(90deg, var(--seed-selection) 0%, transparent 100%);
+    border-color: var(--metal-inner-hi);
+  }
+  .ff8-cmd-row[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    inset: 2px 0 2px auto;
+    width: 2px;
+    background: var(--seed-crimson);
+    pointer-events: none;
+  }
+
+  /* Pointing-hand cursor visibility & PS1 remembered-cursor dimming */
+  .ff8-cmd-cursor {
+    opacity: 0;
+    transform: translateX(-3px);
+    transition: opacity 110ms ease-out, transform 110ms ease-out;
+  }
+  .ff8-cmd-row[aria-current='page'] .ff8-cmd-cursor {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .ff8-cmd-list:hover .ff8-cmd-row[aria-current='page']:not(:hover) .ff8-cmd-cursor {
+    opacity: 0.42;
+    filter: saturate(0.25) brightness(0.82);
+  }
+  .ff8-cmd-row:hover .ff8-cmd-cursor,
+  .ff8-cmd-row:focus-visible .ff8-cmd-cursor {
+    opacity: 1;
+    transform: translateX(0);
+    filter: none;
+  }
+
   .terminal-label {
-    @apply font-mono text-[11px] font-medium uppercase tracking-wider;
+    @apply font-mono text-[11px] font-semibold uppercase tracking-wider;
     color: var(--ink-muted);
+    text-shadow: var(--menu-text-shadow);
   }
   .dossier-title {
     @apply font-display text-xl font-semibold leading-tight sm:text-2xl;
     color: var(--ink);
+    text-shadow: var(--menu-text-shadow);
   }
+
+  /* Open, borderless Balamb twilight title stage — feathers cleanly to transparent */
+  .ff8-title-stage {
+    background:
+      radial-gradient(ellipse 58% 54% at 47% 44%, var(--ff8-aura-core) 0%, var(--ff8-aura-mid) 44%, transparent 74%);
+  }
+
+  /* Chapter & view metallic briefing covers (zero cyber-stripe grid) */
   .field-terminal-cover {
-    --disc-accent: var(--seed-sky);
+    --disc-accent: var(--seed-crimson);
     position: relative;
     isolation: isolate;
     overflow: hidden;
   }
+  .field-terminal-cover[data-disc='0'] { --disc-accent: var(--seed-crimson); }
   .field-terminal-cover[data-disc='1'] { --disc-accent: var(--seed-sky); }
   .field-terminal-cover[data-disc='2'] { --disc-accent: var(--rank-indigo); }
   .field-terminal-cover[data-disc='3'] { --disc-accent: var(--rank-violet); }
@@ -200,79 +381,78 @@ html:root :focus-visible {
   }
   .field-terminal-cover-body {
     background:
-      linear-gradient(180deg, color-mix(in srgb, var(--disc-accent) 10%, transparent) 0%, transparent 65%),
-      linear-gradient(110deg, var(--surface-panel) 52%, transparent),
-      repeating-linear-gradient(130deg, var(--grid-line) 0 1px, transparent 1px 12px),
-      var(--surface-panel);
+      linear-gradient(112deg, color-mix(in srgb, var(--disc-accent) 12%, transparent) 0%, transparent 56%),
+      linear-gradient(104deg, var(--plate-start) 0%, var(--plate-mid) 56%, var(--plate-end) 100%);
   }
+
+  /* Machined PS1 bevelled metallic buttons */
   .junction-button,
   .junction-button-primary,
   .hub-return {
     @apply px-3 py-1.5 text-sm transition-colors;
     color: var(--ink);
-    background: linear-gradient(var(--metal-start), var(--metal-end));
+    text-shadow: var(--menu-text-shadow);
+    background: linear-gradient(180deg, var(--metal-mid) 0%, var(--metal-start) 100%);
     border: 1px solid;
     border-color: var(--metal-lip) var(--metal-edge) var(--metal-edge) var(--metal-lip);
-    border-radius: 2px;
-    box-shadow: inset 0 0 0 1px var(--metal-seam);
+    border-radius: 0;
+    box-shadow: inset 1px 1px 0 var(--metal-inner-hi), inset -1px -1px 0 var(--metal-inner-lo);
   }
   .junction-button-primary,
   .hub-return {
-    border-color: var(--seed-sky);
-    color: var(--seed-sky);
-    background: var(--surface-inset);
+    border-color: var(--metal-lip) var(--seed-crimson) var(--seed-crimson) var(--metal-lip);
+    background: linear-gradient(180deg, var(--metal-mid) 0%, var(--plate-start) 100%);
   }
   .junction-button:hover,
   .junction-button-primary:hover,
   .hub-return:hover {
-    color: var(--seed-sky);
-    background: var(--seed-selection);
-    border-color: var(--seed-sky);
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--seed-selection) 0%, var(--metal-start) 100%);
+    border-color: var(--seed-gold);
   }
   .hub-return {
-    @apply inline-flex min-h-11 items-center gap-2 whitespace-nowrap font-mono text-[11px] font-medium;
+    @apply inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap font-mono text-[11px] font-semibold;
   }
+
+  /* Mobile/tablet bottom nav command tabs */
   .terminal-tab {
     position: relative;
-    border-bottom: 2px solid transparent;
+    border-top: 2px solid transparent;
     color: var(--ink-muted);
+    text-shadow: var(--menu-text-shadow);
   }
   .terminal-tab:hover,
   .terminal-tab[aria-current='page'],
   .terminal-tab[data-active='true'] {
     background-color: var(--seed-selection);
-    color: var(--seed-sky);
+    color: var(--ink);
   }
   .terminal-tab[aria-current='page'],
   .terminal-tab[data-active='true'] {
-    border-bottom-color: var(--seed-sky);
+    border-top-color: var(--seed-crimson);
   }
+
+  /* Field Index chapter rows */
   .chapter-select {
     position: relative;
     border: 1px solid transparent;
-    border-radius: 2px;
+    border-radius: 0;
   }
   .chapter-select:hover,
   .chapter-select[aria-current='page'] {
     color: var(--ink);
-    background: var(--seed-selection);
+    background: var(--seed-selection-soft);
   }
   .chapter-select[aria-current='page'] {
-    border-color: var(--seed-sky);
+    background: linear-gradient(90deg, var(--seed-selection) 0%, transparent 100%);
+    border-color: var(--metal-border-subtle);
   }
-  .chapter-select[aria-current='page']::before {
-    content: '';
-    position: absolute;
-    top: 0.65rem;
-    left: 0.28rem;
-    border-block: 0.22rem solid transparent;
-    border-left: 0.28rem solid var(--seed-sky);
-  }
+
   .junction-slot {
     @apply inline-flex min-w-0 max-w-full items-baseline gap-1 px-1.5 py-0.5 font-mono text-[10px] font-medium leading-tight;
     background-color: var(--surface-inset);
-    border: 1px solid var(--metal-edge);
-    border-radius: 2px;
+    border: 1px solid var(--metal-border-subtle);
+    border-radius: 0;
     box-shadow: inset 1px 1px var(--metal-seam);
     overflow-wrap: anywhere;
     text-transform: uppercase;
@@ -287,29 +467,31 @@ html:root :focus-visible {
     display: grid;
     place-items: center;
     border: 1px solid var(--control-edge);
-    border-radius: 2px;
+    border-radius: 0;
     color: var(--seed-metal-ink);
     background-color: var(--surface-inset);
     box-shadow: inset 1px 1px var(--metal-seam);
   }
   .peer:checked + .junction-check {
-    background-color: var(--seed-sky);
-    border-color: var(--seed-sky);
+    background-color: var(--seed-crimson);
+    border-color: var(--metal-lip);
+    color: #ffffff;
     box-shadow: none;
   }
   .peer:focus-visible + .junction-check {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
+
   .seed-meter {
-    --meter-color: var(--seed-sky);
+    --meter-color: var(--seed-crimson);
     --meter-fill: repeating-linear-gradient(90deg, var(--meter-color) 0 6px, var(--surface-inset) 6px 7px);
     display: block;
     appearance: none;
     width: 100%;
-    height: 0.5rem;
+    height: 0.45rem;
     border: 1px solid var(--control-edge);
-    border-radius: 1px;
+    border-radius: 0;
     background-color: var(--surface-inset);
     color: var(--meter-color);
   }
@@ -321,20 +503,23 @@ html:root :focus-visible {
   .seed-meter::-webkit-progress-bar { background: var(--surface-inset); }
   .seed-meter::-webkit-progress-value { background: var(--meter-fill); }
   .seed-meter::-moz-progress-bar { background: var(--meter-fill); }
+
   .chapter-status {
-    background-color: var(--surface-inset);
-    border-top: 1px solid var(--metal-edge);
+    background: linear-gradient(96deg, var(--metal-start) 0%, var(--metal-mid) 56%, var(--metal-end) 100%);
+    border-top: 1px solid var(--metal-border-subtle);
   }
   .prose-chapter {
     @apply text-slate-300 text-sm leading-relaxed max-w-prose;
   }
   .junction-callout {
-    border-top: 1px solid var(--metal-edge);
-    border-right: 1px solid var(--metal-edge);
-    border-bottom: 1px solid var(--metal-edge);
-    border-radius: 2px;
+    border-top: 1px solid var(--metal-border-subtle);
+    border-right: 1px solid var(--metal-border-subtle);
+    border-bottom: 1px solid var(--metal-border-subtle);
+    border-radius: 0;
     box-shadow: inset 0 1px var(--metal-seam);
   }
+
+  /* Responsive bottom navigation switching (<1024px) */
   .bottom-nav-compact {
     display: flex;
   }
@@ -343,12 +528,6 @@ html:root :focus-visible {
   }
   .bottom-nav-compact-overlay {
     display: block;
-  }
-  .desktop-tabs-compact {
-    display: none;
-  }
-  .desktop-tabs-full {
-    display: none;
   }
   @media (min-width: 560px) and (max-width: 1023.98px) {
     .bottom-nav-compact,
@@ -359,19 +538,101 @@ html:root :focus-visible {
       display: flex;
     }
   }
-  @media (min-width: 1024px) and (max-width: 1579.98px) {
-    .desktop-tabs-compact {
-      display: flex;
-    }
-  }
-  @media (min-width: 1580px) {
-    .desktop-tabs-full {
-      display: flex;
-    }
-  }
 }
 
-/* Preserve the visibility of controls using the older translucent utility borders. */
+/* SVG styling classes for GameEmblem, GardenMark, and FF8HandCursor (zero inline styles) */
+.ff8-stop-aura-core { stop-color: var(--ff8-aura-core); }
+.ff8-stop-aura-mid { stop-color: var(--ff8-aura-mid); }
+.ff8-stop-aura-edge { stop-color: var(--ff8-aura-edge); }
+.ff8-stop-ember-1 { stop-color: var(--ff8-ember-hi); }
+.ff8-stop-ember-2 { stop-color: var(--ff8-ember-mid); }
+.ff8-stop-ember-3 { stop-color: var(--ff8-ember-lo); }
+.ff8-stop-ember-4 { stop-color: var(--ff8-ember-tip); }
+.ff8-stop-silver-1 { stop-color: var(--ff8-silver-hi); }
+.ff8-stop-silver-2 { stop-color: var(--ff8-silver-mid); }
+.ff8-stop-silver-3 { stop-color: var(--ff8-silver-lo); }
+
+.ff8-emblem-outline {
+  stroke: var(--ff8-emblem-stroke);
+}
+.ff8-emblem-gleam {
+  stroke: var(--ff8-emblem-gleam);
+}
+.ff8-wordmark-main {
+  font-family: 'Palatino Linotype', 'Book Antiqua', Georgia, 'Times New Roman', serif;
+  font-size: 54px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  fill: var(--ff8-wordmark-fill);
+  stroke: var(--ff8-wordmark-stroke);
+  stroke-width: 5.5px;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+.ff8-wordmark-numeral {
+  font-family: 'Palatino Linotype', 'Book Antiqua', Georgia, 'Times New Roman', serif;
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  fill: var(--ff8-wordmark-fill);
+  stroke: var(--ff8-wordmark-stroke);
+  stroke-width: 4.5px;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+.ff8-wordmark-sub {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  fill: var(--ink-muted);
+  stroke: var(--ff8-wordmark-stroke);
+  stroke-width: 2.5px;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+.ff8-hairline {
+  stroke: var(--ff8-hairline);
+}
+.ff8-hairline-pip {
+  fill: var(--seed-crimson);
+  stroke: var(--ff8-wordmark-fill);
+  stroke-width: 1.4px;
+}
+.ff8-hairline-accent {
+  stroke: var(--seed-gold);
+}
+
+.ff8-mark-plate {
+  fill: var(--surface-inset);
+  stroke: var(--metal-lip);
+}
+.ff8-mark-silver {
+  fill: var(--ff8-silver-mid);
+  stroke: var(--ff8-emblem-stroke);
+  stroke-width: 1px;
+}
+.ff8-mark-crest {
+  fill: var(--ff8-silver-hi);
+  stroke: var(--ff8-emblem-stroke);
+}
+
+.ff8-cursor-body {
+  fill: var(--ff8-cursor-fill);
+  stroke: var(--ff8-cursor-stroke);
+}
+.ff8-cursor-shade {
+  fill: var(--ff8-cursor-shade);
+}
+.ff8-cursor-crease {
+  stroke: var(--ff8-cursor-crease);
+}
+.ff8-hand-cursor-dim {
+  opacity: 0.45;
+  filter: saturate(0.2);
+}
+
+/* Preserve visibility of controls using translucent utility borders. */
 :where(button, a, input, select, textarea).border:not(:where(.border-transparent, :disabled)) {
   border-color: var(--control-edge);
 }
@@ -393,7 +654,7 @@ html:root :focus-visible {
   from { opacity: 0.7; }
 }
 
-/* Existing literal colors used for headings, inset fills and modal scrims. */
+/* Existing literal colors used for headings, inset fills and modal scrims in Light Mode. */
 html.light .text-white,
 html.light .hover\:text-white:hover,
 html.light .group:hover .group-hover\:text-white {
@@ -403,26 +664,26 @@ html.light .group:hover .group-hover\:text-white {
 html.light .bg-black\/10,
 html.light .bg-black\/15,
 html.light .bg-black\/25 {
-  background-color: rgb(226 232 240 / 0.55);
+  background-color: rgb(214 220 230 / 0.62);
 }
 
 html.light .bg-black\/50,
 html.light .bg-black\/70,
 html.light .bg-black\/75 {
-  background-color: rgb(15 23 42 / 0.48);
+  background-color: rgb(20 25 35 / 0.48);
 }
 
 html.light .bg-white\/\[0\.03\],
 html.light .hover\:bg-white\/5:hover,
 html.light .hover\:bg-white\/\[0\.02\]:hover,
 html.light .hover\:bg-white\/\[0\.03\]:hover {
-  background-color: rgb(15 23 42 / 0.06);
+  background-color: rgb(20 25 35 / 0.06);
 }
 
 html.light .shadow-black\/50,
 html.light .shadow-black\/60,
 html.light .shadow-black\/70 {
-  --tw-shadow-color: rgb(15 23 42 / 0.14);
+  --tw-shadow-color: rgb(20 25 35 / 0.16);
 }
 
 ::-webkit-scrollbar {
@@ -433,7 +694,7 @@ html.light .shadow-black\/70 {
   background: var(--surface-inset);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--metal-edge);
+  background: var(--metal-border-subtle);
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--control-edge);

@@ -1,13 +1,11 @@
 import { useState, useLayoutEffect, useRef, useEffect, useId, useMemo } from 'react'
 import {
   Activity,
-  AlertTriangle,
   BookOpenCheck,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleDot,
   EyeOff,
   Heart,
   Info,
@@ -16,12 +14,6 @@ import {
   MapPin,
   Search,
   ShoppingBag,
-  Skull,
-  Sparkles,
-  Swords,
-  Trophy,
-  UserRound,
-  Zap,
 } from 'lucide-react'
 import { cn, discLabel } from '../../lib/utils'
 import {
@@ -42,6 +34,20 @@ import { enemyDefeatedTrackerId, isBlueMagicLearned, isMagicCompleted, magicByNa
 import { Checkbox } from '../ui/Checkbox'
 import { Badge } from '../ui/Badge'
 import { GardenMark } from '../ui/GardenMark'
+import { GameEmblem } from '../ui/GameEmblem'
+import {
+  DrawMagicIcon,
+  GfCrystalIcon,
+  GunbladeIcon,
+  ItemSatchelIcon,
+  JunctionRingIcon,
+  LibraScanIcon,
+  MissableAlertIcon,
+  SeedCrestIcon,
+  SeedMedalIcon,
+  SeedSquadIcon,
+  TripleTriadCardIcon,
+} from '../ui/GameIcons'
 import { ProgressBar, type ProgressColor } from '../ui/ProgressBar'
 import { SequenceSteps } from '../ui/SequenceSteps'
 import { BLUE_MAGIC_BY_ITEM_ID } from '../../data/blueMagic'
@@ -738,7 +744,7 @@ function MagicReference({
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-violet-300">
-              <Zap size={13} />
+              <DrawMagicIcon size={14} />
               Magic Reference
             </div>
             <p className="mt-1 text-sm text-slate-400">
@@ -1062,7 +1068,7 @@ function CharacterReference({ content, characters }: { content: string; characte
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-violet-300">
-              <UserRound size={13} />
+              <SeedSquadIcon size={14} />
               Character Data
             </div>
           </div>
@@ -1437,7 +1443,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
   switch (kind) {
     case 'missable':
       return {
-        icon: <AlertTriangle size={13} />,
+        icon: <MissableAlertIcon size={13} />,
         className: 'rounded-lg bg-amber-950/25 border-l-[3px] border-amber-500/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-amber-300',
         buttonClass: 'text-amber-500 hover:text-amber-300',
@@ -1445,7 +1451,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'perfect':
       return {
-        icon: <Trophy size={13} />,
+        icon: <SeedMedalIcon size={13} />,
         className: 'rounded-lg bg-yellow-950/20 border-l-[3px] border-yellow-500/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-yellow-300',
         buttonClass: 'text-yellow-500 hover:text-yellow-300',
@@ -1453,7 +1459,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'refinement':
       return {
-        icon: <Sparkles size={13} />,
+        icon: <DrawMagicIcon size={13} />,
         className: 'rounded-lg bg-violet-950/25 border-l-[3px] border-violet-500/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-violet-300',
         buttonClass: 'text-violet-500 hover:text-violet-300',
@@ -1469,7 +1475,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'sidequest':
       return {
-        icon: <BookOpenCheck size={13} />,
+        icon: <SeedCrestIcon size={13} />,
         className: 'rounded-lg bg-indigo-950/20 border-l-[3px] border-indigo-500/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-indigo-300',
         buttonClass: 'text-indigo-500 hover:text-indigo-300',
@@ -1477,7 +1483,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'drawing':
       return {
-        icon: <Zap size={13} />,
+        icon: <DrawMagicIcon size={13} />,
         className: 'rounded-lg bg-cyan-950/20 border-l-[3px] border-cyan-500/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-cyan-300',
         buttonClass: 'text-cyan-500 hover:text-cyan-300',
@@ -1501,7 +1507,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'card':
       return {
-        icon: <CircleDot size={13} />,
+        icon: <TripleTriadCardIcon size={13} />,
         className: 'rounded-lg bg-fuchsia-950/20 border-l-[3px] border-fuchsia-500/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-fuchsia-300',
         buttonClass: 'text-fuchsia-500 hover:text-fuchsia-300',
@@ -1509,7 +1515,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'character':
       return {
-        icon: <UserRound size={13} />,
+        icon: <SeedSquadIcon size={13} />,
         className: 'rounded-lg bg-violet-950/20 border-l-[3px] border-violet-400/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-violet-200',
         buttonClass: 'text-violet-400 hover:text-violet-200',
@@ -1517,7 +1523,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'enemy':
       return {
-        icon: <Swords size={13} />,
+        icon: <GunbladeIcon size={13} />,
         className: 'rounded-lg bg-red-950/20 border-l-[3px] border-red-500/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-red-300',
         buttonClass: 'text-red-500 hover:text-red-300',
@@ -1525,7 +1531,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'boss':
       return {
-        icon: <Skull size={13} />,
+        icon: <LibraScanIcon size={13} />,
         className: 'rounded-lg bg-red-950/25 border-l-[3px] border-red-400/80 px-4 py-3 space-y-1.5',
         titleClass: 'text-red-200',
         buttonClass: 'text-red-400 hover:text-red-200',
@@ -1533,7 +1539,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'gf':
       return {
-        icon: <Sparkles size={13} />,
+        icon: <GfCrystalIcon size={13} />,
         className: 'rounded-lg bg-emerald-950/20 border-l-[3px] border-emerald-400/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-emerald-200',
         buttonClass: 'text-emerald-400 hover:text-emerald-200',
@@ -1541,7 +1547,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'item':
       return {
-        icon: <ShoppingBag size={13} />,
+        icon: <ItemSatchelIcon size={13} />,
         className: 'rounded-lg bg-amber-950/20 border-l-[3px] border-amber-400/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-amber-200',
         buttonClass: 'text-amber-400 hover:text-amber-200',
@@ -1549,7 +1555,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'loot':
       return {
-        icon: <ShoppingBag size={13} />,
+        icon: <ItemSatchelIcon size={13} />,
         className: 'rounded-lg bg-orange-950/20 border-l-[3px] border-orange-400/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-orange-200',
         buttonClass: 'text-orange-400 hover:text-orange-200',
@@ -1565,7 +1571,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'mechanics':
       return {
-        icon: <BookOpenCheck size={13} />,
+        icon: <JunctionRingIcon size={13} />,
         className: 'rounded-lg bg-slate-800/70 border-l-[3px] border-slate-400/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-slate-200',
         buttonClass: 'text-slate-400 hover:text-slate-200',
@@ -1573,7 +1579,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'preparation':
       return {
-        icon: <Sparkles size={13} />,
+        icon: <JunctionRingIcon size={13} />,
         className: 'rounded-lg bg-blue-950/20 border-l-[3px] border-blue-400/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-blue-200',
         buttonClass: 'text-blue-400 hover:text-blue-200',
@@ -1597,7 +1603,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'story':
       return {
-        icon: <BookOpenCheck size={13} />,
+        icon: <SeedCrestIcon size={13} />,
         className: 'rounded-lg bg-indigo-950/20 border-l-[3px] border-indigo-400/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-indigo-200',
         buttonClass: 'text-indigo-400 hover:text-indigo-200',
@@ -1605,7 +1611,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'achievement':
       return {
-        icon: <Trophy size={13} />,
+        icon: <SeedMedalIcon size={13} />,
         className: 'rounded-lg bg-emerald-950/20 border-l-[3px] border-emerald-500/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-emerald-300',
         buttonClass: 'text-emerald-500 hover:text-emerald-300',
@@ -1645,7 +1651,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'treasure':
       return {
-        icon: <Trophy size={13} />,
+        icon: <SeedMedalIcon size={13} />,
         className: 'rounded-lg bg-yellow-950/20 border-l-[3px] border-yellow-400/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-yellow-200',
         buttonClass: 'text-yellow-400 hover:text-yellow-200',
@@ -1653,7 +1659,7 @@ function calloutStyle(kind: CalloutKind): CalloutStyle {
       }
     case 'warning':
       return {
-        icon: <AlertTriangle size={13} />,
+        icon: <MissableAlertIcon size={13} />,
         className: 'rounded-lg bg-orange-950/20 border-l-[3px] border-orange-500/70 px-4 py-3 space-y-1.5',
         titleClass: 'text-orange-300',
         buttonClass: 'text-orange-500 hover:text-orange-300',
@@ -1962,9 +1968,9 @@ function CheckpointCard({ cp, completed, onToggle }: {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
               {isAch
-                ? <Trophy size={13} className={cn(tone.icon, 'shrink-0')} />
+                ? <SeedMedalIcon size={13} className={cn(tone.icon, 'shrink-0')} />
                 : isMissable
-                  ? <AlertTriangle size={13} className={cn(tone.icon, 'shrink-0')} />
+                  ? <MissableAlertIcon size={13} className={cn(tone.icon, 'shrink-0')} />
                   : <BookOpenCheck size={13} className={cn(tone.icon, 'shrink-0')} />
               }
               <span className={cn(
@@ -2058,9 +2064,9 @@ function CheckpointGroupCard({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
               {hasAchievement
-                ? <Trophy size={13} className="text-yellow-400 shrink-0" />
+                ? <SeedMedalIcon size={13} className="text-yellow-400 shrink-0" />
                 : hasMissable
-                  ? <AlertTriangle size={13} className="text-amber-400 shrink-0" />
+                  ? <MissableAlertIcon size={13} className="text-amber-400 shrink-0" />
                   : <BookOpenCheck size={13} className="text-teal-400 shrink-0" />
               }
               <span className={cn(
@@ -2205,7 +2211,7 @@ function AreaEncounterCard({
   return (
     <section className="junction-window overflow-hidden">
       <div className="junction-titlebar flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2">
-        <Swords size={11} className="text-violet-400 shrink-0" />
+        <GunbladeIcon size={13} className="text-violet-300 shrink-0" />
         <h2 className="min-w-0 flex-1 break-words text-xs font-semibold uppercase tracking-wider text-violet-200">{area.area}</h2>
         {defeatedCount > 0 && <span className="shrink-0 text-[10px] text-teal-300">{defeatedCount} defeated</span>}
       </div>
@@ -3171,7 +3177,7 @@ function BossStatBlock({
   return (
     <div className="px-4 py-3 space-y-2">
       <div className="flex items-center gap-2 flex-wrap">
-        <Skull size={13} className="text-red-400 shrink-0" />
+        <LibraScanIcon size={14} className="text-rose-400 shrink-0" />
         <span className="text-base font-bold text-red-200">{name}</span>
         {headerLevelOverride && <Badge variant="slate">Lv {headerLevelOverride.lvMin}{headerLevelOverride.lvMin !== headerLevelOverride.lvMax && `–${headerLevelOverride.lvMax}`}</Badge>}
         {hpMatch && <span className="text-xs font-mono text-slate-400">{hpMatch[1].trim()} HP</span>}
@@ -3577,28 +3583,32 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
   const isReference = chapter.disc === 0
   const dossierCode = `${String(chapter.disc).padStart(2, '0')}.${String(chapter.index).padStart(2, '0')}`
 
+  const isOverviewChapter = chapter.id === 'r0-about'
+
   return (
     <div ref={rootRef} className="space-y-4 pb-8 w-full">
+      {isOverviewChapter && <GameEmblem />}
+
       <header className="junction-window field-terminal-cover" data-disc={chapter.disc}>
-        <div className="junction-titlebar flex items-center justify-between gap-2 px-4 py-2">
-          <p className="terminal-label text-slate-200">{isReference ? 'Cadet Handbook' : 'Field Briefing'}</p>
-          <span className="font-mono text-[11px] font-medium tabular-nums text-slate-300">FILE {dossierCode}</span>
+        <div className="junction-titlebar flex items-center justify-between gap-2 pl-3.5 pr-4 py-1.5">
+          <p className="ff8-plate-tag">{isReference ? 'CADET HANDBOOK' : 'FIELD BRIEFING'}</p>
+          <span className="font-mono text-[11px] font-medium tabular-nums text-slate-200">FILE {dossierCode}</span>
         </div>
-        <div className="field-terminal-cover-body px-4 pb-5 pt-4 sm:px-5 sm:pt-5">
-          <div className="flex items-center gap-3.5 sm:gap-5">
-            <GardenMark className="h-14 w-14 sm:h-[4.5rem] sm:w-[4.5rem]" />
+        <div className="field-terminal-cover-body px-4 pb-4 pt-3.5 sm:px-5 sm:pt-4">
+          <div className="flex items-center gap-3.5 sm:gap-4">
+            {!isOverviewChapter && <GardenMark className="h-12 w-12 sm:h-14 sm:w-14" />}
             <div className="min-w-0">
               <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Badge variant={discAccent}>{discLabel(chapter.disc)}</Badge>
-                <span className="terminal-label text-[10px]">Balamb Garden</span>
+                <span className="terminal-label text-[10px]">Balamb Garden · SeeD Archive</span>
               </div>
-              <h1 className="font-display break-words text-2xl font-bold leading-[1.05] text-slate-100 sm:text-3xl">{chapter.title}</h1>
+              <h1 className="ff8-menu-text font-display break-words text-2xl font-bold leading-[1.08] sm:text-3xl">{chapter.title}</h1>
             </div>
           </div>
           {totalCps > 0 && (
             <div className="mt-4">
-              <p className="mb-1 flex justify-between gap-2 font-mono text-[11px] text-slate-300">
-                <span>Checkpoints</span>
+              <p className="mb-1 flex justify-between gap-2 font-mono text-[11px] text-slate-200">
+                <span className="ff8-plate-tag">CHECKPOINTS</span>
                 <span className="tabular-nums">{doneCps}/{totalCps}</span>
               </p>
               <ProgressBar value={(doneCps / totalCps) * 100} color={discAccent satisfies ProgressColor} />

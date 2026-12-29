@@ -1,6 +1,7 @@
-import { Check, ChevronDown, ChevronRight, Sparkles, Users, WandSparkles, Zap } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { cn } from '../../lib/utils'
+import { BlueMagicWhipIcon, DrawMagicIcon, JunctionRingIcon, SeedSquadIcon } from '../ui/GameIcons'
 import { formatPossibleLevels, type PartyLevelContext } from '../../lib/enemyLevelData'
 import {
   characterLevel,
@@ -114,15 +115,17 @@ export function PlayerContextPanel({
   }
 
   return (
-    <section className="junction-window overflow-hidden">
-      <div className="junction-titlebar flex items-center justify-between gap-2 pl-4 pr-3 py-2">
-        <div className="flex min-w-0 items-center gap-1.5 terminal-label whitespace-nowrap text-sky-300">
-          <Users size={12} aria-hidden="true" className="shrink-0" />
-          <span>Party</span>
+    <section className="junction-inset overflow-hidden">
+      <div className="junction-titlebar flex items-center justify-between gap-2 pl-3 pr-2.5 py-1.5">
+        <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
+          <SeedSquadIcon size={12} className="shrink-0 text-amber-300" />
+          <span className="ff8-plate-tag">PARTY</span>
         </div>
-        <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-semibold text-sky-300 tabular-nums">{activeCharacters.length}/3 ACTIVE</span>
+        <span className="ff8-hp-rule shrink-0 whitespace-nowrap pb-0.5 font-mono text-[10px] font-semibold text-slate-100 tabular-nums">
+          {activeCharacters.length}/3 ACTIVE
+        </span>
       </div>
-      <div className="p-3">
+      <div className="p-2.5">
 
         <div className="mt-2 flex flex-wrap gap-1">
           {activeCharacters.map(character => {
@@ -179,28 +182,28 @@ export function PlayerContextPanel({
             active={openPanel === 'party'}
             label="Party"
             detail={`${activeCharacters.length}/3`}
-            icon={<Users size={11} />}
+            icon={<SeedSquadIcon size={12} />}
             onClick={() => togglePanel('party')}
           />
           <ContextActionButton
             active={openPanel === 'magic'}
             label="Magic"
             detail={activeCharacters.length ? `${magicToDoCount} left` : '—'}
-            icon={<WandSparkles size={11} />}
+            icon={<DrawMagicIcon size={12} />}
             onClick={() => togglePanel('magic')}
           />
           <ContextActionButton
             active={openPanel === 'gf'}
             label="GF paths"
             detail={gfProgress.length === 0 ? 'None acquired' : gfToDo.length ? `${gfToDo.length} left` : 'Done'}
-            icon={<Zap size={11} />}
+            icon={<JunctionRingIcon size={12} />}
             onClick={() => togglePanel('gf')}
           />
           <ContextActionButton
             active={openPanel === 'blue'}
             label="Blue Magic"
             detail={`${blueMagicToDo} to learn`}
-            icon={<Sparkles size={11} />}
+            icon={<BlueMagicWhipIcon size={12} />}
             onClick={() => togglePanel('blue')}
           />
         </div>

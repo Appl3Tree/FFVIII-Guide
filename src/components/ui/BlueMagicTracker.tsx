@@ -1,8 +1,9 @@
-import { Check, Circle, Sparkles } from 'lucide-react'
+import { Check, Circle } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { BLUE_MAGIC, type BlueMagicAbility } from '../../data/blueMagic'
 import { isBlueMagicLearned } from '../../lib/playerState'
 import { cn } from '../../lib/utils'
+import { BlueMagicWhipIcon } from './GameIcons'
 import type { Item, TrackerState } from '../../types'
 
 interface BlueMagicStateProps {
@@ -40,7 +41,7 @@ export function BlueMagicLearnedToggle({
     )}>
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-1.5">
-          <Sparkles size={11} aria-hidden="true" className="shrink-0 text-teal-300" />
+          <BlueMagicWhipIcon size={12} className="shrink-0 text-teal-300" />
           <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wider text-teal-300/80">Blue Magic{sourceLabel ? ` · ${sourceLabel}` : ''}</span>
           <span className={cn('min-w-0 truncate font-medium', compact ? 'text-[11px]' : 'text-xs', learned ? 'text-slate-400' : 'text-slate-100')}>
             {ability.name}
@@ -87,7 +88,7 @@ export function BlueMagicRouteStep({
 }) {
   return (
     <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-      <Sparkles size={11} aria-hidden="true" className="shrink-0 text-teal-300" />
+      <BlueMagicWhipIcon size={12} className="shrink-0 text-teal-300" />
       <span className="text-[9px] font-semibold uppercase tracking-wider text-teal-300/80">Blue Magic</span>
       <span className="font-semibold text-teal-50">{ability.name}</span>
       <button
@@ -179,7 +180,7 @@ export function BlueMagicTracker({
       <div className={cn('flex items-start justify-between gap-3', variant === 'full' ? 'junction-titlebar pl-4 pr-4 py-3' : 'border-b border-slate-700/60 px-3 py-2.5')}>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-teal-300">
-            <Sparkles size={13} />
+            <BlueMagicWhipIcon size={14} />
             <h2 className="text-xs font-semibold uppercase tracking-widest">Quistis · Blue Magic</h2>
           </div>
           <p className="mt-1 text-[10px] text-slate-500">

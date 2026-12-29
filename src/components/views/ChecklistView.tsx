@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { ChevronDown, Eye, EyeOff, Trophy, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, CheckCircle2 } from 'lucide-react'
 import { cn, discLabel } from '../../lib/utils'
 import { Checkbox } from '../ui/Checkbox'
+import { MissableAlertIcon, SeedMedalIcon } from '../ui/GameIcons'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Badge } from '../ui/Badge'
 import type { MasterData, Checkpoint, Chapter } from '../../types'
@@ -124,8 +125,8 @@ function CheckpointRow({ cp, done, onToggle, onNavigate }: {
       <Checkbox checked={done} onChange={() => onToggle(cp.id)} ariaLabel={cp.label} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
-          {isAch && <Trophy size={11} className="text-yellow-500 shrink-0" />}
-          {isMissable && <AlertTriangle size={11} className="text-amber-500 shrink-0" />}
+          {isAch && <SeedMedalIcon size={12} className="text-yellow-400 shrink-0" />}
+          {isMissable && <MissableAlertIcon size={12} className="text-amber-400 shrink-0" />}
           {!isAch && !isMissable && <CheckCircle2 size={11} className="text-teal-500 shrink-0" />}
           <span className={cn(
             'text-sm font-medium leading-tight',
@@ -185,7 +186,10 @@ export function ChecklistView({ data, completedItems, onToggleItem, onNavigateTo
       {/* Dashboard */}
       <div className="junction-window overflow-hidden">
         <div className="junction-titlebar flex items-center justify-between gap-2 pl-4 pr-4 py-2.5">
-          <h1 className="dossier-title text-base sm:text-lg">Completion Checklist</h1>
+          <div className="flex items-center gap-2">
+            <SeedMedalIcon size={16} className="text-amber-300" />
+            <h1 className="dossier-title text-base sm:text-lg">Completion Checklist</h1>
+          </div>
           <button
             type="button"
             onClick={() => setHideCompleted(h => !h)}

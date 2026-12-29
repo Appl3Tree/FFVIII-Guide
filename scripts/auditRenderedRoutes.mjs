@@ -266,11 +266,9 @@ async function auditResponsiveNav(send) {
   await send('Page.navigate', { url: navUrl })
   await waitForApp(send)
   await delay(150)
-  await evalValue(send, `(() => { document.querySelector('button[aria-label="More sections"]')?.click(); return true; })()`)
-  await delay(100)
   const desktopState = await evalValue(send, `(() => {
     ${visibleExpression}
-    const menu = document.querySelector('[data-testid="desktop-more-menu"]');
+    const menu = document.querySelector('[data-testid="ff8-command-window"]');
     const buttons = Array.from(menu?.querySelectorAll('button') ?? []).filter(visible);
     const coveredButtons = buttons.map(button => {
       const r = button.getBoundingClientRect();
@@ -291,9 +289,9 @@ async function auditResponsiveNav(send) {
   })()`)
   results.push({
     kind: 'nav',
-    id: 'desktop-compact-more-stacking',
+    id: 'desktop-ff8-command-window',
     viewport: { name: 'desktop-compact', width: 1100, height: 720, mobile: false },
-    failed: !desktopState.menuVisible || desktopState.menuLabels.length !== DESKTOP_MORE_COUNT || desktopState.coveredButtons.length > 0,
+    failed: !desktopState.menuVisible || desktopState.menuLabels.length !== DESKTOP_COMMAND_COUNT || desktopState.coveredButtons.length > 0,
     states: { opened: desktopState },
   })
 
@@ -331,7 +329,7 @@ async function auditResponsiveNav(send) {
   return results
 }
 
-const DESKTOP_MORE_COUNT = 6
+const DESKTOP_COMMAND_COUNT = 10
 
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ffviii-guide-render-audit-'))
 let chrome

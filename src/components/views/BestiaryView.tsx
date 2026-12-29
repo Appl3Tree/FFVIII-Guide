@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { BadgeCheck, BookOpen, ChevronDown, Circle, CircleCheck, MapPin, Search, Shield, Sparkles, Swords } from 'lucide-react'
+import { BadgeCheck, BookOpen, ChevronDown, Circle, CircleCheck, MapPin, Search, Shield } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { BlueMagicConnections } from '../ui/BlueMagicTracker'
+import { GunbladeIcon, LibraScanIcon } from '../ui/GameIcons'
 import { canonicalRecordForEnemy, ELEMENT_KEYS, formatCompactOutcome, loadCompactBestiary, type BestiaryCategory, type CompactAffinity, type CompactBand, type CompactBestiaryData, type CompactBestiaryRecord, type CompactItemOutcome, type CompactLoot } from '../../lib/bestiaryData'
 import { COMBAT_STAT_KEYS, evaluateCompactStat, type CombatStatKey, type CompactStatFormula } from '../../lib/enemyLevelData'
 import { enemyDefeatedTrackerId } from '../../lib/playerState'
@@ -264,7 +265,7 @@ function FullStats({ stats, values, record, target }: {
   const { lvMin, lvMax } = record
   return (
     <section className={panel}>
-      <SectionTitle icon={<Swords size={14} />} title="Combat stats" note={target == null ? levelName(lvMin, lvMax) : `Target level ${target}`} />
+      <SectionTitle icon={<GunbladeIcon size={14} />} title="Combat stats" note={target == null ? levelName(lvMin, lvMax) : `Target level ${target}`} />
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
         {stats.map(({ key }, index) => (
           <div key={key} className="flex items-baseline justify-between gap-2 border-b border-slate-800/60 pb-1.5">
@@ -577,8 +578,8 @@ export function BestiaryView({ dataset, ...props }: Props) {
     <div className="mx-auto w-full max-w-[78rem] px-3 pb-8 pt-4 sm:px-5 lg:px-6">
       <header className="junction-window field-terminal-cover mb-4 overflow-hidden">
         <div className="junction-titlebar flex items-center gap-2 pl-4 pr-4 py-2 terminal-label text-violet-300">
-          <Sparkles size={12} aria-hidden="true" />
-          <span>Field Guide // Bestiary Archive</span>
+          <LibraScanIcon size={14} />
+          <span>Libra Scan // Bestiary Archive</span>
         </div>
         <div className="field-terminal-cover-body px-4 py-4">
           <h1 className="dossier-title">Bestiary</h1>

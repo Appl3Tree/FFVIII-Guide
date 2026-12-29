@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { BookOpen, CheckSquare, Compass, CreditCard, Ellipsis, Sparkles, Search, FlaskConical, Package, Skull, Zap, UserRound } from 'lucide-react'
+import { Ellipsis, Search } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { FF8HandCursor } from '../ui/GameIcons'
+import { FF8_COMMANDS, type FF8CommandEntry } from './CommandWindow'
 import type { ViewMode } from '../../types'
 
 interface Props {
@@ -9,26 +11,13 @@ interface Props {
   onSearch: () => void
 }
 
-const primaryTabs: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
-  { id: 'guide',       label: 'Guide',   icon: <BookOpen size={16} /> },
-  { id: 'checklist',   label: 'Checklist', icon: <CheckSquare size={16} /> },
-  { id: 'sidequests',  label: 'Sidequests', icon: <Compass size={16} /> },
-]
-
-const moreTabs: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
-  { id: 'player',      label: 'Player',   icon: <UserRound size={16} /> },
-  { id: 'cards',       label: 'Cards',   icon: <CreditCard size={16} /> },
-  { id: 'gfs',         label: 'GFs',      icon: <Sparkles size={16} /> },
-  { id: 'abilities',   label: 'Abilities',icon: <Zap size={16} /> },
-  { id: 'refinement',  label: 'Refine',   icon: <FlaskConical size={16} /> },
-  { id: 'items',       label: 'Items',   icon: <Package size={16} /> },
-  { id: 'bestiary',    label: 'Bestiary',icon: <Skull size={16} /> },
-]
-
-const fullTabs: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
-  ...primaryTabs,
-  ...moreTabs,
-]
+const PRIMARY_IDS: ViewMode[] = ['guide', 'checklist', 'sidequests']
+const primaryTabs: FF8CommandEntry[] = PRIMARY_IDS.map(
+  id => FF8_COMMANDS.find(cmd => cmd.id === id)!,
+)
+const moreTabs: FF8CommandEntry[] = FF8_COMMANDS.filter(
+  cmd => !PRIMARY_IDS.includes(cmd.id),
+)
 
 export function BottomNav({ active, onChange, onSearch }: Props) {
   const [moreOpen, setMoreOpen] = useState(false)
@@ -60,21 +49,24 @@ export function BottomNav({ active, onChange, onSearch }: Props) {
     <>
       <nav
         aria-label="Primary navigation"
-        className="bottom-nav-compact terminal-chrome fixed bottom-0 left-0 right-0 z-50 items-stretch border-t pb-[env(safe-area-inset-bottom)]"
+        className="bottom-nav-compact ff8-menu-plate fixed bottom-0 left-0 right-0 z-50 items-stretch border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]"
       >
-        {primaryTabs.map(tab => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => select(tab.id)}
-            aria-label={tab.label}
-            aria-current={active === tab.id ? 'page' : undefined}
-            className="terminal-tab flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 font-display text-[10px] font-semibold transition-colors duration-150"
-          >
-            {tab.icon}
-            <span className="max-w-full truncate leading-none">{tab.label}</span>
-          </button>
-        ))}
+        {primaryTabs.map(tab => {
+          const Icon = tab.Icon
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => select(tab.id)}
+              aria-label={tab.mobileLabel}
+              aria-current={active === tab.id ? 'page' : undefined}
+              className="terminal-tab flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 font-display text-[10px] font-semibold transition-colors duration-150"
+            >
+              <Icon size={16} />
+              <span className="max-w-full truncate leading-none">{tab.mobileLabel}</span>
+            </button>
+          )
+        })}
         <button
           type="button"
           onClick={onSearch}
@@ -95,7 +87,7 @@ export function BottomNav({ active, onChange, onSearch }: Props) {
           className="terminal-tab flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 font-display text-[10px] font-semibold transition-colors"
         >
           <Ellipsis size={16} aria-hidden="true" />
-          <span className="max-w-full truncate leading-none">More</span>
+          <span className="max-w-full truncate leading-none">Menu</span>
         </button>
       </nav>
 
@@ -105,26 +97,38 @@ export function BottomNav({ active, onChange, onSearch }: Props) {
             id={moreMenuId}
             data-testid="mobile-more-menu"
             aria-label="More sections"
-            className="junction-window absolute bottom-[calc(3.75rem+env(safe-area-inset-bottom))] left-3 right-3 p-2 shadow-2xl shadow-black/60"
+            className="ff8-menu-plate absolute bottom-[calc(3.75rem+env(safe-area-inset-bottom))] left-3 right-3 p-2 shadow-2xl shadow-black/60"
             onClick={event => event.stopPropagation()}
           >
-            <div className="grid grid-cols-3 gap-1.5">
-              {moreTabs.map(tab => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => select(tab.id)}
-                  aria-label={tab.label}
-                  aria-current={active === tab.id ? 'page' : undefined}
-                  className={cn(
-                    'flex min-h-14 min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-2 font-display text-[10px] font-semibold transition-colors',
-                    active === tab.id ? 'junction-button-primary' : 'junction-button',
-                  )}
-                >
-                  {tab.icon}
-                  <span className="leading-none">{tab.label}</span>
-                </button>
-              ))}
+            <div className="mb-1.5 flex items-center justify-between border-b border-[var(--metal-border-subtle)] px-1 pb-1">
+              <span className="ff8-plate-tag">COMMAND</span>
+              <span className="font-mono text-[9px] uppercase tracking-widest text-slate-300">SeeD Sections</span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {moreTabs.map(tab => {
+                const Icon = tab.Icon
+                const isActive = active === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => select(tab.id)}
+                    aria-label={tab.mobileLabel}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={cn(
+                      'flex min-h-11 min-w-[44px] items-center gap-2 px-2.5 py-2 font-display text-xs font-semibold transition-colors',
+                      isActive ? 'junction-button-primary' : 'junction-button',
+                    )}
+                  >
+                    {isActive && <FF8HandCursor size={16} />}
+                    <Icon size={15} />
+                    <span className="truncate leading-none">
+                      {tab.label}
+                      {tab.star && <span className="ff8-card-star ml-0.5 text-[10px]" aria-hidden="true">★</span>}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
           </nav>
         </div>
@@ -132,28 +136,31 @@ export function BottomNav({ active, onChange, onSearch }: Props) {
 
       <nav
         aria-label="Primary navigation"
-        className="bottom-nav-full terminal-chrome fixed bottom-0 left-0 right-0 z-50 items-stretch border-t pb-[env(safe-area-inset-bottom)]"
+        className="bottom-nav-full ff8-menu-plate fixed bottom-0 left-0 right-0 z-50 items-stretch border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]"
       >
-        {fullTabs.map(tab => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => select(tab.id)}
-            aria-label={tab.label}
-            aria-current={active === tab.id ? 'page' : undefined}
-            className="terminal-tab flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 font-display text-[10px] font-semibold transition-colors duration-150"
-          >
-            {tab.icon}
-            <span className="max-w-full truncate leading-none">{tab.label}</span>
-          </button>
-        ))}
+        {FF8_COMMANDS.map(tab => {
+          const Icon = tab.Icon
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => select(tab.id)}
+              aria-label={tab.mobileLabel}
+              aria-current={active === tab.id ? 'page' : undefined}
+              className="terminal-tab flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 font-display text-[10px] font-semibold transition-colors duration-150"
+            >
+              <Icon size={15} />
+              <span className="max-w-full truncate leading-none">{tab.mobileLabel}</span>
+            </button>
+          )
+        })}
         <button
           type="button"
           onClick={onSearch}
           aria-label="Search"
           className="terminal-tab flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 font-display text-[10px] font-semibold transition-colors"
         >
-          <Search size={16} aria-hidden="true" />
+          <Search size={15} aria-hidden="true" />
           <span className="max-w-full truncate leading-none">Search</span>
         </button>
       </nav>

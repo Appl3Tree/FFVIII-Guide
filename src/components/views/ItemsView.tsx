@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefCallback } from 'react'
-import { Search, Sword, Package, ChevronDown, ChevronRight, X } from 'lucide-react'
+import { Search, ChevronDown, ChevronRight, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Badge } from '../ui/Badge'
+import { GunbladeIcon, ItemSatchelIcon } from '../ui/GameIcons'
 import { BlueMagicConnections } from '../ui/BlueMagicTracker'
 import type { Item, TrackerState, Weapon } from '../../types'
 
@@ -449,10 +450,10 @@ export function ItemsView({ items, weapons, state, onToggleBlueMagic, targetId, 
           <h1 className="dossier-title text-base sm:text-lg">Items &amp; Weapons</h1>
           <div className="flex gap-1.5">
             <button type="button" aria-pressed={tab === 'items'} onClick={() => changeTab('items')} className={tabBtn('items')}>
-              <Package size={12} aria-hidden="true" /> Items
+              <ItemSatchelIcon size={13} /> Items
             </button>
             <button type="button" aria-pressed={tab === 'weapons'} onClick={() => changeTab('weapons')} className={tabBtn('weapons')}>
-              <Sword size={12} aria-hidden="true" /> Weapons
+              <GunbladeIcon size={13} /> Weapons
             </button>
           </div>
         </div>

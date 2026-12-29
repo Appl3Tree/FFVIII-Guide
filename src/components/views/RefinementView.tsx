@@ -2,6 +2,7 @@ import { useState, useMemo, useRef } from 'react'
 import { Search, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { BlueMagicConnections } from '../ui/BlueMagicTracker'
+import { DrawMagicIcon } from '../ui/GameIcons'
 import type { Item, RefinementAbility, TrackerState } from '../../types'
 
 interface Props {
@@ -391,7 +392,10 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
     <div className="space-y-3 pb-6 w-full">
       <div className="junction-window overflow-hidden">
         <div className="junction-titlebar flex flex-col gap-1 pl-4 pr-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="dossier-title text-base sm:text-lg">Refinement Recipes</h1>
+          <div className="flex items-center gap-2">
+            <DrawMagicIcon size={16} className="text-violet-300" />
+            <h1 className="dossier-title text-base sm:text-lg">Refinement Recipes</h1>
+          </div>
           <span className="terminal-label">Mag-RF · Med-RF · Card Mod</span>
         </div>
       </div>

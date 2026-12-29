@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import { cn } from '../../lib/utils'
+import { JunctionRingIcon } from '../ui/GameIcons'
 import type { Ability, AbilitySection, GuardianForce } from '../../types'
 
 // ─── Ability definitions ───────────────────────────────────────────────────────
@@ -256,7 +257,8 @@ export function AbilitiesView({ gfs, abilities: sourceAbilities = [], abilitySec
     <div className="max-w-3xl mx-auto space-y-3">
       {activeSection && (
         <section className="junction-window overflow-hidden">
-          <div className="junction-titlebar pl-4 pr-4 py-2.5">
+          <div className="junction-titlebar flex items-center gap-2 pl-4 pr-4 py-2.5">
+            <JunctionRingIcon size={16} className="text-sky-300" />
             <h1 className="dossier-title text-base sm:text-lg">{activeSection.title}</h1>
           </div>
           <div className="space-y-2 p-4 text-xs leading-relaxed text-slate-300">

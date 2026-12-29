@@ -1,25 +1,48 @@
+import { useId } from 'react'
 import { cn } from '../../lib/utils'
 
 interface Props {
   className?: string
 }
 
-/** Crisp geometric Balamb Garden SeeD terminal crest (no copyrighted artwork). */
+/**
+ * Compact Balamb Garden SeeD / Griever & Revolver Gunblade crest for header rails.
+ * Theme-aware via CSS custom properties (zero inline styles).
+ */
 export function GardenMark({ className }: Props) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const emberId = `gm-ember-${uid}`
+
   return (
     <svg
       viewBox="0 0 40 40"
       aria-hidden="true"
       className={cn('shrink-0', className)}
     >
-      <rect x="1.5" y="1.5" width="37" height="37" rx="1.5" fill="var(--surface-inset)" stroke="var(--metal-lip)" strokeWidth="1.5" />
-      <rect x="4" y="4" width="15" height="3.5" fill="var(--seed-crimson)" />
-      <rect x="19" y="4" width="7" height="3.5" fill="var(--seed-gold)" />
-      <rect x="26" y="4" width="10" height="3.5" fill="var(--seed-navy)" />
-      <path d="M20 10.5 32 17v9.5L20 35 8 26.5V17l12-6.5Z" fill="var(--surface-panel)" stroke="var(--seed-sky)" strokeWidth="1.5" />
-      <path d="M13.5 26 26.5 16" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="square" />
-      <path d="M15.5 27.5 12.5 24" stroke="var(--seed-gold)" strokeWidth="2" strokeLinecap="square" />
-      <circle cx="20" cy="22" r="2.6" fill="var(--seed-crimson)" stroke="var(--ink)" strokeWidth="1.1" />
+      <defs>
+        <linearGradient id={emberId} x1="15%" y1="10%" x2="85%" y2="90%">
+          <stop offset="0%" className="ff8-stop-ember-1" />
+          <stop offset="55%" className="ff8-stop-ember-2" />
+          <stop offset="100%" className="ff8-stop-ember-3" />
+        </linearGradient>
+      </defs>
+      {/* Bevelled metallic silver-slate frame */}
+      <rect x="1" y="1" width="38" height="38" className="ff8-mark-plate" strokeWidth="1.6" />
+      {/* Crimson-ember sweeping Amano ribbon arc */}
+      <path
+        d="M5 24c4-9 11-15 21-17 4-.8 7-.3 9 1-7 .4-13 3.4-18 8.6-4.5 4.6-7.6 10.6-8.4 17.4-2.4-2.8-3.7-6.2-3.6-10Z"
+        fill={`url(#${emberId})`}
+      />
+      {/* Diagonal Revolver Gunblade silhouette */}
+      <path d="M12.5 29.5 30.5 11.5l3.5-1-1 3.5-18 18-2.5-2.5Z" className="ff8-mark-silver" />
+      <path d="M9.8 27.6 13.6 24.4l2.4 2.4-3.2 3.8-3-3Z" className="ff8-mark-silver" />
+      {/* Stylized Griever cross-dagger */}
+      <path
+        d="M20 9.5 22.8 14.5 28 15.8 23.2 19 20 31.5 16.8 19 12 15.8 17.2 14.5 20 9.5Z"
+        className="ff8-mark-crest"
+        strokeWidth="1.1"
+        strokeLinejoin="miter"
+      />
     </svg>
   )
 }

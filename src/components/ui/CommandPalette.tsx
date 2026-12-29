@@ -1,23 +1,35 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { Search, X, BookOpen, AlertTriangle, Trophy, CreditCard, Sparkles, FlaskConical, Package, Sword, Skull, Zap, CheckCircle2, Compass } from 'lucide-react'
+import { Search, X, CheckCircle2 } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import {
+  DrawMagicIcon,
+  GfCrystalIcon,
+  GunbladeIcon,
+  ItemSatchelIcon,
+  JunctionRingIcon,
+  LibraScanIcon,
+  MissableAlertIcon,
+  SeedCrestIcon,
+  SeedMedalIcon,
+  TripleTriadCardIcon,
+} from './GameIcons'
 import { useDialogA11y } from './useDialogA11y'
 import type { SearchResult } from '../../hooks/useSearch'
 
 const typeIcons: Record<SearchResult['type'], React.ReactNode> = {
-  chapter:     <BookOpen size={14} />,
-  missable:    <AlertTriangle size={14} />,
-  achievement: <Trophy size={14} />,
+  chapter:     <GunbladeIcon size={14} />,
+  missable:    <MissableAlertIcon size={14} />,
+  achievement: <SeedMedalIcon size={14} />,
   task:        <CheckCircle2 size={14} />,
-  sidequest:   <Compass size={14} />,
-  card:        <CreditCard size={14} />,
-  gf:          <Sparkles size={14} />,
-  ability:     <Zap size={14} />,
-  magic:       <Zap size={14} />,
-  refinement:  <FlaskConical size={14} />,
-  item:        <Package size={14} />,
-  weapon:      <Sword size={14} />,
-  enemy:       <Skull size={14} />,
+  sidequest:   <SeedCrestIcon size={14} />,
+  card:        <TripleTriadCardIcon size={14} />,
+  gf:          <GfCrystalIcon size={14} />,
+  ability:     <JunctionRingIcon size={14} />,
+  magic:       <DrawMagicIcon size={14} />,
+  refinement:  <DrawMagicIcon size={14} />,
+  item:        <ItemSatchelIcon size={14} />,
+  weapon:      <GunbladeIcon size={14} />,
+  enemy:       <LibraScanIcon size={14} />,
 }
 
 const typeColors: Record<SearchResult['type'], string> = {

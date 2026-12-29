@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, ChevronDown, Compass, Filter, Gift, MapPin, Search } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Filter, Gift, MapPin, Search } from 'lucide-react'
 import { cn, discLabel } from '../../lib/utils'
 import { Checkbox } from '../ui/Checkbox'
 import { Badge } from '../ui/Badge'
+import { MissableAlertIcon, SeedCrestIcon } from '../ui/GameIcons'
 import { BlueMagicConnections } from '../ui/BlueMagicTracker'
 import type { Item, Sidequest, TrackerState } from '../../types'
 
@@ -126,7 +127,7 @@ function SidequestDetail({
         </div>
 
         <InfoList title="Rewards" icon={<Gift size={12} />} items={sidequest.rewards} />
-        <InfoList title="Requirements" icon={<AlertTriangle size={12} />} items={sidequest.requirements ?? []} />
+        <InfoList title="Requirements" icon={<MissableAlertIcon size={12} />} items={sidequest.requirements ?? []} />
         <BlueMagicConnections
           text={[sidequest.summary, ...sidequest.rewards, ...(sidequest.requirements ?? []), ...sidequest.route, ...(sidequest.notes ?? [])].join(' ')}
           items={items}
@@ -207,7 +208,7 @@ export function InlineSidequestBlock({
         <Checkbox checked={completed} onChange={onToggle} ariaLabel={`${title} complete`} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <Compass size={13} className={cn(style.text, 'shrink-0')} />
+            <SeedCrestIcon size={13} className={cn(style.text, 'shrink-0')} />
             <span className={cn('min-w-0 text-sm font-semibold [overflow-wrap:anywhere]', completed ? 'text-slate-400 line-through' : 'text-slate-100')}>{title}</span>
             <Badge variant={style.badge}>{sidequest.category}</Badge>
             <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-600">Optional</span>
@@ -234,7 +235,7 @@ export function InlineSidequestBlock({
             <div className="junction-reveal mt-3 space-y-3 border-t border-slate-700/60 pt-3">
                   <p className="max-w-[78ch] text-xs leading-relaxed text-slate-400">{summary}</p>
                   {requirements.length ? (
-                    <InfoList title="Requirements" icon={<AlertTriangle size={12} />} items={requirements} />
+                    <InfoList title="Requirements" icon={<MissableAlertIcon size={12} />} items={requirements} />
                   ) : null}
                   <BlueMagicConnections
                     text={[summary, ...requirements, ...route, ...notes].join(' ')}
@@ -291,7 +292,7 @@ export function SidequestView({ sidequests, completedItems, onToggleItem, onNavi
       <header className="junction-window field-terminal-cover overflow-hidden">
         <div className="junction-titlebar flex items-center justify-between gap-2 pl-4 pr-4 py-2">
           <div className="flex items-center gap-2 terminal-label text-indigo-300">
-            <Compass size={13} aria-hidden="true" />
+            <SeedCrestIcon size={14} />
             <span>Sidequest Directives</span>
           </div>
           <div className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-slate-200">

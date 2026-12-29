@@ -1,30 +1,20 @@
 import { Suspense, lazy, useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react'
 import {
   ArrowLeft,
-  BookOpen,
-  CheckSquare,
-  Compass,
-  CreditCard,
   Download,
-  Ellipsis,
-  Sparkles,
   Search,
   Menu,
   Moon,
   Sun,
   X,
-  FlaskConical,
-  Package,
-  Skull,
-  Zap,
   NotebookPen,
-  UserRound,
 } from 'lucide-react'
 import { cn, discLabel } from './lib/utils'
 import { useTracker } from './hooks/useTracker'
 import { useSearch } from './hooks/useSearch'
 import { Sidebar } from './components/layout/Sidebar'
-import { ContextPanel } from './components/layout/ContextPanel'
+import { ContextPanel, computeSeedSummary } from './components/layout/ContextPanel'
+import { CommandWindow, FF8_COMMAND_BY_ID, SeedTelemetryBox } from './components/layout/CommandWindow'
 import { BottomNav } from './components/layout/BottomNav'
 import { CommandPalette } from './components/ui/CommandPalette'
 import { NotesDrawer } from './components/ui/NotesDrawer'
@@ -109,22 +99,6 @@ const DISC_COLORS: Record<number, string> = {
   4: 'text-amber-400',
 }
 
-const DESKTOP_PRIMARY_TABS: { id: ViewMode; icon: React.ReactNode; label: string }[] = [
-  { id: 'guide',      icon: <BookOpen size={13} aria-hidden="true" />,    label: 'Guide' },
-  { id: 'checklist',  icon: <CheckSquare size={13} aria-hidden="true" />, label: 'Checklist' },
-  { id: 'sidequests', icon: <Compass size={13} aria-hidden="true" />,     label: 'Sidequests' },
-  { id: 'cards',      icon: <CreditCard size={13} aria-hidden="true" />,  label: 'Cards' },
-]
-
-const DESKTOP_MORE_TABS: { id: ViewMode; icon: React.ReactNode; label: string }[] = [
-  { id: 'player',     icon: <UserRound size={13} aria-hidden="true" />,    label: 'Player' },
-  { id: 'gfs',        icon: <Sparkles size={13} aria-hidden="true" />,     label: 'GFs' },
-  { id: 'abilities',  icon: <Zap size={13} aria-hidden="true" />,          label: 'Abilities' },
-  { id: 'refinement', icon: <FlaskConical size={13} aria-hidden="true" />, label: 'Refine' },
-  { id: 'items',      icon: <Package size={13} aria-hidden="true" />,      label: 'Items' },
-  { id: 'bestiary',   icon: <Skull size={13} aria-hidden="true" />,        label: 'Bestiary' },
-]
-
 const BOSS_HEADER_RE = /^\*\*Boss:/m
 
 export default function App() {
@@ -142,7 +116,7 @@ export default function App() {
       '',
   )
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [desktopMoreOpen, setDesktopMoreOpen] = useState(false)
+  const [hoveredView, setHoveredView] = useState<ViewMode | null>(null)
   const [notesOpen, setNotesOpen] = useState(false)
   const [backupOpen, setBackupOpen] = useState(false)
   const [authModalOpen, setAuthModalOpen] = useState(false)
@@ -154,8 +128,6 @@ export default function App() {
   const mainRef = useRef<HTMLElement>(null)
   const mobileDrawerRef = useRef<HTMLDivElement>(null)
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null)
-  const desktopMoreRef = useRef<HTMLDivElement>(null)
-  const desktopMoreButtonRef = useRef<HTMLButtonElement>(null)
   const backupTriggerRef = useRef<HTMLButtonElement>(null)
   const targetSeqRef = useRef(0)
   const viewScrollPositions = useRef<Partial<Record<ViewMode, number>>>({})
@@ -256,28 +228,6 @@ export default function App() {
     return () => mq.removeEventListener('change', onChange)
   }, [sidebarOpen])
 
-  // Close desktop "More" popover on Escape (restoring focus) or outside pointer click.
-  useEffect(() => {
-    if (!desktopMoreOpen) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setDesktopMoreOpen(false)
-        desktopMoreButtonRef.current?.focus({ preventScroll: true })
-      }
-    }
-    const onPointerDown = (event: PointerEvent) => {
-      if (desktopMoreRef.current && !desktopMoreRef.current.contains(event.target as Node)) {
-        setDesktopMoreOpen(false)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('pointerdown', onPointerDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('pointerdown', onPointerDown)
-    }
-  }, [desktopMoreOpen])
 
   const activeChapterIdx = data.chapters.findIndex(c => c.id === activeChapterId)
   const activeChapter = data.chapters[activeChapterIdx] ?? data.chapters[0]
@@ -392,7 +342,7 @@ export default function App() {
       if (nextView === view) return
       if (mainRef.current) viewScrollPositions.current[view] = mainRef.current.scrollTop
       pendingScrollRestore.current = nextView
-      setDesktopMoreOpen(false)
+      setHoveredView(null)
       if (nextView !== 'bestiary') setBestiaryTarget(null)
       if (nextView !== 'items') setItemsTarget(null)
       setView(nextView)
@@ -405,7 +355,7 @@ export default function App() {
       targetSeqRef.current += 1
       setBestiaryTarget({ id: enemyId, seq: targetSeqRef.current })
       setItemsTarget(null)
-      setDesktopMoreOpen(false)
+      setHoveredView(null)
       if (view !== 'bestiary') {
         if (mainRef.current) viewScrollPositions.current[view] = mainRef.current.scrollTop
         pendingScrollRestore.current = 'bestiary'
@@ -420,7 +370,7 @@ export default function App() {
       targetSeqRef.current += 1
       setItemsTarget({ id, kind, seq: targetSeqRef.current })
       setBestiaryTarget(null)
-      setDesktopMoreOpen(false)
+      setHoveredView(null)
       if (view !== 'items') {
         if (mainRef.current) viewScrollPositions.current[view] = mainRef.current.scrollTop
         pendingScrollRestore.current = 'items'
@@ -509,6 +459,16 @@ export default function App() {
     [getProgress],
   )
 
+  const seedSummary = useMemo(
+    () => computeSeedSummary(data, tracker.state.completedItems),
+    [data, tracker.state.completedItems],
+  )
+  const activeCommand = FF8_COMMAND_BY_ID[hoveredView ?? view]
+  const currentLocationLabel =
+    view === 'guide' && activeChapter
+      ? `${discLabel(activeChapter.disc)} — ${activeChapter.title}`
+      : FF8_COMMAND_BY_ID[view].locationTitle
+
   const themeToggleLabel = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
   const chapterNeedsCompactBestiary = Boolean(
     activeChapter &&
@@ -516,15 +476,15 @@ export default function App() {
   )
 
   return (
-    <div className="min-h-screen terminal-deck">
-      {/* Single responsive shell: ONE <main>, ONE <AuthControl>, zero duplicate mounts */}
+    <div className="min-h-screen ff8-stage">
+      {/* Authentic PS1 FFVIII modular metallic menu shell: ONE <main>, ONE <AuthControl>, zero duplicate mounts */}
       <div
         ref={shellRef}
         className={cn(
-          'flex h-dvh flex-col overflow-hidden lg:grid lg:h-screen',
+          'flex h-dvh flex-col overflow-hidden lg:grid lg:h-screen lg:gap-[3px] lg:p-[3px] lg:ff8-shell-grid',
           view === 'bestiary'
-            ? 'lg:grid-cols-[clamp(200px,16vw,280px)_minmax(0,1fr)]'
-            : 'lg:grid-cols-[clamp(200px,16vw,280px)_minmax(0,1fr)_clamp(220px,18vw,320px)]',
+            ? 'lg:grid-cols-[minmax(0,1fr)_clamp(228px,19vw,286px)]'
+            : 'lg:grid-cols-[clamp(192px,15.5vw,248px)_minmax(0,1fr)_clamp(228px,19vw,286px)]',
         )}
       >
         <a
@@ -542,64 +502,69 @@ export default function App() {
           Skip to content
         </a>
 
-        {/* Column 1 (Desktop only): Balamb Garden Navigation Rail */}
-        <aside className="hidden lg:flex terminal-chrome border-r flex-col overflow-hidden">
-          <div className="junction-titlebar flex items-center justify-between gap-1.5 pl-3.5 pr-2.5 py-2.5 shrink-0">
-            <div className="flex min-w-0 items-center gap-2">
-              <GardenMark className="h-7 w-7" />
-              <div className="min-w-0">
-                <div className="font-display text-sm font-bold leading-none tracking-tight text-slate-100 whitespace-nowrap">
-                  FFVIII <span className="font-semibold text-sky-400">Guide</span>
+        {/* Column 1 (Desktop, non-Bestiary): Balamb Garden Field Index Plate */}
+        {view !== 'bestiary' && (
+          <aside className="hidden lg:flex junction-window flex-col overflow-hidden">
+            <div className="junction-titlebar flex shrink-0 items-center justify-between gap-1.5 pl-3 pr-2 py-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <GardenMark className="h-7 w-7" />
+                <div className="min-w-0">
+                  <div className="ff8-menu-text font-display text-sm font-bold leading-none tracking-tight whitespace-nowrap">
+                    FFVIII <span className="font-semibold text-rose-400">Guide</span>
+                  </div>
+                  <div className="terminal-label mt-0.5 truncate text-[9px] tracking-wide">Balamb Garden</div>
                 </div>
-                <div className="terminal-label mt-0.5 truncate text-[9px] tracking-wide">SeeD Terminal</div>
               </div>
+              <SupportLinks compact />
             </div>
-            <SupportLinks compact />
-          </div>
-          <Sidebar
-            chapters={data.chapters}
-            activeChapterId={activeChapterId}
-            onSelectChapter={handleSelectChapter}
-            getChapterProgress={chapterProgress}
-            className="flex-1 overflow-y-auto"
-          />
-          <div className="chapter-status px-3 py-2 shrink-0">
-            <button
-              type="button"
-              onClick={openSearch}
-              className="junction-button w-full flex items-center gap-2 px-3 py-2 text-xs"
-            >
-              <Search size={12} aria-hidden="true" />
-              <span>Search terminal…</span>
-              <kbd className="junction-inset ml-auto px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-                ⌘K
-              </kbd>
-            </button>
-          </div>
-        </aside>
+            <Sidebar
+              chapters={data.chapters}
+              activeChapterId={activeChapterId}
+              onSelectChapter={handleSelectChapter}
+              getChapterProgress={chapterProgress}
+              className="flex-1 overflow-y-auto"
+            />
+            <div className="chapter-status shrink-0 px-2.5 py-2">
+              <button
+                type="button"
+                onClick={openSearch}
+                className="junction-button flex w-full items-center gap-2 px-2.5 py-1.5 text-xs"
+              >
+                <Search size={12} aria-hidden="true" />
+                <span>Search archive…</span>
+                <kbd className="junction-inset ml-auto px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                  ⌘K
+                </kbd>
+              </button>
+            </div>
+          </aside>
+        )}
 
-        {/* Column 2 (Desktop + Mobile): Unified Balamb Terminal header & single <main> */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="terminal-chrome relative z-40 shrink-0 border-b">
-            {/* Persistent SeeD Masthead: ← All Guides + Brand/Readout + Utility controls + single AuthControl */}
-            <div className="junction-titlebar flex flex-wrap items-center justify-between gap-2 pl-3.5 pr-3 py-1.5 sm:pl-4 sm:pr-4">
+        {/* Column 2 (Desktop + Mobile): PS1 FFVIII HELP Bar, open <main> stage & bottom Location Strip */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:gap-[3px]">
+          <header className="ff8-menu-plate relative z-40 shrink-0 border-x-0 border-t-0 lg:border-2">
+            {/* Iconic PS1 FFVIII HELP Masthead */}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-3.5">
               <div className="flex min-w-0 items-center gap-2">
                 <a
                   href="https://appl3tree.github.io/FF-Guides/"
-                  className="hub-return shrink-0 px-2.5 py-2"
+                  className="hub-return shrink-0 px-2.5 py-1.5"
                 >
                   <ArrowLeft size={13} aria-hidden="true" />
                   <span>All Guides</span>
                 </a>
                 <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
                   <GardenMark className="h-6 w-6" />
-                  <span className="font-display truncate text-sm font-bold tracking-tight text-slate-100">
+                  <span className="ff8-menu-text font-display truncate text-sm font-bold tracking-tight">
                     FFVIII
                   </span>
                 </div>
-                <span className="terminal-label hidden xl:inline-flex items-center gap-1.5 pl-1">
-                  Balamb Garden // SeeD Field Terminal
-                </span>
+                <div className="hidden min-w-0 flex-col lg:flex">
+                  <span className="ff8-plate-tag">HELP</span>
+                  <span className="ff8-menu-text mt-0.5 truncate text-xs leading-tight">
+                    {activeCommand.help}
+                  </span>
+                </div>
               </div>
 
               {/* Mobile quick controls */}
@@ -608,7 +573,7 @@ export default function App() {
                   type="button"
                   onClick={toggleTheme}
                   aria-label={themeToggleLabel}
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-slate-300 hover:text-sky-400 transition-colors"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-slate-200 hover:text-amber-300 transition-colors"
                 >
                   {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
                 </button>
@@ -617,12 +582,12 @@ export default function App() {
                   onClick={() => setNotesOpen(true)}
                   aria-label={hasNotes ? 'Open notes with saved notes' : 'Open notes'}
                   className={cn(
-                    'relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded transition-colors',
-                    hasNotes ? 'text-sky-400 hover:text-sky-300' : 'text-slate-300 hover:text-sky-400',
+                    'relative flex min-h-[44px] min-w-[44px] items-center justify-center transition-colors',
+                    hasNotes ? 'text-amber-300 hover:text-amber-200' : 'text-slate-200 hover:text-amber-300',
                   )}
                 >
                   <NotebookPen size={16} aria-hidden="true" />
-                  {hasNotes && <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-sky-400" />}
+                  {hasNotes && <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-rose-400" />}
                 </button>
                 {view === 'guide' && (
                   <button
@@ -631,16 +596,16 @@ export default function App() {
                     onClick={() => setSidebarOpen(s => !s)}
                     aria-label={sidebarOpen ? 'Close guide menu' : 'Open guide menu'}
                     aria-expanded={sidebarOpen}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-slate-300 hover:text-sky-400 transition-colors"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center text-slate-200 hover:text-amber-300 transition-colors"
                   >
                     {sidebarOpen ? <X size={16} aria-hidden="true" /> : <Menu size={16} aria-hidden="true" />}
                   </button>
                 )}
               </div>
 
-              {/* Single shared Support (mobile) + Theme (desktop) + Backup + AuthControl bar */}
+              {/* Shared Support (mobile & bestiary) + Theme (desktop) + Backup + AuthControl bar */}
               <div className="flex w-full items-center gap-1.5 lg:ml-auto lg:w-auto lg:shrink-0">
-                <div className="lg:hidden">
+                <div className={cn(view === 'bestiary' ? 'block' : 'lg:hidden')}>
                   <SupportLinks compact />
                 </div>
                 <button
@@ -662,7 +627,7 @@ export default function App() {
                 >
                   <Download size={15} aria-hidden="true" />
                 </button>
-                <div className="min-w-0 flex-1 lg:w-[13.5rem] lg:flex-none">
+                <div className="min-w-0 flex-1 lg:w-[13rem] lg:flex-none">
                   <AuthControl
                     tracker={tracker}
                     onOpenBackup={() => setBackupOpen(true)}
@@ -672,90 +637,21 @@ export default function App() {
               </div>
             </div>
 
-            {/* Desktop navigation tabs (single <nav> switching compact More vs full tabs via CSS) */}
-            <nav aria-label="Guide sections" className="hidden lg:flex lg:min-w-0 lg:items-center lg:px-3">
-              {DESKTOP_PRIMARY_TABS.map(tab => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-current={view === tab.id ? 'page' : undefined}
-                  onClick={() => selectView(tab.id)}
-                  className="terminal-tab flex items-center gap-1.5 px-3 py-2 font-display text-xs font-semibold transition-colors whitespace-nowrap"
-                >
-                  {tab.icon}
-                  {tab.label}
-                </button>
-              ))}
-
-              {/* Compact More menu (1024px–1579px) */}
-              <div ref={desktopMoreRef} className="desktop-tabs-compact relative items-center">
-                <button
-                  ref={desktopMoreButtonRef}
-                  type="button"
-                  aria-label="More sections"
-                  aria-expanded={desktopMoreOpen}
-                  aria-controls={desktopMoreOpen ? 'desktop-more-menu-panel' : undefined}
-                  data-active={DESKTOP_MORE_TABS.some(tab => tab.id === view) || desktopMoreOpen ? 'true' : undefined}
-                  onClick={() => setDesktopMoreOpen(open => !open)}
-                  className="terminal-tab flex items-center gap-1.5 px-3 py-2 font-display text-xs font-semibold transition-colors whitespace-nowrap"
-                >
-                  <Ellipsis size={13} aria-hidden="true" />
-                  More
-                </button>
-                {desktopMoreOpen && (
-                  <div
-                    id="desktop-more-menu-panel"
-                    data-testid="desktop-more-menu"
-                    className="junction-window absolute left-0 top-full z-[80] mt-1 w-44 overflow-hidden shadow-2xl shadow-black/50"
-                  >
-                    {DESKTOP_MORE_TABS.map(tab => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        aria-current={view === tab.id ? 'page' : undefined}
-                        onClick={() => selectView(tab.id)}
-                        className="chapter-select flex w-full items-center gap-2 pl-5 pr-3 py-2 text-left font-display text-xs font-semibold text-slate-300 transition-colors"
-                      >
-                        {tab.icon}
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Full secondary tabs (>= 1580px) */}
-              <div className="desktop-tabs-full items-center">
-                {DESKTOP_MORE_TABS.map(tab => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    aria-current={view === tab.id ? 'page' : undefined}
-                    onClick={() => selectView(tab.id)}
-                    className="terminal-tab flex items-center gap-1.5 px-3 py-2 font-display text-xs font-semibold transition-colors whitespace-nowrap"
-                  >
-                    {tab.icon}
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </nav>
-
-            {/* Chapter status strip (Desktop & Mobile) */}
+            {/* Mobile chapter location strip */}
             {view === 'guide' && activeChapter && (
-              <div className="chapter-status flex px-3 sm:px-4 py-1.5 items-center gap-2.5 text-xs">
+              <div className="chapter-status flex items-center gap-2 px-3 py-1 text-xs sm:px-4 lg:hidden">
                 <span
                   className={cn(
                     'shrink-0 font-mono text-[11px] font-semibold uppercase',
-                    activeChapter.disc === 0 ? 'text-sky-400' : DISC_COLORS[activeChapter.disc],
+                    activeChapter.disc === 0 ? 'text-rose-300' : DISC_COLORS[activeChapter.disc],
                   )}
                 >
                   {discLabel(activeChapter.disc)}
                 </span>
-                <span className="text-slate-500" aria-hidden="true">
-                  //
+                <span className="text-slate-400" aria-hidden="true">
+                  —
                 </span>
-                <span className="min-w-0 truncate text-slate-200 leading-snug">
+                <span className="ff8-menu-text min-w-0 truncate leading-snug">
                   {activeChapter.title}
                 </span>
               </div>
@@ -765,26 +661,65 @@ export default function App() {
           <main
             id="ff8-main-content"
             ref={mainRef}
-            className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-5"
+            className="ff8-stage min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4"
           >
             {renderView()}
           </main>
+
+          {/* Desktop Bottom Metallic Location Bar (aligned with bottom-right SeeD Telemetry Box) */}
+          <div className="hidden lg:flex ff8-menu-plate shrink-0 items-center justify-between gap-3 px-3.5 py-2">
+            <div className="flex min-w-0 items-baseline gap-2.5">
+              <span className="ff8-plate-tag shrink-0">LOCATION</span>
+              <span className="ff8-menu-text min-w-0 truncate font-display text-sm font-semibold leading-tight">
+                {currentLocationLabel}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {view === 'bestiary' && (
+                <button
+                  type="button"
+                  onClick={openSearch}
+                  className="junction-button inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium"
+                >
+                  <Search size={12} aria-hidden="true" />
+                  <span>Search</span>
+                  <kbd className="junction-inset px-1 py-0.5 font-mono text-[9px] text-slate-300">⌘K</kbd>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setNotesOpen(true)}
+                aria-label={hasNotes ? 'Open notes with saved notes' : 'Open notes'}
+                className={cn(
+                  'relative inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium',
+                  hasNotes ? 'junction-button-primary' : 'junction-button',
+                )}
+              >
+                <NotebookPen size={12} aria-hidden="true" />
+                <span>Notes</span>
+                {hasNotes && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-rose-400" aria-hidden="true" />}
+              </button>
+            </div>
+          </div>
 
           <div className="lg:hidden">
             <BottomNav active={view} onChange={selectView} onSearch={openSearch} />
           </div>
         </div>
 
-        {/* Column 3 (Desktop only): Contextual progress; Bestiary uses full width */}
-        {view !== 'bestiary' && (
-          <div className="hidden lg:flex terminal-chrome border-l overflow-hidden flex-col">
+        {/* Column 3 (Desktop): Authentic PS1 FFVIII Right-Column Stacked Command Window + Status + SeeD Telemetry */}
+        <div className="hidden lg:flex min-h-0 flex-col gap-[3px] overflow-hidden">
+          <CommandWindow
+            active={view}
+            onSelect={selectView}
+            onHoverChange={setHoveredView}
+          />
+          <div className="junction-window flex min-h-0 flex-1 flex-col overflow-hidden">
             <ContextPanel
               chapter={view === 'guide' ? (activeChapter ?? null) : null}
               data={data}
               completedItems={tracker.state.completedItems}
               onToggleItem={tracker.toggleItem}
-              onOpenNotes={() => setNotesOpen(true)}
-              hasNotes={hasNotes}
               characters={playerCharacters}
               magic={data.lookup.magic ?? []}
               gfs={data.lookup.gfs}
@@ -801,7 +736,15 @@ export default function App() {
               onSetProgressionChapter={tracker.setProgressionChapter}
             />
           </div>
-        )}
+          <SeedTelemetryBox
+            seedRank={seedSummary.seedRank}
+            doneTracked={seedSummary.doneTracked}
+            totalTracked={seedSummary.totalTracked}
+            overallPct={seedSummary.overallPct}
+            activePartyCount={partyContext.activeCharacterIds.length}
+            partyBaseLevel={partyContext.baseLevel}
+          />
+        </div>
       </div>
 
       {/* Non-modal NotesDrawer: wrapped in its own inert boundary while a blocking modal is open */}

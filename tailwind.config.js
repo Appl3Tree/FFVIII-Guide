@@ -9,13 +9,14 @@ const accentRoles = {
 
 const terminalSlate = {
   ...colors.slate,
-  400: '#b0bed0',
-  500: '#8799b1',
-  600: '#71839c',
-  700: '#475569',
-  800: '#313947',
-  900: '#1d222d',
-  950: '#12151c',
+  300: '#d4dae4',
+  400: '#b8c1ce',
+  500: '#949fae',
+  600: '#758091',
+  700: '#515866',
+  800: '#353943',
+  900: '#23262d',
+  950: '#14161b',
 }
 
 // Keep opacity modifiers available on the themed palettes.
@@ -41,8 +42,8 @@ export default {
         display: ['Outfit', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'Consolas', 'monospace'],
       },
-      // Garden hardware has the same shallow tooling radius at every window size.
-      borderRadius: Object.fromEntries(['sm', 'DEFAULT', 'md', 'lg', 'xl', '2xl', '3xl'].map(size => [size, '2px'])),
+      // PS1 FFVIII machined metallic menu windows have crisp zero-radius bevels.
+      borderRadius: Object.fromEntries(['sm', 'DEFAULT', 'md', 'lg', 'xl', '2xl', '3xl'].map(size => [size, '0px'])),
       maxWidth: {
         prose: '75ch',
       },

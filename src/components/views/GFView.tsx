@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, CheckCircle2 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { Checkbox } from '../ui/Checkbox'
+import { GfCrystalIcon } from '../ui/GameIcons'
 import { Badge } from '../ui/Badge'
 import { ProgressBar } from '../ui/ProgressBar'
 import { SequenceSteps } from '../ui/SequenceSteps'
@@ -34,7 +35,10 @@ export function GFView({ gfs, completedItems, onToggleItem, learnedGFAbilities, 
     <div className="space-y-3 pb-6 w-full">
       <div className="junction-window overflow-hidden">
         <div className="junction-titlebar flex items-center justify-between pl-4 pr-4 py-2.5">
-          <h1 className="dossier-title text-base sm:text-lg">Guardian Forces</h1>
+          <div className="flex items-center gap-2">
+            <GfCrystalIcon size={16} className="text-violet-300" />
+            <h1 className="dossier-title text-base sm:text-lg">Guardian Forces</h1>
+          </div>
           <span className="text-sm font-bold text-violet-300 font-mono tabular-nums">
             {obtained}<span className="text-slate-400">/{gfs.length}</span>
           </span>
