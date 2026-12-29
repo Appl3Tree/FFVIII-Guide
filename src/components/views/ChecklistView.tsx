@@ -5,13 +5,24 @@ import { Checkbox } from '../ui/Checkbox'
 import { MissableAlertIcon, SeedMedalIcon } from '../ui/GameIcons'
 import { ProgressBar } from '../ui/ProgressBar'
 import { Badge } from '../ui/Badge'
-import type { MasterData, Checkpoint, Chapter } from '../../types'
+import { PlaystyleModeSelector, RecoveryBadge } from '../ui/CompanionChrome'
+import {
+  ROUTE_PICKUPS,
+  computePlaystyleSummary,
+  getCheckpointRecoveryInfo,
+  isCheckpointVisibleInPlaystyle,
+} from '../../data/companionData'
+import type { MasterData, Checkpoint, Chapter, PlaystyleMode } from '../../types'
 
 interface Props {
   data: MasterData
   completedItems: Record<string, boolean>
   onToggleItem: (id: string) => void
   onNavigateToChapter: (id: string) => void
+  playstyle?: PlaystyleMode
+  onChangePlaystyle?: (mode: PlaystyleMode) => void
+  checkedRoutePickups?: Readonly<Record<string, true>>
+  onToggleRoutePickup?: (id: string) => void
 }
 
 const DISC_STYLES = {
@@ -142,6 +153,7 @@ function CheckpointRow({ cp, done, onToggle, onNavigate }: {
           {cp.type === 'task' && (
             <Badge variant="teal">task</Badge>
           )}
+          <RecoveryBadge info={getCheckpointRecoveryInfo(cp)} />
         </div>
         <p className="text-xs text-slate-500 leading-relaxed break-words [overflow-wrap:anywhere]">{cp.description}</p>
         <button
@@ -156,14 +168,22 @@ function CheckpointRow({ cp, done, onToggle, onNavigate }: {
   )
 }
 
-export function ChecklistView({ data, completedItems, onToggleItem, onNavigateToChapter }: Props) {
+export function ChecklistView({
+  data,
+  completedItems,
+  onToggleItem,
+  onNavigateToChapter,
+  playstyle = '100%',
+  onChangePlaystyle,
+  checkedRoutePickups = {},
+  onToggleRoutePickup,
+}: Props) {
   const [hideCompleted, setHideCompleted] = useState(false)
 
-  const allCps = flattenCheckpoints(data.chapters)
-  const allAchs = allCps.filter(cp => cp.type === 'achievement')
-  const allMisses = allCps.filter(cp => cp.type === 'missable')
-  const achDone = allAchs.filter(cp => completedItems[cp.id]).length
-  const missDone = allMisses.filter(cp => completedItems[cp.id]).length
+  const allCps = flattenCheckpoints(data.chapters).filter(cp =>
+    isCheckpointVisibleInPlaystyle(cp, playstyle),
+  )
+  const summary = computePlaystyleSummary(data, completedItems, checkedRoutePickups, playstyle)
 
   const discs = [...new Set(data.chapters.map(c => c.disc))].filter(d => d > 0).sort()
 
@@ -185,10 +205,11 @@ export function ChecklistView({ data, completedItems, onToggleItem, onNavigateTo
     <div className="space-y-3 pb-6 w-full">
       {/* Dashboard */}
       <div className="junction-window overflow-hidden">
-        <div className="junction-titlebar flex items-center justify-between gap-2 pl-4 pr-4 py-2.5">
+        <div className="junction-titlebar flex flex-wrap items-center justify-between gap-2 pl-4 pr-4 py-2.5">
           <div className="flex items-center gap-2">
             <SeedMedalIcon size={16} className="text-amber-300" />
             <h1 className="dossier-title text-base sm:text-lg">Completion Checklist</h1>
+            <Badge variant="sky">{summary.overallPct}%</Badge>
           </div>
           <button
             type="button"
@@ -202,30 +223,55 @@ export function ChecklistView({ data, completedItems, onToggleItem, onNavigateTo
             {hideCompleted ? 'Showing incomplete' : 'Hide completed'}
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-3 p-4">
+
+        {onChangePlaystyle && (
+          <div className="border-b border-slate-800/70 px-4 pt-3 pb-2.5">
+            <PlaystyleModeSelector value={playstyle} onChange={onChangePlaystyle} />
+          </div>
+        )}
+
+        <div className={cn('grid gap-3 p-4', playstyle === '100%' ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2')}>
           <div className="junction-inset p-3 text-center">
             <div className="text-xl font-bold text-yellow-300 font-mono tabular-nums">
-              {achDone}<span className="text-slate-400 text-base">/{allAchs.length}</span>
+              {summary.achDone}<span className="text-slate-400 text-base">/{summary.achTotal}</span>
             </div>
-            <div className="terminal-label mt-0.5 text-[10px]">Achievements</div>
+            <div className="terminal-label mt-0.5 text-[10px]">
+              {playstyle === 'story' ? 'Story Milestones' : 'Achievements'}
+            </div>
             <ProgressBar
-              value={allAchs.length ? Math.round((achDone / allAchs.length) * 100) : 0}
+              value={summary.achTotal ? Math.round((summary.achDone / summary.achTotal) * 100) : 0}
               color="amber"
               className="mt-2"
             />
           </div>
           <div className="junction-inset p-3 text-center">
             <div className="text-xl font-bold text-amber-300 font-mono tabular-nums">
-              {missDone}<span className="text-slate-400 text-base">/{allMisses.length}</span>
+              {summary.missDone}<span className="text-slate-400 text-base">/{summary.missTotal}</span>
             </div>
-            <div className="terminal-label mt-0.5 text-[10px]">Missables Tracked</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">Check when handled</div>
+            <div className="terminal-label mt-0.5 text-[10px]">
+              {playstyle === '100%' ? 'All Missables' : 'Permanent Missables'}
+            </div>
+            <div className="text-[10px] text-slate-400 mt-0.5">Never hidden in any mode</div>
             <ProgressBar
-              value={allMisses.length ? Math.round((missDone / allMisses.length) * 100) : 0}
+              value={summary.missTotal ? Math.round((summary.missDone / summary.missTotal) * 100) : 0}
               color="amber"
               className="mt-2"
             />
           </div>
+          {playstyle === '100%' && (
+            <div className="junction-inset p-3 text-center">
+              <div className="text-xl font-bold text-teal-300 font-mono tabular-nums">
+                {summary.routePickupDone}<span className="text-slate-400 text-base">/{summary.routePickupTotal}</span>
+              </div>
+              <div className="terminal-label mt-0.5 text-[10px]">Shops &amp; Draw Points</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Local 100% route pickups</div>
+              <ProgressBar
+                value={summary.routePickupTotal ? Math.round((summary.routePickupDone / summary.routePickupTotal) * 100) : 0}
+                color="teal"
+                className="mt-2"
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -241,6 +287,49 @@ export function ChecklistView({ data, completedItems, onToggleItem, onNavigateTo
           onNavigate={onNavigateToChapter}
         />
       ))}
+
+      {/* True 100% Route Pickups (Call-Shop & Draw Points) */}
+      {playstyle === '100%' && onToggleRoutePickup && (
+        <div className="junction-window overflow-hidden">
+          <div className="junction-titlebar flex items-center justify-between gap-2 pl-4 pr-4 py-2.5">
+            <span className="ff8-plate-tag text-teal-200">TRUE 100% ROUTE PICKUPS · CALL-SHOP &amp; DRAW POINTS</span>
+            <span className="font-mono text-xs tabular-nums text-slate-300">
+              {summary.routePickupDone}/{summary.routePickupTotal}
+            </span>
+          </div>
+          <div className="divide-y divide-slate-800/60">
+            {ROUTE_PICKUPS.filter(item => !hideCompleted || !checkedRoutePickups[item.id]).map(item => {
+              const done = checkedRoutePickups[item.id] === true
+              const chapterTitle = data.chapters.find(c => c.id === item.chapterId)?.title ?? item.chapterId
+              return (
+                <div key={item.id} className="flex items-start gap-3 px-4 py-2.5">
+                  <Checkbox
+                    checked={done}
+                    onChange={() => onToggleRoutePickup(item.id)}
+                    ariaLabel={item.label}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={cn('text-sm font-medium', done ? 'line-through text-slate-400' : 'text-teal-200')}>
+                        {item.label}
+                      </span>
+                      <RecoveryBadge status={item.recovery} />
+                    </div>
+                    <p className="text-xs text-slate-400 leading-relaxed">{item.detail}</p>
+                    <button
+                      type="button"
+                      onClick={() => onNavigateToChapter(item.chapterId)}
+                      className="mt-0.5 text-left text-xs text-teal-400 hover:text-teal-300"
+                    >
+                      → {chapterTitle}
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

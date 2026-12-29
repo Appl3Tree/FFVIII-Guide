@@ -540,6 +540,22 @@ html:root :focus-visible {
   }
 }
 
+  /* Phase 5 Companion Gate & Boss Quick-Card chrome (zero inline styles) */
+  .ff8-gate-safe {
+    border-color: rgba(52, 211, 153, 0.72) rgba(16, 185, 129, 0.55) rgba(16, 185, 129, 0.55) rgba(52, 211, 153, 0.72);
+  }
+  .ff8-gate-blocked {
+    border-color: rgba(251, 191, 36, 0.75) rgba(180, 83, 9, 0.65) rgba(180, 83, 9, 0.65) rgba(251, 191, 36, 0.75);
+  }
+  .ff8-boss-quickcard {
+    border-color: rgba(244, 63, 94, 0.55) var(--metal-edge) var(--metal-edge) rgba(244, 63, 94, 0.55);
+  }
+  .ff8-companion-sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+  }
+
 /* SVG styling classes for GameEmblem, GardenMark, and FF8HandCursor (zero inline styles) */
 .ff8-stop-aura-core { stop-color: var(--ff8-aura-core); }
 .ff8-stop-aura-mid { stop-color: var(--ff8-aura-mid); }

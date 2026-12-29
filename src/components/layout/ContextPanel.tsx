@@ -4,8 +4,15 @@ import { Checkbox } from '../ui/Checkbox'
 import { ProgressBar } from '../ui/ProgressBar'
 import { MissableAlertIcon, SeedMedalIcon } from '../ui/GameIcons'
 import { PlayerContextPanel } from './PlayerContextPanel'
+import { PlaystyleModeSelector, RecoveryBadge } from '../ui/CompanionChrome'
+import {
+  computePlaystyleSummary,
+  getCheckpointRecoveryInfo,
+  isCheckpointVisibleInPlaystyle,
+  seedRankFromPercent,
+} from '../../data/companionData'
 import type { PartyLevelContext } from '../../lib/enemyLevelData'
-import type { Chapter, CharacterProfile, Checkpoint, GuardianForce, MagicSpell, MasterData, TrackerState } from '../../types'
+import type { Chapter, CharacterProfile, Checkpoint, GuardianForce, MagicSpell, MasterData, PlaystyleMode, TrackerState } from '../../types'
 
 interface Props {
   chapter: Chapter | null
@@ -26,6 +33,9 @@ interface Props {
   onToggleGFAbility: (gfId: string, abilityName: string) => void
   onToggleBlueMagic: (abilityId: string, next?: boolean) => void
   onSetProgressionChapter: (chapterId: string) => void
+  playstyle?: PlaystyleMode
+  onChangePlaystyle?: (mode: PlaystyleMode) => void
+  checkedRoutePickups?: Readonly<Record<string, true>>
 }
 
 export interface SeedSummaryStats {
@@ -41,42 +51,26 @@ export interface SeedSummaryStats {
   gfTotal: number
   cardDone: number
   cardTotal: number
+  sidequestDone: number
+  sidequestTotal: number
+  blueMagicDone: number
+  blueMagicTotal: number
+  routePickupDone: number
+  routePickupTotal: number
 }
 
 export function seedRankForPercent(pct: number): string {
-  if (pct >= 100) return 'A'
-  return String(Math.max(1, Math.min(30, Math.floor((pct / 100) * 30) + 1))).padStart(2, '0')
+  return seedRankFromPercent(pct)
 }
 
 export function computeSeedSummary(
   data: MasterData,
   completedItems: Record<string, boolean>,
+  playstyle: PlaystyleMode = '100%',
+  checkedRoutePickups: Readonly<Record<string, true>> = {},
+  learnedBlueMagic: Record<string, boolean> = {},
 ): SeedSummaryStats {
-  const allCps = data.chapters.flatMap(ch => ch.checkpoints)
-  const allAchs = allCps.filter(cp => cp.type === 'achievement')
-  const allMisses = allCps.filter(cp => cp.type === 'missable')
-  const achDone = allAchs.filter(cp => completedItems[cp.id]).length
-  const missDone = allMisses.filter(cp => completedItems[cp.id]).length
-  const gfDone = data.lookup.gfs.filter(g => completedItems[g.id]).length
-  const cardDone = data.lookup.cards.filter(c => completedItems[c.id]).length
-  const cpDone = allCps.filter(cp => completedItems[cp.id]).length
-  const totalTracked = allCps.length + data.lookup.gfs.length + data.lookup.cards.length
-  const doneTracked = cpDone + gfDone + cardDone
-  const overallPct = totalTracked ? Math.round((doneTracked / totalTracked) * 100) : 0
-  return {
-    seedRank: seedRankForPercent(overallPct),
-    doneTracked,
-    totalTracked,
-    overallPct,
-    achDone,
-    achTotal: allAchs.length,
-    missDone,
-    missTotal: allMisses.length,
-    gfDone,
-    gfTotal: data.lookup.gfs.length,
-    cardDone,
-    cardTotal: data.lookup.cards.length,
-  }
+  return computePlaystyleSummary(data, completedItems, checkedRoutePickups, playstyle, learnedBlueMagic)
 }
 
 const checkpointStyles: Record<
@@ -114,14 +108,23 @@ export function ContextPanel({
   onToggleGFAbility,
   onToggleBlueMagic,
   onSetProgressionChapter,
+  playstyle = '100%',
+  onChangePlaystyle,
+  checkedRoutePickups = {},
 }: Props) {
-  const summary = computeSeedSummary(data, completedItems)
+  const summary = computeSeedSummary(data, completedItems, playstyle, checkedRoutePickups, state.learnedBlueMagic)
   const discs = [...new Set(data.chapters.map(c => c.disc))].filter(d => d > 0).sort()
   const discBreakdown = discs.map(disc => {
-    const cps = data.chapters.filter(c => c.disc === disc).flatMap(c => c.checkpoints)
+    const cps = data.chapters
+      .filter(c => c.disc === disc)
+      .flatMap(c => c.checkpoints)
+      .filter(cp => isCheckpointVisibleInPlaystyle(cp, playstyle))
     const done = cps.filter(cp => completedItems[cp.id]).length
     return { disc, done, total: cps.length }
   })
+  const visibleChapterCps = chapter
+    ? chapter.checkpoints.filter(cp => isCheckpointVisibleInPlaystyle(cp, playstyle))
+    : []
 
   return (
     <aside aria-label="Progress and player context" className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -133,6 +136,17 @@ export function ContextPanel({
       </div>
 
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-2.5">
+        {onChangePlaystyle && (
+          <div className="junction-inset overflow-hidden">
+            <div className="junction-titlebar pl-3 pr-2.5 py-1.5">
+              <p className="ff8-plate-tag">PLAYSTYLE</p>
+            </div>
+            <div className="p-2">
+              <PlaystyleModeSelector value={playstyle} onChange={onChangePlaystyle} compact />
+            </div>
+          </div>
+        )}
+
         <PlayerContextPanel
           characters={characters}
           magic={magic}
@@ -152,14 +166,14 @@ export function ContextPanel({
           onSetProgressionChapter={onSetProgressionChapter}
         />
 
-        {chapter && chapter.checkpoints.length > 0 && (
+        {chapter && visibleChapterCps.length > 0 && (
           <div className="junction-inset overflow-hidden">
             <div className="junction-titlebar pl-3 pr-2.5 py-1.5">
               <p className="ff8-plate-tag">THIS CHAPTER</p>
               <p className="mt-0.5 text-[11px] leading-snug text-slate-200 break-words [overflow-wrap:anywhere]">{chapter.title}</p>
             </div>
             <div className="divide-y divide-slate-800/60 max-h-[clamp(6.5rem,28vh,14rem)] overflow-y-auto">
-              {chapter.checkpoints.map(cp => {
+              {visibleChapterCps.map(cp => {
                 const done = !!completedItems[cp.id]
                 const { Icon, iconColor, labelColor } = checkpointStyles[cp.type]
                 return (
@@ -171,11 +185,12 @@ export function ContextPanel({
                       className="shrink-0 mt-0.5"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="mb-0.5 flex items-center gap-1">
+                      <div className="mb-0.5 flex flex-wrap items-center gap-1">
                         <Icon size={11} className={cn('shrink-0', iconColor)} />
                         <span className={cn('text-xs font-medium leading-tight', done ? 'line-through text-slate-400' : labelColor)}>
                           {cp.label}
                         </span>
+                        <RecoveryBadge info={getCheckpointRecoveryInfo(cp)} className="text-[9px]" />
                       </div>
                       <p className="text-[10px] leading-relaxed text-slate-400 break-words [overflow-wrap:anywhere]">{cp.description}</p>
                     </div>
@@ -191,10 +206,17 @@ export function ContextPanel({
             <p className="ff8-plate-tag">RECORD</p>
           </div>
           <div className="space-y-2 p-2.5">
-            <StatRow label="Achievements" done={summary.achDone} total={summary.achTotal} color="sky" />
-            <StatRow label="Missables" done={summary.missDone} total={summary.missTotal} color="amber" />
-            <StatRow label="GFs" done={summary.gfDone} total={summary.gfTotal} color="violet" />
-            <StatRow label="Cards" done={summary.cardDone} total={summary.cardTotal} color="indigo" />
+            <StatRow label={playstyle === 'story' ? 'Story Milestones' : 'Achievements'} done={summary.achDone} total={summary.achTotal} color="sky" />
+            <StatRow label={playstyle === '100%' ? 'Missables' : 'Perm. Missables'} done={summary.missDone} total={summary.missTotal} color="amber" />
+            {playstyle === '100%' && (
+              <>
+                <StatRow label="GFs" done={summary.gfDone} total={summary.gfTotal} color="violet" />
+                <StatRow label="Cards" done={summary.cardDone} total={summary.cardTotal} color="indigo" />
+                <StatRow label="Sidequests" done={summary.sidequestDone} total={summary.sidequestTotal} color="emerald" />
+                <StatRow label="Blue Magic" done={summary.blueMagicDone} total={summary.blueMagicTotal} color="sky" />
+                <StatRow label="Shops & Draw Pts" done={summary.routePickupDone} total={summary.routePickupTotal} color="teal" />
+              </>
+            )}
           </div>
         </div>
 

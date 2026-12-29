@@ -1,5 +1,9 @@
 // ─── Data Schema (ff8_master.json) ───────────────────────────────────────────
 
+export type PlaystyleMode = 'story' | 'platinum' | '100%'
+
+export type RecoveryStatus = 'permanent' | 'recoverable-disc4' | 'recoverable-later'
+
 export interface Checkpoint {
   id: string
   type: 'achievement' | 'missable' | 'task'
@@ -7,6 +11,8 @@ export interface Checkpoint {
   description: string
   index: number  // paragraph index within chapter.content
   achievementType?: 'gf' | 'cumulative' | 'story'
+  modes?: PlaystyleMode[]
+  recovery?: RecoveryStatus
 }
 
 export interface AreaEncounterEnemy {
@@ -293,7 +299,7 @@ export interface MasterData {
   chapters: Chapter[]
   checklists: {
     achievements: Achievement[]
-    missables: Array<{ id: string; title: string; description: string }>
+    missables: Array<{ id: string; title: string; description: string; chapterId?: string; disc?: number }>
   }
   lookup: {
     gfs: GuardianForce[]

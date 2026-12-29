@@ -11,7 +11,13 @@ import {
 } from 'lucide-react'
 import { cn, discLabel } from './lib/utils'
 import { useTracker } from './hooks/useTracker'
+import { useCompanion } from './hooks/useCompanion'
 import { useSearch } from './hooks/useSearch'
+import {
+  computeChapterPlaystyleProgress,
+  evaluateCutoffs,
+  findNextUnresolvedCutoff,
+} from './data/companionData'
 import { Sidebar } from './components/layout/Sidebar'
 import { ContextPanel, computeSeedSummary } from './components/layout/ContextPanel'
 import { CommandWindow, FF8_COMMAND_BY_ID, SeedTelemetryBox } from './components/layout/CommandWindow'
@@ -122,6 +128,7 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [bestiaryTarget, setBestiaryTarget] = useState<{ id: string; seq: number } | null>(null)
   const [itemsTarget, setItemsTarget] = useState<{ id: string; kind: 'item' | 'weapon'; seq: number } | null>(null)
+  const [pendingGateId, setPendingGateId] = useState<string | null>(null)
 
   const shellRef = useRef<HTMLDivElement>(null)
   const notesWrapperRef = useRef<HTMLDivElement>(null)
@@ -181,6 +188,8 @@ export default function App() {
 
   // Pass stable baseData so resolving compactBestiary never tears down Firebase Auth subscription.
   const tracker = useTracker(baseData)
+  // Companion settings live strictly in localStorage (ff-guides:companion:ff8) outside cloud sync.
+  const companion = useCompanion()
   const search = useSearch(data, SIDEQUESTS)
   const formatProgressLabel = useMemo(() => createProgressLabeler(baseData, SIDEQUESTS), [])
   const itemByNormalizedName = useMemo(() => buildItemByNormalizedName(baseData.lookup.items), [])
@@ -453,15 +462,92 @@ export default function App() {
     pendingScrollRestore.current = null
   }, [view])
 
-  const getProgress = tracker.getProgress
   const chapterProgress = useCallback(
-    (chapterId: string) => getProgress('chapter', baseData, chapterId),
-    [getProgress],
+    (chapterId: string) => {
+      const ch = baseData.chapters.find(candidate => candidate.id === chapterId)
+      if (!ch) return 0
+      return computeChapterPlaystyleProgress(
+        ch,
+        tracker.state.completedItems,
+        companion.state.checkedRoutePickups,
+        companion.state.playstyle,
+      ).pct
+    },
+    [tracker.state.completedItems, companion.state.checkedRoutePickups, companion.state.playstyle],
   )
 
   const seedSummary = useMemo(
-    () => computeSeedSummary(data, tracker.state.completedItems),
-    [data, tracker.state.completedItems],
+    () =>
+      computeSeedSummary(
+        data,
+        tracker.state.completedItems,
+        companion.state.playstyle,
+        companion.state.checkedRoutePickups,
+        tracker.state.learnedBlueMagic,
+      ),
+    [
+      data,
+      tracker.state.completedItems,
+      companion.state.playstyle,
+      companion.state.checkedRoutePickups,
+      tracker.state.learnedBlueMagic,
+    ],
+  )
+
+  const evaluatedCutoffs = useMemo(
+    () =>
+      evaluateCutoffs(
+        data,
+        tracker.state.completedItems,
+        companion.state.checkedRoutePickups,
+        companion.state.playstyle,
+        tracker.state.learnedBlueMagic,
+      ),
+    [
+      data,
+      tracker.state.completedItems,
+      companion.state.checkedRoutePickups,
+      companion.state.playstyle,
+      tracker.state.learnedBlueMagic,
+    ],
+  )
+
+  const nextUnresolvedCutoff = useMemo(
+    () => findNextUnresolvedCutoff(activeChapter?.id ?? '', data.chapters, evaluatedCutoffs),
+    [activeChapter?.id, data.chapters, evaluatedCutoffs],
+  )
+
+  const jumpToCutoffGate = useCallback((targetChapterId: string, gateId: string) => {
+    setPendingGateId(gateId)
+    setActiveChapterId(targetChapterId)
+    selectView('guide')
+  }, [selectView])
+
+  const clearPendingGate = useCallback(() => {
+    setPendingGateId(null)
+  }, [])
+
+  // Publish spoiler-safe active-run telemetry to ff-guides:companion:ff8 for the FF-Guides Hub.
+  const setCompanionTelemetry = companion.setTelemetry
+  useEffect(() => {
+    const label = activeChapter
+      ? `${discLabel(activeChapter.disc)} — ${activeChapter.title}`
+      : FF8_COMMAND_BY_ID[view].locationTitle
+    const cutoffText = nextUnresolvedCutoff
+      ? `${nextUnresolvedCutoff.gate.shortLabel} (${nextUnresolvedCutoff.remaining.length} open)`
+      : 'Safe to Advance'
+    setCompanionTelemetry(label, cutoffText)
+  }, [activeChapter, view, nextUnresolvedCutoff, setCompanionTelemetry])
+
+  const resetTrackerProgress = tracker.resetAllProgress
+  const clearCompanionRoutePickups = companion.clearRoutePickups
+  const resetAllProgressWithCompanion = useCallback(
+    (expectedAuthGen?: number) => {
+      const ok = resetTrackerProgress(expectedAuthGen)
+      if (ok) clearCompanionRoutePickups()
+      return ok
+    },
+    [resetTrackerProgress, clearCompanionRoutePickups],
   )
   const activeCommand = FF8_COMMAND_BY_ID[hoveredView ?? view]
   const currentLocationLabel =
@@ -734,6 +820,9 @@ export default function App() {
               onToggleGFAbility={tracker.setGFAbilityLearned}
               onToggleBlueMagic={tracker.setBlueMagicLearned}
               onSetProgressionChapter={tracker.setProgressionChapter}
+              playstyle={companion.state.playstyle}
+              onChangePlaystyle={companion.setPlaystyle}
+              checkedRoutePickups={companion.state.checkedRoutePickups}
             />
           </div>
           <SeedTelemetryBox
@@ -810,7 +899,7 @@ export default function App() {
         authGeneration={tracker.authGeneration}
         exportBackupJson={tracker.exportBackupJson}
         importBackupJson={tracker.importBackupJson}
-        resetAllProgress={tracker.resetAllProgress}
+        resetAllProgress={resetAllProgressWithCompanion}
         signedIn={Boolean(tracker.user)}
         restoreBlocked={tracker.authStatus === 'loading' || tracker.syncStatus === 'loading-cloud'}
         returnFocusRef={backupTriggerRef}
@@ -886,6 +975,18 @@ export default function App() {
             cards={data.lookup.cards}
             learnedGFAbilities={tracker.state.learnedGFAbilities}
             onToggleGFAbility={tracker.setGFAbilityLearned}
+            masterData={data}
+            playstyle={companion.state.playstyle}
+            onChangePlaystyle={companion.setPlaystyle}
+            focusMode={companion.state.focusMode}
+            onToggleFocusMode={companion.toggleFocusMode}
+            checkedRoutePickups={companion.state.checkedRoutePickups}
+            onToggleRoutePickup={companion.toggleRoutePickup}
+            evaluatedCutoffs={evaluatedCutoffs}
+            nextCutoff={nextUnresolvedCutoff}
+            pendingGateId={pendingGateId}
+            onJumpToCutoff={jumpToCutoffGate}
+            onClearPendingGate={clearPendingGate}
           />
         )
 
@@ -896,6 +997,10 @@ export default function App() {
             completedItems={tracker.state.completedItems}
             onToggleItem={tracker.toggleItem}
             onNavigateToChapter={navigateToChapter}
+            playstyle={companion.state.playstyle}
+            onChangePlaystyle={companion.setPlaystyle}
+            checkedRoutePickups={companion.state.checkedRoutePickups}
+            onToggleRoutePickup={companion.toggleRoutePickup}
           />
         )
 

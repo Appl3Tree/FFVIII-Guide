@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Crosshair,
   EyeOff,
   Heart,
   Info,
@@ -14,6 +15,7 @@ import {
   MapPin,
   Search,
   ShoppingBag,
+  Smartphone,
 } from 'lucide-react'
 import { cn, discLabel } from '../../lib/utils'
 import {
@@ -55,7 +57,34 @@ import { BlueMagicConnections, BlueMagicRouteStep, BlueMagicTracker } from '../u
 import { ContextualVisualAid, ImageGrid, contextualVisualAidPlacement, getBossImages } from './VisualAids'
 import { InlineSidequestBlock, sidequestTrackerId } from './SidequestView'
 import { InlineCalloutDossiers, partitionStatusEffects } from './InlineDossiers'
-import type { Chapter, Checkpoint, AreaEncounter, Card, Enemy, GuardianForce, Item, MagicSpell, RefinementAbility, ShopInventory, JunctionTable, CharacterProfile, Sidequest, TrackerState } from '../../types'
+import { useWakeLock } from '../../hooks/useWakeLock'
+import {
+  INLINE_CARD_RULES,
+  INLINE_DRAW_POINTS,
+  INLINE_SHOP_STOPS,
+  PRE_CUTOFF_GATES,
+  STANDALONE_BOSS_PLACEMENTS,
+  buildBossQuickCard,
+  computeChapterPlaystyleProgress,
+  evaluatePreCutoffGate,
+  getCheckpointRecoveryInfo,
+  isCheckpointVisibleInPlaystyle,
+  type EvaluatedPreCutoffGate,
+  type InlineCardRuleCallout,
+  type InlineDrawPointGroup,
+  type InlineShopStop,
+} from '../../data/companionData'
+import {
+  BossQuickCard,
+  InlineCardRuleDisclosure,
+  InlineDrawPointDisclosure,
+  InlineShopDisclosure,
+  NextCutoffBanner,
+  PlaystyleModeSelector,
+  PreCutoffGateCard,
+  RecoveryBadge,
+} from '../ui/CompanionChrome'
+import type { Chapter, Checkpoint, AreaEncounter, Card, Enemy, GuardianForce, Item, MagicSpell, MasterData, PlaystyleMode, RefinementAbility, ShopInventory, JunctionTable, CharacterProfile, Sidequest, TrackerState } from '../../types'
 
 const DISC_ACCENTS: Record<number, 'sky' | 'indigo' | 'violet' | 'amber'> = {
   0: 'sky',
@@ -93,6 +122,18 @@ interface Props {
   cards?: Card[]
   learnedGFAbilities?: Record<string, boolean>
   onToggleGFAbility?: (gfId: string, ability: string) => void
+  masterData?: MasterData
+  playstyle?: PlaystyleMode
+  onChangePlaystyle?: (mode: PlaystyleMode) => void
+  focusMode?: boolean
+  onToggleFocusMode?: () => void
+  checkedRoutePickups?: Readonly<Record<string, true>>
+  onToggleRoutePickup?: (id: string, next?: boolean) => void
+  evaluatedCutoffs?: EvaluatedPreCutoffGate[]
+  nextCutoff?: EvaluatedPreCutoffGate | null
+  pendingGateId?: string | null
+  onJumpToCutoff?: (chapterId: string, gateId: string) => void
+  onClearPendingGate?: () => void
 }
 
 // ─── Inline rendering ─────────────────────────────────────────────────────────
@@ -1985,6 +2026,7 @@ function CheckpointCard({ cp, completed, onToggle }: {
               {!cp.achievementType && (
                 <Badge variant={isMissable ? 'amber' : isAch ? 'emerald' : 'teal'}>{tone.badge}</Badge>
               )}
+              <RecoveryBadge info={getCheckpointRecoveryInfo(cp)} />
             </div>
             <button
               type="button"
@@ -2078,6 +2120,13 @@ function CheckpointGroupCard({
               {hasAchievement && <Badge variant="violet">achievement</Badge>}
               {hasMissable && <Badge variant="amber">missable</Badge>}
               {hasTask && <Badge variant="teal">task</Badge>}
+              <RecoveryBadge
+                info={
+                  checkpoints
+                    .map(cp => getCheckpointRecoveryInfo(cp))
+                    .find((info): info is NonNullable<typeof info> => Boolean(info))
+                }
+              />
               {completedCount > 0 && !completed && (
                 <span className="text-[10px] text-slate-500">{completedCount}/{checkpoints.length}</span>
               )}
@@ -3205,6 +3254,8 @@ function BossStatBlock({
         )}
       </div>
 
+      {enemy && <BossQuickCard card={buildBossQuickCard(enemy)} />}
+
       {bullets.length > 0 && (
         <>
           <div className="h-px bg-gradient-to-r from-red-800/50 to-transparent" />
@@ -3487,6 +3538,106 @@ function buildSidequestPlacementMap(chapterId: string, paragraphCount: number, s
   return map
 }
 
+function buildPlacementMap<T extends { chapterId: string; afterParagraph: number }>(
+  chapterId: string,
+  paragraphCount: number,
+  records: readonly T[],
+): Record<number, T[]> {
+  const map: Record<number, T[]> = {}
+  if (!paragraphCount) return map
+  for (const record of records) {
+    if (record.chapterId !== chapterId) continue
+    const idx = Math.min(Math.max(record.afterParagraph, 0), paragraphCount - 1)
+    map[idx] = map[idx] ?? []
+    map[idx].push(record)
+  }
+  return map
+}
+
+function InlineCompanionExtras({
+  shopStops,
+  drawPointGroups,
+  cardRules,
+  standaloneBosses,
+  gates,
+  shops,
+  enemies,
+  playstyle,
+  completedItems,
+  checkedRoutePickups,
+  onToggleItem,
+  onToggleRoutePickup,
+  onToggleBlueMagic,
+  onNavigate,
+}: {
+  shopStops: InlineShopStop[]
+  drawPointGroups: InlineDrawPointGroup[]
+  cardRules: InlineCardRuleCallout[]
+  standaloneBosses: ReadonlyArray<{ enemyId: string }>
+  gates: EvaluatedPreCutoffGate[]
+  shops: ShopInventory[]
+  enemies: Enemy[]
+  playstyle: PlaystyleMode
+  completedItems: Record<string, boolean>
+  checkedRoutePickups: Readonly<Record<string, true>>
+  onToggleItem: (id: string) => void
+  onToggleRoutePickup: (id: string) => void
+  onToggleBlueMagic?: (abilityId: string) => void
+  onNavigate?: (id: string) => void
+}) {
+  if (
+    !shopStops.length &&
+    !drawPointGroups.length &&
+    !cardRules.length &&
+    !standaloneBosses.length &&
+    !gates.length
+  ) {
+    return null
+  }
+  return (
+    <div className="space-y-3">
+      {standaloneBosses.map(entry => {
+        const enemy = enemies.find(candidate => candidate.id === entry.enemyId)
+        if (!enemy) return null
+        return <BossQuickCard key={entry.enemyId} card={buildBossQuickCard(enemy)} />
+      })}
+      {shopStops.map(stop => (
+        <InlineShopDisclosure
+          key={stop.id}
+          stop={stop}
+          shops={shops}
+          checkedRoutePickups={checkedRoutePickups}
+          onToggleRoutePickup={onToggleRoutePickup}
+          completedItems={completedItems}
+          onToggleItem={onToggleItem}
+        />
+      ))}
+      {drawPointGroups.map(group => (
+        <InlineDrawPointDisclosure
+          key={group.id}
+          group={group}
+          checkedRoutePickups={checkedRoutePickups}
+          onToggleRoutePickup={onToggleRoutePickup}
+        />
+      ))}
+      {cardRules.map(rule => (
+        <InlineCardRuleDisclosure key={rule.id} rule={rule} />
+      ))}
+      {gates.map(evaluation => (
+        <PreCutoffGateCard
+          key={evaluation.gate.id}
+          evaluation={evaluation}
+          playstyle={playstyle}
+          onToggleCheckpoint={onToggleItem}
+          onToggleRoutePickup={onToggleRoutePickup}
+          onToggleBlueMagic={onToggleBlueMagic}
+          onNavigateChapter={onNavigate}
+        />
+      ))}
+    </div>
+  )
+}
+
 function InlineSidequestBlocks({
   entries,
   completedItems,
@@ -3526,9 +3677,52 @@ function InlineSidequestBlocks({
 
 // ─── Main GuideView ───────────────────────────────────────────────────────────
 
-export function GuideView({ chapter, completedItems, onToggleItem, enemies = [], magic = [], shops = [], junctions = [], characters = [], sidequests = [], prevChapter, nextChapter, onNavigate, characterLevels = {}, activePartyIds = [], magicCompletedByCharacter = {}, onToggleMagic, items, refinement, learnedBlueMagic, availableBlueMagicIds, onToggleBlueMagic, gfs = [], cards = [], learnedGFAbilities = {}, onToggleGFAbility }: Props) {
+export function GuideView({
+  chapter,
+  completedItems,
+  onToggleItem,
+  enemies = [],
+  magic = [],
+  shops = [],
+  junctions = [],
+  characters = [],
+  sidequests = [],
+  prevChapter,
+  nextChapter,
+  onNavigate,
+  characterLevels = {},
+  activePartyIds = [],
+  magicCompletedByCharacter = {},
+  onToggleMagic,
+  items,
+  refinement,
+  learnedBlueMagic,
+  availableBlueMagicIds,
+  onToggleBlueMagic,
+  gfs = [],
+  cards = [],
+  learnedGFAbilities = {},
+  onToggleGFAbility,
+  masterData,
+  playstyle = '100%',
+  onChangePlaystyle,
+  focusMode = false,
+  onToggleFocusMode,
+  checkedRoutePickups = {},
+  onToggleRoutePickup,
+  evaluatedCutoffs,
+  nextCutoff = null,
+  pendingGateId = null,
+  onJumpToCutoff,
+  onClearPendingGate,
+}: Props) {
   const rootRef = useRef<HTMLDivElement>(null)
+  const [wakeLockEnabled, setWakeLockEnabled] = useState(false)
+  const [focusStepIdx, setFocusStepIdx] = useState(0)
+  const [gateHoldNotice, setGateHoldNotice] = useState<string | null>(null)
+  const wakeLock = useWakeLock(wakeLockEnabled)
   const refinementFlow: RefinementFlowContext = { items, refinement, learnedBlueMagic, onToggleBlueMagic }
+  const handleToggleRoutePickup = onToggleRoutePickup ?? (() => {})
 
   // Scroll the nearest overflow-y-auto ancestor to the top whenever the
   // chapter changes.  useLayoutEffect fires after the DOM mutation but
@@ -3550,8 +3744,13 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
     window.scrollTo(0, 0)
   }, [chapter.id])
 
+  const visibleCheckpoints = useMemo(
+    () => chapter.checkpoints.filter(cp => isCheckpointVisibleInPlaystyle(cp, playstyle)),
+    [chapter.checkpoints, playstyle],
+  )
+
   const { displayItems, checkpointMap, paragraphCount } = useMemo(() => {
-    const { paras, checkpointMap } = buildParagraphsWithCheckpoints(chapter.content, chapter.checkpoints)
+    const { paras, checkpointMap } = buildParagraphsWithCheckpoints(chapter.content, visibleCheckpoints)
     const displayItems = groupParas(paras, chapter.id).map(item => {
       if (item.type !== 'para') return { ...item, checkpoints: item.indices.flatMap(idx => checkpointMap[idx] ?? []) }
       const para = paras[item.idx]
@@ -3572,18 +3771,176 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
       }
     })
     return { displayItems, checkpointMap, paragraphCount: paras.length }
-  }, [chapter.id, chapter.content, chapter.checkpoints])
+  }, [chapter.id, chapter.content, visibleCheckpoints])
+
   const sidequestMap = useMemo(() => buildSidequestPlacementMap(chapter.id, paragraphCount, sidequests), [chapter.id, paragraphCount, sidequests])
-  const totalCps = chapter.checkpoints.length
-  const doneCps  = chapter.checkpoints.filter(cp => completedItems[cp.id]).length
+  const shopStopMap = useMemo(() => buildPlacementMap(chapter.id, paragraphCount, INLINE_SHOP_STOPS), [chapter.id, paragraphCount])
+  const drawPointMap = useMemo(() => buildPlacementMap(chapter.id, paragraphCount, INLINE_DRAW_POINTS), [chapter.id, paragraphCount])
+  const cardRuleMap = useMemo(() => buildPlacementMap(chapter.id, paragraphCount, INLINE_CARD_RULES), [chapter.id, paragraphCount])
+  const standaloneBossMap = useMemo(() => buildPlacementMap(chapter.id, paragraphCount, STANDALONE_BOSS_PLACEMENTS), [chapter.id, paragraphCount])
+
+  const gateMap = useMemo(() => {
+    const out: Record<number, EvaluatedPreCutoffGate[]> = {}
+    if (!paragraphCount) return out
+    if (evaluatedCutoffs) {
+      for (const evaluation of evaluatedCutoffs) {
+        if (evaluation.gate.chapterId !== chapter.id) continue
+        const idx = Math.min(Math.max(evaluation.gate.afterParagraph, 0), paragraphCount - 1)
+        out[idx] = out[idx] ?? []
+        out[idx].push(evaluation)
+      }
+      return out
+    }
+    const dataForGates: MasterData = masterData ?? {
+      meta: { generated: '', achievementCount: 0, chapterCount: 1, missableCount: 0, itemCount: 0, weaponCount: 0 },
+      chapters: [chapter],
+      checklists: { achievements: [], missables: [] },
+      lookup: { gfs, cards, refinement, items, weapons: [], enemies, magic, shops, junctions, characters },
+    }
+    for (const gate of PRE_CUTOFF_GATES) {
+      if (gate.chapterId !== chapter.id) continue
+      const idx = Math.min(Math.max(gate.afterParagraph, 0), paragraphCount - 1)
+      out[idx] = out[idx] ?? []
+      out[idx].push(evaluatePreCutoffGate(gate, dataForGates, completedItems, checkedRoutePickups, playstyle, learnedBlueMagic))
+    }
+    return out
+  }, [evaluatedCutoffs, chapter, paragraphCount, masterData, completedItems, checkedRoutePickups, playstyle, learnedBlueMagic, gfs, cards, refinement, items, enemies, magic, shops, junctions, characters])
+
+  const chapterStats = useMemo(
+    () => computeChapterPlaystyleProgress(chapter, completedItems, checkedRoutePickups, playstyle),
+    [chapter, completedItems, checkedRoutePickups, playstyle],
+  )
+  const totalCps = chapterStats.total
+  const doneCps = chapterStats.done
   const encounters = chapter.encounters ?? []
   const partyContext = createPartyLevelContext(activePartyIds, characterLevels)
 
   const discAccent = DISC_ACCENTS[chapter.disc] ?? 'sky'
   const isReference = chapter.disc === 0
   const dossierCode = `${String(chapter.disc).padStart(2, '0')}.${String(chapter.index).padStart(2, '0')}`
-
   const isOverviewChapter = chapter.id === 'r0-about'
+
+  const getStepIndices = (item: (typeof displayItems)[number]) =>
+    item.type === 'para' ? [item.idx] : item.indices
+
+  // Snap Focus Mode to the first actionable unchecked step whenever chapter changes or Focus Mode turns on.
+  useEffect(() => {
+    setGateHoldNotice(null)
+    if (!displayItems.length) {
+      setFocusStepIdx(0)
+      return
+    }
+    const firstActionable = displayItems.findIndex(item => {
+      const indices = item.type === 'para' ? [item.idx] : item.indices
+      const cps = item.type === 'para' ? (checkpointMap[item.idx] ?? []) : item.checkpoints
+      if (cps.some(cp => !completedItems[cp.id])) return true
+      for (const idx of indices) {
+        if ((shopStopMap[idx] ?? []).some(stop => stop.routePickupIds.some(id => !checkedRoutePickups[id]))) return true
+        if ((drawPointMap[idx] ?? []).some(group => group.points.some(pt => !checkedRoutePickups[pt.routePickupId]))) return true
+        if ((gateMap[idx] ?? []).some(evaluation => !evaluation.safeToAdvance)) return true
+      }
+      return false
+    })
+    setFocusStepIdx(firstActionable >= 0 ? firstActionable : 0)
+    // Intentionally only re-snap when entering a chapter or toggling focusMode on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapter.id, focusMode])
+
+  const clampedFocusIdx = Math.min(focusStepIdx, Math.max(0, displayItems.length - 1))
+  const focusActive = focusMode && !isReference && displayItems.length > 0
+
+  // Handle cross-chapter jump to a specific Pre-Cutoff Gate once its chapter mounts.
+  useEffect(() => {
+    if (!pendingGateId) return
+    const gateStep = displayItems.findIndex(item =>
+      (item.type === 'para' ? [item.idx] : item.indices).some(idx =>
+        (gateMap[idx] ?? []).some(ev => ev.gate.id === pendingGateId),
+      ),
+    )
+    if (gateStep < 0) return
+    if (focusActive) {
+      setFocusStepIdx(gateStep)
+    } else {
+      const el = document.getElementById(pendingGateId)
+      el?.scrollIntoView({ block: 'start' })
+    }
+    onClearPendingGate?.()
+  }, [pendingGateId, displayItems, gateMap, focusActive, onClearPendingGate])
+
+  const handleJumpToCutoff = (targetChapterId: string, gateId: string) => {
+    setGateHoldNotice(null)
+    if (targetChapterId !== chapter.id) {
+      if (onJumpToCutoff) onJumpToCutoff(targetChapterId, gateId)
+      else onNavigate?.(targetChapterId)
+      return
+    }
+    if (focusActive) {
+      const gateStep = displayItems.findIndex(item =>
+        getStepIndices(item).some(idx => (gateMap[idx] ?? []).some(ev => ev.gate.id === gateId)),
+      )
+      if (gateStep >= 0) {
+        setFocusStepIdx(gateStep)
+        return
+      }
+    }
+    const el = document.getElementById(gateId)
+    el?.scrollIntoView({ block: 'start' })
+  }
+
+  const handleFocusPrev = () => {
+    setGateHoldNotice(null)
+    if (clampedFocusIdx > 0) {
+      setFocusStepIdx(clampedFocusIdx - 1)
+    } else if (prevChapter) {
+      onNavigate?.(prevChapter.id)
+    }
+  }
+
+  const handleFocusCompleteAndAdvance = () => {
+    const current = displayItems[clampedFocusIdx]
+    if (!current) return
+    const indices = getStepIndices(current)
+    const stepGates = indices.flatMap(idx => gateMap[idx] ?? [])
+    const blockingGate = stepGates.find(ev => !ev.safeToAdvance)
+    if (blockingGate) {
+      setGateHoldNotice(
+        `Hold — ${blockingGate.remaining.length} item${blockingGate.remaining.length === 1 ? '' : 's'} still open in “${blockingGate.gate.shortLabel}”. Check them off above before advancing.`,
+      )
+      return
+    }
+    setGateHoldNotice(null)
+    const stepCps = current.type === 'para' ? (checkpointMap[current.idx] ?? []) : current.checkpoints
+    for (const cp of stepCps) {
+      if (!completedItems[cp.id]) onToggleItem(cp.id)
+    }
+    for (const idx of indices) {
+      for (const stop of shopStopMap[idx] ?? []) {
+        for (const id of stop.routePickupIds) {
+          if (!checkedRoutePickups[id]) handleToggleRoutePickup(id, true)
+        }
+      }
+      for (const group of drawPointMap[idx] ?? []) {
+        for (const pt of group.points) {
+          if (!checkedRoutePickups[pt.routePickupId]) handleToggleRoutePickup(pt.routePickupId, true)
+        }
+      }
+    }
+    if (clampedFocusIdx < displayItems.length - 1) {
+      setFocusStepIdx(clampedFocusIdx + 1)
+    } else if (nextChapter) {
+      onNavigate?.(nextChapter.id)
+    }
+  }
+
+  const wakeLockLabel = !wakeLock.supported
+    ? 'Wake Lock Unsupported'
+    : wakeLockEnabled
+      ? wakeLock.status === 'active'
+        ? 'Screen Awake: ON'
+        : wakeLock.status === 'pending'
+          ? 'Screen Awake: …'
+          : 'Screen Awake: Blocked'
+      : 'Keep Screen Awake'
 
   return (
     <div ref={rootRef} className="space-y-4 pb-8 w-full">
@@ -3617,6 +3974,61 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
         </div>
       </header>
 
+      {/* Side-by-Side Companion Toolbar: Playstyle + Focus Mode + Wake Lock + Next Cutoff */}
+      {!isReference && (
+        <section
+          aria-label="Companion controls"
+          data-testid="ff8-companion-controls"
+          className="junction-window overflow-hidden"
+        >
+          <div className="junction-titlebar flex flex-wrap items-center justify-between gap-2 pl-4 pr-3 py-2">
+            <span className="ff8-plate-tag">COMPANION · PLAYSTYLE &amp; FOCUS</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {onToggleFocusMode && (
+                <button
+                  type="button"
+                  aria-pressed={focusMode}
+                  onClick={onToggleFocusMode}
+                  className={cn(
+                    'inline-flex min-h-9 items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] font-semibold',
+                    focusMode ? 'junction-button-primary text-amber-200' : 'junction-button',
+                  )}
+                >
+                  <Crosshair size={12} aria-hidden="true" />
+                  <span>{focusMode ? 'Focus Mode: ON' : 'Focus / Current Step'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                aria-pressed={wakeLockEnabled}
+                disabled={!wakeLock.supported}
+                onClick={() => setWakeLockEnabled(prev => !prev)}
+                className={cn(
+                  'inline-flex min-h-9 items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-55',
+                  wakeLockEnabled && wakeLock.status === 'active'
+                    ? 'junction-button-primary text-emerald-200'
+                    : 'junction-button',
+                )}
+              >
+                <Smartphone size={12} aria-hidden="true" />
+                <span>{wakeLockLabel}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 p-3">
+            {onChangePlaystyle && (
+              <PlaystyleModeSelector value={playstyle} onChange={onChangePlaystyle} />
+            )}
+            <NextCutoffBanner
+              nextCutoff={nextCutoff}
+              activeChapterId={chapter.id}
+              onJumpToCutoff={handleJumpToCutoff}
+            />
+          </div>
+        </section>
+      )}
+
       {/* Content */}
       {chapter.id === 'r0-controls-interface' ? (
         <ControlsReference content={chapter.content} />
@@ -3630,9 +4042,37 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
         <CharacterReference content={chapter.content} characters={characters} />
       ) : displayItems.length > 0 ? (
         <div className="space-y-4">
-          {displayItems.map((item, di) => {
+          {focusActive && (
+            <div
+              data-testid="ff8-focus-step-header"
+              className="ff8-menu-plate flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs"
+            >
+              <span className="ff8-plate-tag text-amber-200">
+                FOCUS STEP {clampedFocusIdx + 1} / {displayItems.length}
+              </span>
+              {onToggleFocusMode && (
+                <button
+                  type="button"
+                  onClick={onToggleFocusMode}
+                  className="junction-button px-2 py-1 font-mono text-[10px]"
+                >
+                  Show Full Chapter
+                </button>
+              )}
+            </div>
+          )}
+
+          {(focusActive
+            ? [{ item: displayItems[clampedFocusIdx], di: clampedFocusIdx }]
+            : displayItems.map((item, di) => ({ item, di }))
+          ).map(({ item, di }) => {
             if (item.type !== 'para') {
               const groupSidequests = item.indices.flatMap(idx => sidequestMap[idx] ?? [])
+              const groupShops = item.indices.flatMap(idx => shopStopMap[idx] ?? [])
+              const groupDrawPoints = item.indices.flatMap(idx => drawPointMap[idx] ?? [])
+              const groupCardRules = item.indices.flatMap(idx => cardRuleMap[idx] ?? [])
+              const groupStandaloneBosses = item.indices.flatMap(idx => standaloneBossMap[idx] ?? [])
+              const groupGates = item.indices.flatMap(idx => gateMap[idx] ?? [])
               return (
                 <div key={di} className="space-y-3">
                   {item.type === 'boss-group' ? (
@@ -3651,6 +4091,22 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
                   ) : <ReferenceCalloutPanel items={item.paras} chapterId={chapter.id} refinementFlow={refinementFlow} />}
                   <CheckpointCards checkpoints={item.checkpoints} completedItems={completedItems} onToggleItem={onToggleItem} />
                   <InlineSidequestBlocks entries={groupSidequests} completedItems={completedItems} onToggleItem={onToggleItem} items={items} learnedBlueMagic={learnedBlueMagic} onToggleBlueMagic={onToggleBlueMagic} />
+                  <InlineCompanionExtras
+                    shopStops={groupShops}
+                    drawPointGroups={groupDrawPoints}
+                    cardRules={groupCardRules}
+                    standaloneBosses={groupStandaloneBosses}
+                    gates={groupGates}
+                    shops={shops}
+                    enemies={enemies}
+                    playstyle={playstyle}
+                    completedItems={completedItems}
+                    checkedRoutePickups={checkedRoutePickups}
+                    onToggleItem={onToggleItem}
+                    onToggleRoutePickup={handleToggleRoutePickup}
+                    onToggleBlueMagic={onToggleBlueMagic}
+                    onNavigate={onNavigate}
+                  />
                 </div>
               )
             }
@@ -3717,14 +4173,61 @@ export function GuideView({ chapter, completedItems, onToggleItem, enemies = [],
                 {aidPlacement === 'after' && <ContextualVisualAid chapterId={chapter.id} paragraphText={para} />}
                 <CheckpointCards checkpoints={checkpointMap[idx] ?? []} completedItems={completedItems} onToggleItem={onToggleItem} />
                 <InlineSidequestBlocks entries={sidequestMap[idx] ?? []} completedItems={completedItems} onToggleItem={onToggleItem} items={items} learnedBlueMagic={learnedBlueMagic} onToggleBlueMagic={onToggleBlueMagic} />
+                <InlineCompanionExtras
+                  shopStops={shopStopMap[idx] ?? []}
+                  drawPointGroups={drawPointMap[idx] ?? []}
+                  cardRules={cardRuleMap[idx] ?? []}
+                  standaloneBosses={standaloneBossMap[idx] ?? []}
+                  gates={gateMap[idx] ?? []}
+                  shops={shops}
+                  enemies={enemies}
+                  playstyle={playstyle}
+                  completedItems={completedItems}
+                  checkedRoutePickups={checkedRoutePickups}
+                  onToggleItem={onToggleItem}
+                  onToggleRoutePickup={handleToggleRoutePickup}
+                  onToggleBlueMagic={onToggleBlueMagic}
+                  onNavigate={onNavigate}
+                />
               </div>
             )
           })}
+
+          {focusActive && (
+            <div
+              data-testid="ff8-focus-sticky-bar"
+              className="ff8-companion-sticky ff8-menu-plate space-y-2 p-2.5"
+            >
+              {gateHoldNotice && (
+                <p role="alert" className="border border-amber-500/60 bg-amber-950/40 px-2.5 py-1.5 text-xs text-amber-200">
+                  {gateHoldNotice}
+                </p>
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={clampedFocusIdx === 0 && !prevChapter}
+                  onClick={handleFocusPrev}
+                  className="junction-button inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-3 py-2 font-mono text-xs font-semibold disabled:opacity-45"
+                >
+                  <ChevronLeft size={15} aria-hidden="true" />
+                  <span>← Prev</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFocusCompleteAndAdvance}
+                  className="junction-button-primary inline-flex min-h-[44px] flex-[2] items-center justify-center gap-1.5 px-3 py-2 font-mono text-xs font-semibold text-amber-100"
+                >
+                  <span>Complete Step &amp; Advance →</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
-        chapter.checkpoints.length > 0 ? (
+        visibleCheckpoints.length > 0 ? (
           <div className="space-y-3">
-            <CheckpointCards checkpoints={chapter.checkpoints} completedItems={completedItems} onToggleItem={onToggleItem} />
+            <CheckpointCards checkpoints={visibleCheckpoints} completedItems={completedItems} onToggleItem={onToggleItem} />
           </div>
         ) : (
           <div className="junction-inset px-4 py-8 text-center text-slate-400 text-sm">

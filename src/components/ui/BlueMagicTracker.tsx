@@ -53,6 +53,12 @@ export function BlueMagicLearnedToggle({
         {ability.cardModNote && (
           <p className="ml-[1.2rem] mt-0.5 text-[10px] leading-snug text-slate-400">{ability.cardModNote}</p>
         )}
+        {!compact && ability.tacticalOpportunity && (
+          <p className="ml-[1.2rem] mt-0.5 text-[10px] leading-snug text-sky-300/90">
+            Field: {ability.tacticalOpportunity.enemy} ({ability.tacticalOpportunity.location}) — {ability.tacticalOpportunity.method}
+            {ability.tacticalOpportunity.farmable ? ' · Farmable' : ''}
+          </p>
+        )}
       </div>
       <button
         type="button"
