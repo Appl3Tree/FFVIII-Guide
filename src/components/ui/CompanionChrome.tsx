@@ -33,15 +33,15 @@ import { DrawMagicIcon, MissableAlertIcon, TripleTriadCardIcon } from './GameIco
 const RECOVERY_STYLES: Record<RecoveryStatus, { label: string; className: string }> = {
   permanent: {
     label: 'Permanent — Gone Forever',
-    className: 'bg-rose-950/75 text-rose-200 border-rose-500/75',
+    className: 'bg-rose-950/50 text-rose-200 border-rose-500/40',
   },
   'recoverable-disc4': {
     label: 'Disc 4 Recoverable',
-    className: 'bg-violet-950/70 text-violet-200 border-violet-400/75',
+    className: 'bg-sky-950/35 text-sky-200/90 border-sky-500/25',
   },
   'recoverable-later': {
     label: 'Recoverable Later',
-    className: 'bg-sky-950/70 text-sky-200 border-sky-400/75',
+    className: 'bg-slate-800/45 text-slate-300 border-slate-600/40',
   },
 }
 
@@ -165,62 +165,48 @@ export function BossQuickCard({
 
       <dl className="grid gap-2 p-3 text-xs sm:grid-cols-2">
         <div className="space-y-0.5">
-          <dt className="terminal-label text-[10px] text-rose-300">Weakness</dt>
+          <dt className="terminal-label text-amber-300">Weakness</dt>
           <dd className="flex flex-wrap gap-1">
             {card.weakness.map(entry => (
-              <span
-                key={entry}
-                className="junction-slot border-rose-700/55 bg-rose-950/45 text-rose-200"
-              >
+              <Badge key={entry} variant="amber">
                 {entry}
-              </span>
+              </Badge>
             ))}
           </dd>
         </div>
 
         <div className="space-y-0.5">
-          <dt className="terminal-label text-[10px] text-slate-300">Immune / Absorb</dt>
+          <dt className="terminal-label text-slate-300">Immune / Absorb</dt>
           <dd className="flex flex-wrap gap-1">
             {card.immuneOrAbsorb.map(entry => (
-              <span
-                key={entry}
-                className="junction-slot border-slate-600/70 bg-slate-900/70 text-slate-200"
-              >
+              <Badge key={entry} variant="slate">
                 {entry}
-              </span>
+              </Badge>
             ))}
           </dd>
         </div>
 
         <div className="space-y-0.5">
-          <dt className="terminal-label text-[10px] text-violet-300">Must-Draw (GF / Magic)</dt>
+          <dt className="terminal-label text-sky-300">Must-Draw (GF / Magic)</dt>
           <dd className="flex flex-wrap gap-1">
             {card.mustDraw.map(entry => (
-              <span
+              <Badge
                 key={entry}
-                className={cn(
-                  'junction-slot',
-                  /GF |MUST DRAW/i.test(entry)
-                    ? 'border-emerald-500/70 bg-emerald-950/55 text-emerald-200'
-                    : 'border-violet-600/55 bg-violet-950/45 text-violet-200',
-                )}
+                variant={/GF |MUST DRAW/i.test(entry) ? 'amber' : 'sky'}
               >
                 {entry}
-              </span>
+              </Badge>
             ))}
           </dd>
         </div>
 
         <div className="space-y-0.5">
-          <dt className="terminal-label text-[10px] text-amber-300">Mug / Drop</dt>
+          <dt className="terminal-label text-amber-300">Mug / Drop</dt>
           <dd className="flex flex-wrap gap-1">
             {card.mustMugOrDrop.map(entry => (
-              <span
-                key={entry}
-                className="junction-slot border-amber-600/55 bg-amber-950/40 text-amber-200"
-              >
+              <Badge key={entry} variant="slate">
                 {entry}
-              </span>
+              </Badge>
             ))}
           </dd>
         </div>

@@ -179,51 +179,14 @@ function renderInline(text: string) {
 
 // ─── Tag pills ────────────────────────────────────────────────────────────────
 
-const SPELL_COLORS: Record<string, string> = {
-  fire: 'bg-orange-950/50 border-orange-700/40 text-orange-300',
-  fira: 'bg-orange-950/50 border-orange-700/40 text-orange-300',
-  firaga: 'bg-orange-950/50 border-orange-700/40 text-orange-300',
-  blizzard: 'bg-sky-950/50 border-sky-700/40 text-sky-300',
-  blizzara: 'bg-sky-950/50 border-sky-700/40 text-sky-300',
-  blizzaga: 'bg-sky-950/50 border-sky-700/40 text-sky-300',
-  thunder: 'bg-yellow-950/50 border-yellow-700/40 text-yellow-300',
-  thundara: 'bg-yellow-950/50 border-yellow-700/40 text-yellow-300',
-  thundaga: 'bg-yellow-950/50 border-yellow-700/40 text-yellow-300',
-  water: 'bg-cyan-950/50 border-cyan-700/40 text-cyan-300',
-  flare: 'bg-rose-950/50 border-rose-700/40 text-rose-300',
-  ultima: 'bg-purple-950/50 border-purple-700/40 text-purple-200',
-  meteor: 'bg-pink-950/50 border-pink-700/40 text-pink-300',
-  holy: 'bg-yellow-100/10 border-yellow-200/20 text-yellow-100',
-  aura: 'bg-teal-950/50 border-teal-600/40 text-teal-300',
-  cure: 'bg-emerald-950/50 border-emerald-700/40 text-emerald-300',
-  cura: 'bg-emerald-950/50 border-emerald-700/40 text-emerald-300',
-  curaga: 'bg-emerald-950/50 border-emerald-700/40 text-emerald-300',
-  death: 'bg-slate-900/80 border-slate-600/60 text-slate-300',
-  bio: 'bg-green-950/50 border-green-700/40 text-green-300',
-  demi: 'bg-neutral-900/60 border-neutral-600/40 text-neutral-300',
-  gravity: 'bg-neutral-900/60 border-neutral-600/40 text-neutral-300',
-  pain: 'bg-purple-950/50 border-purple-700/40 text-purple-300',
-  meltdown: 'bg-red-950/60 border-red-700/40 text-red-300',
-  triple: 'bg-violet-950/50 border-violet-600/40 text-violet-200',
-  double: 'bg-indigo-950/50 border-indigo-700/40 text-indigo-300',
-}
+const SPELL_PILL_VARIANTS = {
+  draw: 'sky',
+  mug:  'slate',
+  gf:   'amber',
+} as const
 
 function SpellPill({ name, variant = 'draw' }: { name: string; variant?: 'draw' | 'mug' | 'gf' }) {
-  const key = name.toLowerCase().replace(/[^a-z]/g, '')
-  const spellColor = SPELL_COLORS[key]
-  const fallbacks = {
-    draw: 'bg-violet-950/40 border-violet-700/40 text-violet-200',
-    mug:  'bg-amber-950/40 border-amber-700/40 text-amber-200',
-    gf:   'bg-emerald-950/40 border-emerald-700/40 text-emerald-200',
-  }
-  return (
-    <span className={cn(
-      'junction-slot',
-      spellColor ?? fallbacks[variant]
-    )}>
-      {name}
-    </span>
-  )
+  return <Badge variant={SPELL_PILL_VARIANTS[variant]}>{name}</Badge>
 }
 
 // ─── Refinement chain renderer ────────────────────────────────────────────────

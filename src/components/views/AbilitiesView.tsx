@@ -151,12 +151,12 @@ const CATEGORIES: Record<AbilityCategory, AbilityDef[]> = {
 // ─── Colors ────────────────────────────────────────────────────────────────────
 
 const CATEGORY_COLORS: Record<AbilityCategory, { tab: string; badge: string; dot: string }> = {
-  Junction:  { tab: 'text-sky-400',     badge: 'bg-sky-900/40 text-sky-300 border-sky-700/50',         dot: 'bg-sky-500' },
-  Command:   { tab: 'text-rose-400',    badge: 'bg-rose-900/40 text-rose-300 border-rose-700/50',       dot: 'bg-rose-500' },
-  Character: { tab: 'text-teal-400',    badge: 'bg-teal-900/40 text-teal-300 border-teal-700/50',       dot: 'bg-teal-500' },
-  GF:        { tab: 'text-violet-400',  badge: 'bg-violet-900/40 text-violet-300 border-violet-700/50', dot: 'bg-violet-500' },
-  Menu:      { tab: 'text-amber-400',   badge: 'bg-amber-900/40 text-amber-300 border-amber-700/50',    dot: 'bg-amber-500' },
-  Party:     { tab: 'text-emerald-400', badge: 'bg-emerald-900/40 text-emerald-300 border-emerald-700/50', dot: 'bg-emerald-500' },
+  Junction:  { tab: 'text-sky-400',     badge: 'bg-sky-950/35 text-sky-200/90 border-sky-500/25',      dot: 'bg-sky-500' },
+  Command:   { tab: 'text-rose-400',    badge: 'bg-slate-800/45 text-slate-300 border-slate-600/40',   dot: 'bg-rose-500' },
+  Character: { tab: 'text-teal-400',    badge: 'bg-sky-950/35 text-sky-200/90 border-sky-500/25',      dot: 'bg-teal-500' },
+  GF:        { tab: 'text-violet-400',  badge: 'bg-amber-950/35 text-amber-200/90 border-amber-500/30', dot: 'bg-violet-500' },
+  Menu:      { tab: 'text-amber-400',   badge: 'bg-amber-950/35 text-amber-200/90 border-amber-500/30', dot: 'bg-amber-500' },
+  Party:     { tab: 'text-emerald-400', badge: 'bg-slate-800/45 text-slate-300 border-slate-600/40',   dot: 'bg-emerald-500' },
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────

@@ -191,7 +191,7 @@ export function ContextPanel({
                         <span className={cn('text-xs font-medium leading-tight', done ? 'line-through text-slate-400' : labelColor)}>
                           {cp.label}
                         </span>
-                        <RecoveryBadge info={getCheckpointRecoveryInfo(cp)} className="text-[9px]" />
+                        <RecoveryBadge info={getCheckpointRecoveryInfo(cp)} />
                       </div>
                       <p className="text-[10px] leading-relaxed text-slate-400 break-words [overflow-wrap:anywhere]">{cp.description}</p>
                     </div>

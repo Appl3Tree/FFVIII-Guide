@@ -628,7 +628,7 @@ export default function App() {
 
         {/* Column 2 (Desktop + Mobile): PS1 FFVIII HELP Bar, open <main> stage & bottom Location Strip */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:gap-[3px]">
-          <header className="ff8-menu-plate relative z-40 shrink-0 border-x-0 border-t-0 lg:border-2">
+          <header className="ff8-menu-plate relative z-40 shrink-0 border-x-0 border-t-0 lg:border">
             {/* Iconic PS1 FFVIII HELP Masthead */}
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-3.5">
               <div className="flex min-w-0 items-center gap-2">

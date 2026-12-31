@@ -19,22 +19,22 @@
   --surface-panel: #2b2e35;
   --surface-inset: #191b20;
 
-  /* Authentic PS1 / Remastered FFVIII metallic silver-slate bevel system */
-  --metal-lip: #bfc5d0;
-  --metal-inner-hi: rgba(240, 244, 252, 0.18);
-  --metal-inner-lo: rgba(6, 7, 10, 0.62);
-  --metal-edge: #15171c;
-  --metal-border-subtle: #4c515d;
-  --metal-seam: #050608;
-  --metal-start: #3c3f49;
-  --metal-mid: #4f535f;
-  --metal-end: #3d414b;
-  --plate-start: #262930;
-  --plate-mid: #32363f;
-  --plate-end: #292c34;
-  --control-edge: #7b8291;
-  --menu-text-shadow: 1px 1px 0 rgba(5, 6, 9, 0.94);
-  --tag-text-shadow: 1px 1px 0 #06070a, -1px 0 0 #06070a, 0 -1px 0 #06070a, 1px 0 0 #06070a;
+  /* Calm PS1 / Remastered FFVIII metallic silver-slate hairline system */
+  --metal-lip: #6e7685;
+  --metal-inner-hi: rgba(240, 244, 252, 0.08);
+  --metal-inner-lo: rgba(6, 7, 10, 0.28);
+  --metal-edge: #1c1f26;
+  --metal-border-subtle: #454a56;
+  --metal-seam: #0d0f14;
+  --metal-start: #363943;
+  --metal-mid: #434753;
+  --metal-end: #373a44;
+  --plate-start: #25282f;
+  --plate-mid: #2d313a;
+  --plate-end: #272a32;
+  --control-edge: #6b7280;
+  --menu-text-shadow: 0 1px 1px rgba(5, 6, 9, 0.45);
+  --tag-text-shadow: none;
 
   /* FFVIII Balamb Garden & Amano crimson-ember accents */
   --seed-crimson: #dc2644;
@@ -82,21 +82,21 @@ html.light {
   --surface-panel: #eceef2;
   --surface-inset: #e2e6ed;
 
-  --metal-lip: #ffffff;
-  --metal-inner-hi: rgba(255, 255, 255, 0.88);
-  --metal-inner-lo: rgba(51, 61, 77, 0.25);
-  --metal-edge: #656e7d;
-  --metal-border-subtle: #9ba4b4;
-  --metal-seam: #9ea7b6;
-  --metal-start: #d8dde6;
-  --metal-mid: #eef0f4;
-  --metal-end: #cdd4df;
+  --metal-lip: #d6dce6;
+  --metal-inner-hi: rgba(255, 255, 255, 0.55);
+  --metal-inner-lo: rgba(51, 61, 77, 0.12);
+  --metal-edge: #9aa3b2;
+  --metal-border-subtle: #b2bac7;
+  --metal-seam: #b6bfcd;
+  --metal-start: #dde2ea;
+  --metal-mid: #eceff4;
+  --metal-end: #d6dce6;
   --plate-start: #f6f5f1;
   --plate-mid: #eceef2;
-  --plate-end: #e3e6ed;
-  --control-edge: #5d6777;
-  --menu-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
-  --tag-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92);
+  --plate-end: #e5e8ef;
+  --control-edge: #687385;
+  --menu-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  --tag-text-shadow: none;
 
   --seed-crimson: #be123c;
   --seed-gold: #9a6700;
@@ -218,36 +218,25 @@ html:root :focus-visible {
     background-color: var(--metal-seam);
   }
 
-  /* Primary PS1 FFVIII metallic silver-slate / parchment-silver 3D bevelled plate */
+  /* Primary PS1 FFVIII metallic silver-slate / parchment-silver plate with clean 1px hairline */
   .junction-window {
     background: linear-gradient(104deg, var(--plate-start) 0%, var(--plate-mid) 52%, var(--plate-end) 100%);
-    border: 2px solid;
-    border-color: var(--metal-lip) var(--metal-edge) var(--metal-edge) var(--metal-lip);
+    border: 1px solid var(--metal-border-subtle);
     border-radius: 0;
-    box-shadow:
-      inset 1px 1px 0 var(--metal-inner-hi),
-      inset -1px -1px 0 var(--metal-inner-lo),
-      0 0 0 1px var(--metal-seam);
   }
 
-  /* Brighter iconic PS1 FFVIII menu chrome plate (HELP bar, COMMAND list, Location, SeeD Telemetry) */
+  /* Iconic PS1 FFVIII menu chrome plate (HELP bar, COMMAND list, Location, SeeD box) */
   .ff8-menu-plate {
     background: linear-gradient(96deg, var(--metal-start) 0%, var(--metal-mid) 56%, var(--metal-end) 100%);
-    border: 2px solid;
-    border-color: var(--metal-lip) var(--metal-edge) var(--metal-edge) var(--metal-lip);
+    border: 1px solid var(--metal-border-subtle);
     border-radius: 0;
-    box-shadow:
-      inset 1px 1px 0 var(--metal-inner-hi),
-      inset -1px -1px 0 var(--metal-inner-lo);
   }
 
   /* Recessed gunmetal/parchment data slot */
   .junction-inset {
     background-color: var(--surface-inset);
-    border: 1px solid;
-    border-color: var(--metal-edge) var(--metal-border-subtle) var(--metal-border-subtle) var(--metal-edge);
+    border: 1px solid var(--metal-border-subtle);
     border-radius: 0;
-    box-shadow: inset 1px 1px 0 var(--metal-seam);
   }
 
   .terminal-chrome {
@@ -255,27 +244,16 @@ html:root :focus-visible {
     border-color: var(--metal-border-subtle);
   }
 
-  /* Bevelled metallic title strip with crisp FFVIII crimson-gold-navy SeeD ribbon */
+  /* Calm metallic title strip */
   .junction-titlebar {
     position: relative;
     border-bottom: 1px solid var(--metal-border-subtle);
     background: linear-gradient(96deg, var(--metal-start) 0%, var(--metal-mid) 54%, var(--metal-end) 100%);
-    box-shadow:
-      inset 0 1px 0 var(--metal-inner-hi),
-      inset 0 -1px 0 var(--metal-inner-lo);
-  }
-  .junction-titlebar::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 4px;
-    background: linear-gradient(var(--seed-crimson) 0 50%, var(--seed-gold) 50% 70%, var(--seed-navy) 70%);
-    pointer-events: none;
   }
 
-  /* Signature PS1 FFVIII micro-embossed uppercase plate header tag (HELP, COMMAND, STATUS, SeeD) */
+  /* Signature PS1 FFVIII uppercase plate header tag (HELP, COMMAND, STATUS, SeeD) */
   .ff8-plate-tag {
-    @apply font-mono text-[10px] font-bold uppercase tracking-[0.14em] leading-none;
+    @apply font-mono text-[11px] font-bold uppercase tracking-[0.12em] leading-none;
     color: var(--ink);
     text-shadow: var(--tag-text-shadow);
   }
@@ -385,7 +363,7 @@ html:root :focus-visible {
       linear-gradient(104deg, var(--plate-start) 0%, var(--plate-mid) 56%, var(--plate-end) 100%);
   }
 
-  /* Machined PS1 bevelled metallic buttons */
+  /* Machined PS1 metallic buttons */
   .junction-button,
   .junction-button-primary,
   .hub-return {
@@ -393,14 +371,12 @@ html:root :focus-visible {
     color: var(--ink);
     text-shadow: var(--menu-text-shadow);
     background: linear-gradient(180deg, var(--metal-mid) 0%, var(--metal-start) 100%);
-    border: 1px solid;
-    border-color: var(--metal-lip) var(--metal-edge) var(--metal-edge) var(--metal-lip);
+    border: 1px solid var(--metal-border-subtle);
     border-radius: 0;
-    box-shadow: inset 1px 1px 0 var(--metal-inner-hi), inset -1px -1px 0 var(--metal-inner-lo);
   }
   .junction-button-primary,
   .hub-return {
-    border-color: var(--metal-lip) var(--seed-crimson) var(--seed-crimson) var(--metal-lip);
+    border-color: color-mix(in srgb, var(--seed-crimson) 65%, var(--metal-border-subtle));
     background: linear-gradient(180deg, var(--metal-mid) 0%, var(--plate-start) 100%);
   }
   .junction-button:hover,
@@ -449,19 +425,20 @@ html:root :focus-visible {
   }
 
   .junction-slot {
-    @apply inline-flex min-w-0 max-w-full items-baseline gap-1 px-1.5 py-0.5 font-mono text-[10px] font-medium leading-tight;
+    @apply inline-flex min-w-0 max-w-full items-baseline gap-1 px-1.5 py-0.5 font-mono text-[11px] font-medium leading-tight;
     background-color: var(--surface-inset);
     border: 1px solid var(--metal-border-subtle);
     border-radius: 0;
-    box-shadow: inset 1px 1px var(--metal-seam);
     overflow-wrap: anywhere;
     text-transform: uppercase;
   }
   .junction-slot::before {
     content: '[' / '';
+    opacity: 0.6;
   }
   .junction-slot::after {
     content: ']' / '';
+    opacity: 0.6;
   }
   .junction-check {
     display: grid;
@@ -470,7 +447,6 @@ html:root :focus-visible {
     border-radius: 0;
     color: var(--seed-metal-ink);
     background-color: var(--surface-inset);
-    box-shadow: inset 1px 1px var(--metal-seam);
   }
   .peer:checked + .junction-check {
     background-color: var(--seed-crimson);
@@ -485,12 +461,12 @@ html:root :focus-visible {
 
   .seed-meter {
     --meter-color: var(--seed-crimson);
-    --meter-fill: repeating-linear-gradient(90deg, var(--meter-color) 0 6px, var(--surface-inset) 6px 7px);
+    --meter-fill: linear-gradient(90deg, color-mix(in srgb, var(--meter-color) 80%, var(--surface-inset)) 0%, var(--meter-color) 100%);
     display: block;
     appearance: none;
     width: 100%;
-    height: 0.45rem;
-    border: 1px solid var(--control-edge);
+    height: 0.4rem;
+    border: 1px solid var(--metal-border-subtle);
     border-radius: 0;
     background-color: var(--surface-inset);
     color: var(--meter-color);
@@ -516,7 +492,6 @@ html:root :focus-visible {
     border-right: 1px solid var(--metal-border-subtle);
     border-bottom: 1px solid var(--metal-border-subtle);
     border-radius: 0;
-    box-shadow: inset 0 1px var(--metal-seam);
   }
 
   /* Responsive bottom navigation switching (<1024px) */
@@ -540,15 +515,18 @@ html:root :focus-visible {
   }
 }
 
-  /* Phase 5 Companion Gate & Boss Quick-Card chrome (zero inline styles) */
+  /* Phase 5 Moment Cards: Pre-Cutoff Gate & Boss Quick-Card chrome (zero inline styles) */
   .ff8-gate-safe {
-    border-color: rgba(52, 211, 153, 0.72) rgba(16, 185, 129, 0.55) rgba(16, 185, 129, 0.55) rgba(52, 211, 153, 0.72);
+    border-color: rgba(52, 211, 153, 0.42);
+    border-left: 3px solid rgba(52, 211, 153, 0.72);
   }
   .ff8-gate-blocked {
-    border-color: rgba(251, 191, 36, 0.75) rgba(180, 83, 9, 0.65) rgba(180, 83, 9, 0.65) rgba(251, 191, 36, 0.75);
+    border-color: rgba(251, 191, 36, 0.45);
+    border-left: 3px solid var(--seed-gold);
   }
   .ff8-boss-quickcard {
-    border-color: rgba(244, 63, 94, 0.55) var(--metal-edge) var(--metal-edge) rgba(244, 63, 94, 0.55);
+    border-color: rgba(220, 38, 68, 0.45);
+    border-left: 3px solid var(--seed-crimson);
   }
   .ff8-companion-sticky {
     position: sticky;
