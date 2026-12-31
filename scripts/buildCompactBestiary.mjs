@@ -198,7 +198,7 @@ const extraNotes = {
   dummy: ['Unused debug enemy. It does not appear in normal gameplay.'],
   elnoyle: ['After the Lunar Cry, speak to the dark figure on the Esthar City overpass to fight a fixed encounter. Leave and re-enter the screen to repeat it. Defeat Elnoyle without Mug at Lv. 40+ to farm Energy Crystals.'],
   catoblepas: ['Natural encounter cap: Lv. 57 (38,500 HP). Levels 58–100 are theoretical stat values.'],
-  fujin: ['Fujin only uses Aero and Tornado before Pandemona is drawn.'],
+  'bgh251f2-from-missile-base': ['Earn 20 AP from the machine only if you reduce it to 0 HP before it self-destructs.'], fujin: ['Fujin only uses Aero and Tornado before Pandemona is drawn.'],
   minotaur: ['Mad Cow Special is used only while both Sacred and Minotaur are alive.'],
   sacred: ['Mad Cow Special is used only while both Sacred and Minotaur are alive.'],
   thrustaevis: ['Weak to Wind at Lv. 1–19, immune at Lv. 20–29, and absorbs Wind (−100% damage) at Lv. 30+.'],
@@ -333,7 +333,7 @@ const rematches = {
     imageId: 'raijin', location: 'Balamb Hotel', elements: { poison: 150, thunder: -100 },
     stats: fullStats(p(0, 400, 0), q(8, 5, 260, 110), q(4.5, 10, 400, 8), l(4, 2, 2, 40), l(4, 0, 0, 1), l(3, 10, 0, 6), l(10, 20, 0, 2)),
     statusHitRates: statuses([0, 0, 0, 60, 20, 0, 0, 60, 100, 60, 0, 100, 100, 0, 0, 0, 40, 0, 0, 0, 0, 0, 100]),
-    attacks: ['Strike', 'Raijin Special', 'Hi-Potion'], notes: ['The battle rewards Combat King 002.'],
+    attacks: ['Strike', 'Raijin Special', 'Hi-Potion'], notes: ['Fujin drops Combat King 002, awarded at the end of the battle.'],
   },
   'raijin-3': {
     imageId: 'raijin', location: 'Lunatic Pandora', elements: { poison: 150, thunder: -100 },

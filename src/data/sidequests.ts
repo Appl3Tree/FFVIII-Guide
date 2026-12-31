@@ -657,7 +657,7 @@ export const SIDEQUESTS: Sidequest[] = [
     summary: 'Clear the timed Odin route and the Tonberry King chain in Centra Ruins.',
     rewards: ['Odin', 'Tonberry GF', 'Odin Card', 'Royal Crown', 'Tonberry shop/menu abilities'],
     route: [
-      'Lower Ruins (Tonberry): Fight uncarded **Tonberries** (around 20 kills; never Card them, as carded kills do not count). Each gives 1 AP and 0 EXP. Exit and re-enter the ruins whenever needed to save and reset the 20-minute Odin timer without resetting your Tonberry kill count.',
+      'Lower Ruins (Tonberry): Defeat **Tonberries** without using Card. Tonberry King appears after a kill once you meet the threshold for that encounter: **20 kills** in scene 0236 or **50 kills** in scene 0237. Each gives 1 AP and 0 EXP. Exit and re-enter the ruins whenever needed to save and reset the 20-minute Odin timer without resetting your Tonberry kill count.',
       'Defeat **Tonberry King** when he appears at the end of a Tonberry fight to obtain **Tonberry GF** and a guaranteed **Royal Crown** drop. Prioritize learning Familiar, Haggle, Sell-High, and Call Shop.',
       'Upper Ruins (Odin): Ride the fifth lower screen’s lift upward, immediately climb the **left ladder** to the top, go through the door, and inspect the **orb**.',
       'Climb back down, inspect the newly glowing **altar** to reveal a hidden staircase, and climb the new stairs to the top.',
@@ -679,7 +679,7 @@ export const SIDEQUESTS: Sidequest[] = [
         label: 'Centra Ruins: Tonberry & ordered Odin statue route',
         summary: 'Fight Tonberries on the lower floors to recruit Tonberry. If you want Odin too, follow the statue puzzle upstairs.',
         route: [
-          'Defeat around 20 Tonberries without turning them into cards. Leave and re-enter to reset the 20-minute timer if needed; your wins carry over. Defeat Tonberry King for Tonberry and a Royal Crown.',
+          'Defeat Tonberries without turning them into cards. The King needs 20 kills in the first encounter (0236) or 50 in the second (0237). Leave and re-enter to reset the 20-minute timer if needed; your wins carry over. Defeat Tonberry King for Tonberry and a Royal Crown.',
           'For Odin, take the lift on the fifth screen. Climb the left ladder and examine the orb. Climb back down, examine the glowing altar, and go up the stairs that appear.',
           'Climb the left ladder, take the eye out of the first statue, then go back down and up the stairs to the higher statue. Put the eye in that statue and write down its code.',
           'Return to the first statue, put both eyes in it, and enter the code. Equip Draw to take Triple and Mug if you want the Luck-J Scroll. Defeat Odin before the timer runs out.',
@@ -933,7 +933,7 @@ export const SIDEQUESTS: Sidequest[] = [
       'Equip **Enc-None**. At **Obel Lake** (north of Timber), examine the small peninsula and **hum** repeatedly until the shadow asks you to find **Mr. Monkey**.',
       'Throw rocks into Obel Lake until the message reads **“The rock skipped many many times.”** Then find **Mr. Monkey** in the forest west of Dollet and throw rocks at him until he throws back the first lettered rock.',
       'Return to the shadow at Obel Lake for the remaining clues. Collect the other three lettered rocks at the small island east of Timber’s **Mandy Beach**, **Balamb Beach**, and the **Monterosa Plateau** waterfall nest (fight 2× Thrustaevis or leave and re-enter until they depart).',
-      'Return to the shadow with all four rocks to spell **MORDRED PLAINS HAS TREASURE**.',
+      'Return to the shadow with all four Mysterious Stones (reported; not confirmed across all versions) to spell **MORDRED PLAINS HAS TREASURE**.',
       'Fly to **Mordred Plains** north of Esthar. Red rocks always lie — go in the opposite direction they state (on Remastered, rotate the camera with **L1/R1** to face a compass direction so D-pad directions align). When a red rock says **“The treasure’s not here!”**, examine that exact spot again for **Three Stars**.',
       'Fly to **Eldbeak Peninsula** on the northern Trabia coast and inspect the pillar for the coded Minde Island clue (remove **TIME** and **OFF** to read **TREASURE AT MINDE ISLAND**).',
       'Fly to **Minde Island** southwest of Esthar and examine near the island’s center until you find the **Luck-J Scroll** (completing the Obel Lake Secret achievement).',

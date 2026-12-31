@@ -2172,7 +2172,7 @@ export const PRE_CUTOFF_GATES: readonly PreCutoffGateDefinition[] = [
   {
     id: 'gate-d2-balamb-hotel', chapterId: 'd2-return-to-balamb', afterParagraph: 7,
     shortLabel: 'Disc 2 · Balamb Hotel', title: 'Before defeating Fujin and Raijin',
-    cutoffSummary: 'Draw Pandemona from Fujin. The guaranteed Combat King 002 is awarded after this fight.',
+    cutoffSummary: 'Draw Pandemona from Fujin. She drops Combat King 002, awarded after the fight.',
     checkpointIds: ['miss-pandemona'],
   },
   {
