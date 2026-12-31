@@ -144,7 +144,7 @@ export function InlineGFDossier({
       >
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           <Sparkles size={12} className="shrink-0 text-violet-300" aria-hidden="true" />
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-violet-300">GF Dossier</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-violet-300">Guardian Force</span>
           <span className="font-semibold text-slate-100">{gf.name}</span>
           {showElement && <Badge variant={elemVariant}>{gf.element}</Badge>}
           {obtained && <Badge variant="emerald">Obtained</Badge>}
@@ -180,7 +180,7 @@ export function InlineGFDossier({
               {gf.attack}
             </p>
             <p className="leading-relaxed text-slate-300 break-words [overflow-wrap:anywhere]">
-              <span className="font-medium text-slate-400">Location & Mechanic: </span>
+              <span className="font-medium text-slate-400">Where to get it: </span>
               {gf.location.replace(/^\d+[.)]\s*/, '').trim()}
             </p>
           </div>
@@ -195,7 +195,7 @@ export function InlineGFDossier({
           {abilities.length > 0 ? (
             <div>
               <p className="mb-1.5 text-[11px] font-medium text-slate-400">
-                Abilities {onToggleGFAbility ? '(click to toggle learned)' : ''}
+                {onToggleGFAbility ? 'Check off learned abilities' : 'Abilities'}
               </p>
               <div className="grid max-h-52 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
                 {abilities.map(ab => {
@@ -243,7 +243,7 @@ export function InlineGFDossier({
             </div>
           ) : (
             <p className="rounded border border-slate-800/70 bg-slate-900/40 px-2.5 py-1.5 text-[11px] text-slate-400">
-              Non-junctionable GF — appears automatically in battle with no learnable ability list.
+              You can't equip this Guardian Force or teach it abilities.
             </p>
           )}
         </div>
@@ -289,7 +289,7 @@ export function InlineCardDossier({
       >
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           <CreditCard size={12} className="shrink-0 text-indigo-300" aria-hidden="true" />
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-indigo-300">Card Dossier</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-indigo-300">Card Details</span>
           <span className="font-semibold text-slate-100">{card.name}</span>
           <Badge variant={CARD_TYPE_VARIANTS[card.type]}>L{card.level} {CARD_TYPE_LABELS[card.type]}</Badge>
           <span className="font-mono text-[10px] text-teal-300">
@@ -330,7 +330,7 @@ export function InlineCardDossier({
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                 <span>
-                  Ranks (T/L/R/B): <strong className="font-mono text-teal-300">{formatCardRank(card.top)} / {formatCardRank(card.left)} / {formatCardRank(card.right)} / {formatCardRank(card.bottom)}</strong>
+                  Ranks (top, left, right, bottom): <strong className="font-mono text-teal-300">{formatCardRank(card.top)} / {formatCardRank(card.left)} / {formatCardRank(card.right)} / {formatCardRank(card.bottom)}</strong>
                 </span>
               </div>
               {locationText && (
@@ -392,7 +392,7 @@ export function InlineItemDossier({
       >
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           <Package size={12} className="shrink-0 text-emerald-300" aria-hidden="true" />
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">Item Dossier</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">Item Details</span>
           <span className="font-semibold text-slate-100">{item.name}</span>
           {item.section && <Badge variant="slate">{item.section}</Badge>}
           {item.buy != null && (
@@ -562,7 +562,7 @@ export function InlineCalloutDossiers({
 
   if (matchedGFs.length) {
     return (
-      <div className="space-y-1.5" aria-label="Inline GF dossiers">
+      <div className="space-y-1.5" aria-label="Guardian Force details">
         {matchedGFs.map(gf => (
           <InlineGFDossier
             key={gf.id}
@@ -579,7 +579,7 @@ export function InlineCalloutDossiers({
 
   if (matchedCards.length) {
     return (
-      <div className="space-y-1.5" aria-label="Inline Triple Triad card dossiers">
+      <div className="space-y-1.5" aria-label="Triple Triad card details">
         {matchedCards.map(card => (
           <InlineCardDossier
             key={card.id}
@@ -597,7 +597,7 @@ export function InlineCalloutDossiers({
 
   if (matchedItems.length) {
     return (
-      <div className="space-y-1.5" aria-label="Inline item dossiers">
+      <div className="space-y-1.5" aria-label="Item details">
         {matchedItems.map(item => (
           <InlineItemDossier
             key={item.id}

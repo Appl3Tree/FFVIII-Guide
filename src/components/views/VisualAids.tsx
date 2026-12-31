@@ -75,7 +75,7 @@ export function contextualVisualAidPlacement(chapterId: string, paragraphText: s
   if (
     chapterId === 'd4-ultimecia-castle' &&
     (
-      hasCalloutTitle(paragraphText, 'Ultimecia’s Castle — seals, keys & fallback GFs') ||
+      hasCalloutTitle(paragraphText, 'Ultimecia’s Castle — seals, keys & missed Guardian Forces') ||
       (paragraphText.includes('Treasure Vault Key') && paragraphText.includes('2 → 3 → 1 → 4'))
     )
   ) return 'after'
@@ -1029,13 +1029,13 @@ export function ContextualVisualAid({ chapterId, paragraphText }: InlineAidProps
   }
 
   if (chapterId === 'd4-ultimecia-castle') {
-    if (hasCalloutTitle(paragraphText, 'Ultimecia’s Castle — seals, keys & fallback GFs')) {
+    if (hasCalloutTitle(paragraphText, 'Ultimecia’s Castle — seals, keys & missed Guardian Forces')) {
       return (
         <div className="space-y-3">
           <UltimeciaCastlePlanner />
           <InlineImagePanel
             title="Castle Entry"
-            subtitle="Orient yourself before the first guardian and party-switch routing starts."
+            subtitle="Find the entrance before splitting into two parties and facing the first guardian."
             images={[
               { src: namedGuideImage('ultimecia-castle', 'castle-exterior-entry.png'), alt: 'Ultimecia Castle exterior view', caption: 'Castle exterior and entry', wide: true },
             ]}

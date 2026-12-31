@@ -22,13 +22,13 @@ const choices: Array<{
   {
     id: 'cloud',
     label: 'Keep Cloud',
-    description: 'Use your Firebase save locally without overwriting cloud data.',
+    description: 'Use the progress from your cloud account on this device.',
     icon: <Cloud size={14} />,
   },
   {
     id: 'local',
     label: 'Keep Local',
-    description: 'Replace your cloud save with this browser’s progress.',
+    description: 'Replace your cloud progress with what’s saved on this device.',
     icon: <HardDrive size={14} />,
   },
   {
@@ -163,14 +163,14 @@ export function SyncConflictModal({ conflict, formatLabel, onResolve }: Props) {
             Choose progress source
           </h2>
           <p id={descId} className="mt-1 max-w-[70ch] text-sm leading-relaxed text-slate-400">
-            Your browser and cloud saves do not match. Choose which progress to keep for this guide.
+            The progress on this device is different from the progress in your cloud account. Choose what to keep.
           </p>
         </header>
 
         <div className="mb-4 flex flex-wrap gap-2 text-xs">
           <span className="rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-slate-300">
             {hasCheckpointDiffs
-              ? `Checkpoints: ${sortedOnlyLocal.length} local-only, ${sortedOnlyCloud.length} cloud-only`
+              ? `Only checked on this device: ${sortedOnlyLocal.length} · Only checked in the cloud: ${sortedOnlyCloud.length}`
               : 'Checkpoints match'}
           </span>
           {conflict.notesDiffCount > 0 && (
@@ -180,7 +180,7 @@ export function SyncConflictModal({ conflict, formatLabel, onResolve }: Props) {
           )}
           {conflict.playerStateDiffs.length > 0 && (
             <span className="rounded-md border border-indigo-900/60 bg-indigo-950/30 px-2.5 py-1 text-indigo-200">
-              Player state: {conflict.playerStateDiffs.length} difference{conflict.playerStateDiffs.length === 1 ? '' : 's'}
+              Party progress: {conflict.playerStateDiffs.length} difference{conflict.playerStateDiffs.length === 1 ? '' : 's'}
             </span>
           )}
         </div>
@@ -238,12 +238,12 @@ export function SyncConflictModal({ conflict, formatLabel, onResolve }: Props) {
             {(conflict.notesDiffCount > 0 || conflict.playerStateDiffs.length > 0) && (
               <section className="rounded-lg border border-slate-800/80 bg-slate-900/40 p-3">
                 <h3 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  Notes &amp; player state differences
+                  Differences in notes and party progress
                 </h3>
                 <ul className="space-y-1 text-xs leading-relaxed text-slate-300">
                   {conflict.notesDiffCount > 0 && (
                     <li>
-                      Player notes: {conflict.notesDiffCount} differing note{conflict.notesDiffCount === 1 ? '' : 's'} (Merge preserves both separated by <code className="text-slate-200">---</code>).
+                      {conflict.notesDiffCount} note{conflict.notesDiffCount === 1 ? ' is' : 's are'} different. Merging keeps both versions in the same note, separated by a line.
                     </li>
                   )}
                   {conflict.playerStateDiffs.map(diff => (
@@ -254,8 +254,8 @@ export function SyncConflictModal({ conflict, formatLabel, onResolve }: Props) {
             )}
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <DifferenceList title="Only local" keys={sortedOnlyLocal} formatLabel={formatLabel} />
-              <DifferenceList title="Only cloud" keys={sortedOnlyCloud} formatLabel={formatLabel} />
+              <DifferenceList title="Only on this device" keys={sortedOnlyLocal} formatLabel={formatLabel} />
+              <DifferenceList title="Only in the cloud" keys={sortedOnlyCloud} formatLabel={formatLabel} />
             </div>
           </div>
         )}

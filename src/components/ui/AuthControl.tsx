@@ -15,12 +15,12 @@ export interface AuthControlProps {
 }
 
 const syncLabels: Record<SyncStatus, string> = {
-  local: 'Progress saved locally',
+  local: 'Saved on this device',
   'loading-cloud': 'Loading cloud progress',
-  syncing: 'Syncing to cloud',
-  saved: 'Cloud progress saved',
-  issue: 'Cloud sync issue',
-  conflict: 'Choose progress source',
+  syncing: 'Saving to your cloud account',
+  saved: 'Saved to your cloud account',
+  issue: 'Could not save to your cloud account',
+  conflict: 'Choose which progress to keep',
 }
 
 export function AuthControl({
@@ -57,13 +57,13 @@ export function AuthControl({
   const actionBusy = busy || signingOut
   const checkingAuth = tracker.authStatus === 'loading'
   const signInDisabled = actionBusy || checkingAuth
-  const label = signedIn ? tracker.user?.email ?? 'Signed in' : 'Progress saved locally'
-  const status = signedIn ? syncLabels[tracker.syncStatus] : checkingAuth ? 'Checking cloud account' : firebaseEnabled ? 'Sign in to sync' : 'Local only'
+  const label = signedIn ? tracker.user?.email ?? 'Signed in' : 'Saved on this device'
+  const status = signedIn ? syncLabels[tracker.syncStatus] : checkingAuth ? 'Checking your cloud account' : firebaseEnabled ? 'Sign in to save across devices' : 'On this device only'
   const tooltip = signedIn
-    ? 'Progress is stored in this browser and syncs to your Firebase account when connected.'
+    ? 'Your guide progress is saved on this device and shared with your cloud account when you’re online.'
     : firebaseEnabled
-      ? 'Progress is saved in this browser. Sign in to sync it across devices.'
-      : 'Progress is saved in this browser. Use a JSON backup to move it to another device.'
+      ? 'Your guide progress is saved on this device. Sign in to use it on other devices.'
+      : 'Your guide progress is saved on this device. Save a backup file to move it to another device.'
   const error = localError ?? tracker.authError
 
   useEffect(() => {
@@ -125,7 +125,7 @@ export function AuthControl({
     setLocalError(null)
     setNotice(null)
     if (!firebaseEnabled) {
-      setLocalError('Firebase is not configured for this build.')
+      setLocalError('Cloud sign-in is not available for this guide.')
       return
     }
     if (password.length < 6) {
@@ -149,7 +149,7 @@ export function AuthControl({
     setLocalError(null)
     setNotice(null)
     if (!firebaseEnabled) {
-      setLocalError('Firebase is not configured for this build.')
+      setLocalError('Cloud sign-in is not available for this guide.')
       return
     }
     if (!email.trim()) {
@@ -172,7 +172,7 @@ export function AuthControl({
     setLocalError(null)
     setNotice(null)
     if (!firebaseEnabled) {
-      setLocalError('Firebase is not configured for this build.')
+      setLocalError('Cloud sign-in is not available for this guide.')
       return
     }
     setBusy(true)
@@ -223,12 +223,12 @@ export function AuthControl({
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h2 id={titleId} className="text-sm font-semibold text-slate-100">
-              {signedIn ? 'Cloud progress account' : 'Sync progress'}
+              {signedIn ? 'Cloud account' : 'Sign in to save progress'}
             </h2>
             <p id={descId} className="mt-1 text-xs leading-relaxed text-slate-400">
               {signedIn
-                ? 'Signed in with Firebase cloud sync.'
-                : checkingAuth ? 'Checking your cloud sign-in…' : 'Sign in to sync your guide progress.'}
+                ? 'Save your guide progress across devices.'
+                : checkingAuth ? 'Checking your cloud account…' : 'Sign in to use your guide progress on other devices.'}
             </p>
           </div>
           <button
@@ -248,7 +248,7 @@ export function AuthControl({
               <div className="truncate font-medium text-slate-100">{label}</div>
               <div className="mt-0.5 text-slate-400">{status}</div>
               {tracker.syncStatus === 'issue' && (
-                <p className="mt-1 text-slate-400">Your progress stays in this browser. Reload the page or sign in again to reconnect safely.</p>
+                <p className="mt-1 text-slate-400">Your progress is saved on this device. Refresh the page or sign in again to reconnect.</p>
               )}
             </div>
 
@@ -271,7 +271,7 @@ export function AuthControl({
                   className="junction-button inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
                 >
                   <Download size={14} />
-                  Backup &amp; restore JSON
+                  Back up or restore progress
                 </button>
               )}
               <button
@@ -297,7 +297,7 @@ export function AuthControl({
                   mode === 'signin' ? 'bg-slate-700/80 text-slate-100' : 'text-slate-400 hover:text-slate-300',
                 )}
               >
-                Use existing
+                Sign in
               </button>
               <button
                 type="button"
@@ -383,7 +383,7 @@ export function AuthControl({
                   className="junction-button inline-flex min-h-11 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-0"
                 >
                   <Download size={14} />
-                  Backup &amp; restore JSON
+                  Back up or restore progress
                 </button>
               )}
             </div>
@@ -431,7 +431,7 @@ export function AuthControl({
               ? 'border-teal-700/45 bg-teal-950/20 text-teal-100 hover:border-teal-600/70'
               : 'border-slate-700/50 bg-slate-900/55 text-slate-300 hover:border-slate-600 hover:text-slate-100',
           )}
-          aria-label={signedIn ? 'Cloud progress account' : 'Open sign in dialog'}
+          aria-label={signedIn ? 'Cloud account' : 'Open sign in dialog'}
         >
           {tracker.syncStatus === 'syncing' || tracker.syncStatus === 'loading-cloud' || signingOut || checkingAuth
             ? <Loader2 size={13} className="shrink-0 animate-spin text-teal-300" />

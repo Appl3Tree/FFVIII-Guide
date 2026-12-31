@@ -414,9 +414,11 @@ describe('FFVIII Boss Quick-Cards, GuideView inline companion UI & Wake Lock', (
     })
 
     // Timber Pet Shop disclosure, Gerogero Boss Quick-Card, and Timber Pre-Cutoff Gate all render inline!
-    expect(host.querySelector('[data-testid="inline-shop-shop-stop-timber-pet"]')).not.toBeNull()
-    expect(host.textContent).toContain('Pet Pals Vol. 3')
-    expect(host.textContent).toContain('1,000 Gil')
+    const petShop = host.querySelector<HTMLDetailsElement>('[data-testid="inline-shop-shop-stop-timber-pet"]')!
+    expect(petShop.textContent).toContain('Pet Pals Vol. 3')
+    expect(petShop.textContent).toContain('1,000 Gil')
+    expect(petShop.textContent).toContain('Visit Timber Pet Shop')
+    expect(petShop.textContent).not.toMatch(/Call Shop|Familiar|Angelo Search/)
     expect(host.querySelector('[data-testid="boss-quick-card-enemy-gerogero"]')).not.toBeNull()
     expect(host.querySelector('[data-testid="pre-cutoff-gate-gate-d1-timber-deling"]')).not.toBeNull()
 

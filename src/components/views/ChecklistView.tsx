@@ -274,7 +274,7 @@ export function ChecklistView({
                 {summary.routePickupDone}<span className="text-slate-400 text-base">/{summary.routePickupTotal}</span>
               </div>
               <div className="terminal-label mt-0.5 text-[10px]">Shops &amp; Draw Points</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Local 100% route pickups</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Visits and pickups on the walkthrough</div>
               <ProgressBar
                 value={summary.routePickupTotal ? Math.round((summary.routePickupDone / summary.routePickupTotal) * 100) : 0}
                 color="teal"
@@ -302,7 +302,7 @@ export function ChecklistView({
       {playstyle === '100%' && onToggleRoutePickup && (
         <div className="junction-window overflow-hidden">
           <div className="junction-titlebar flex items-center justify-between gap-2 pl-4 pr-4 py-2.5">
-            <span className="ff8-plate-tag text-teal-200">TRUE 100% ROUTE PICKUPS · CALL-SHOP &amp; DRAW POINTS</span>
+            <span className="ff8-plate-tag text-teal-200">Shops, Draw Points &amp; Other Stops</span>
             <span className="font-mono text-xs tabular-nums text-slate-300">
               {summary.routePickupDone}/{summary.routePickupTotal}
             </span>

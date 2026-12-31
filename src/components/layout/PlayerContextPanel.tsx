@@ -30,6 +30,7 @@ interface Props {
   onToggleGFAbility: (gfId: string, abilityName: string) => void
   onToggleBlueMagic: (abilityId: string, next?: boolean) => void
   onSetProgressionChapter: (chapterId: string) => void
+  showBlueMagic?: boolean
 }
 
 type OpenPanel = 'party' | 'magic' | 'gf' | 'blue' | null
@@ -64,6 +65,7 @@ export function PlayerContextPanel({
   onToggleGFAbility,
   onToggleBlueMagic,
   onSetProgressionChapter,
+  showBlueMagic = true,
 }: Props) {
   const [openPanel, setOpenPanel] = useState<OpenPanel>(null)
   const [magicCharacterId, setMagicCharacterId] = useState(partyContext.activeCharacterIds[0] ?? characters[0]?.id ?? '')
@@ -199,13 +201,15 @@ export function PlayerContextPanel({
             icon={<JunctionRingIcon size={12} />}
             onClick={() => togglePanel('gf')}
           />
-          <ContextActionButton
-            active={openPanel === 'blue'}
-            label="Blue Magic"
-            detail={`${blueMagicToDo} to learn`}
-            icon={<BlueMagicWhipIcon size={12} />}
-            onClick={() => togglePanel('blue')}
-          />
+          {showBlueMagic && (
+            <ContextActionButton
+              active={openPanel === 'blue'}
+              label="Blue Magic"
+              detail={`${blueMagicToDo} to learn`}
+              icon={<BlueMagicWhipIcon size={12} />}
+              onClick={() => togglePanel('blue')}
+            />
+          )}
         </div>
 
         {openPanel === 'party' && (
@@ -327,7 +331,7 @@ export function PlayerContextPanel({
           </div>
         )}
 
-        {openPanel === 'blue' && (
+        {showBlueMagic && openPanel === 'blue' && (
           <div className="mt-2 border-t border-slate-800/80 pt-2">
             <BlueMagicTracker
               items={items}

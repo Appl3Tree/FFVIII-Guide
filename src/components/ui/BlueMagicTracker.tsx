@@ -25,6 +25,7 @@ export function BlueMagicLearnedToggle({
   onToggle,
   compact = false,
   sourceLabel,
+  showCardModNote = true,
 }: {
   ability: BlueMagicAbility
   itemName: string | null
@@ -32,6 +33,7 @@ export function BlueMagicLearnedToggle({
   onToggle: () => void
   compact?: boolean
   sourceLabel?: string
+  showCardModNote?: boolean
 }) {
   return (
     <div className={cn(
@@ -50,7 +52,7 @@ export function BlueMagicLearnedToggle({
         <p className="ml-[1.2rem] mt-0.5 text-[10px] leading-snug text-slate-500">
           {itemName ? <>Learned with: <span className="text-slate-300">{itemName}</span></> : 'Known by default'}
         </p>
-        {ability.cardModNote && (
+        {showCardModNote && ability.cardModNote && (
           <p className="ml-[1.2rem] mt-0.5 text-[10px] leading-snug text-slate-400">{ability.cardModNote}</p>
         )}
         {!compact && ability.tacticalOpportunity && (
@@ -125,7 +127,8 @@ export function BlueMagicConnections({
   onToggle,
   compact = true,
   sourceLabel,
-}: BlueMagicStateProps & { text: string; compact?: boolean; sourceLabel?: string }) {
+  showCardModNote = true,
+}: BlueMagicStateProps & { text: string; compact?: boolean; sourceLabel?: string; showCardModNote?: boolean }) {
   const references = useMemo(() => {
     const normalized = text.replace(/\s+/g, ' ')
     return BLUE_MAGIC.flatMap(ability => {
@@ -148,6 +151,7 @@ export function BlueMagicConnections({
           onToggle={() => onToggle(ability.id)}
           compact={compact}
           sourceLabel={sourceLabel}
+          showCardModNote={showCardModNote}
         />
       ))}
     </div>

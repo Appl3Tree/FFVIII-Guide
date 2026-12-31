@@ -617,7 +617,7 @@ export default function App() {
                 className="junction-button flex w-full items-center gap-2 px-2.5 py-1.5 text-xs"
               >
                 <Search size={12} aria-hidden="true" />
-                <span>Search archive…</span>
+                <span>Search guide…</span>
                 <kbd className="junction-inset ml-auto px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
                   ⌘K
                 </kbd>
@@ -708,7 +708,7 @@ export default function App() {
                   type="button"
                   onClick={() => setBackupOpen(true)}
                   aria-label="Backup and restore progress"
-                  title="Backup & Restore JSON"
+                  title="Back up or restore progress"
                   className="junction-button inline-flex min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 lg:h-8 lg:w-8 shrink-0 items-center justify-center p-0"
                 >
                   <Download size={15} aria-hidden="true" />
@@ -923,7 +923,7 @@ export default function App() {
           role="alert"
           className="mx-auto my-6 max-w-xl rounded-xl border border-rose-500/40 bg-rose-950/25 p-5 text-sm text-rose-200 space-y-3"
         >
-          <p>Could not load canonical encounter stats for {contextLabel}.</p>
+          <p>Could not load enemy stats for {contextLabel}.</p>
           <button
             type="button"
             onClick={retryBestiaryLoad}
@@ -936,7 +936,7 @@ export default function App() {
     }
     return (
       <div role="status" className="mx-auto my-6 max-w-xl rounded-xl border border-slate-700/60 bg-slate-900/40 p-5 text-sm text-slate-300">
-        Loading verified encounter data for {contextLabel}…
+        Loading enemy stats for {contextLabel}…
       </div>
     )
   }

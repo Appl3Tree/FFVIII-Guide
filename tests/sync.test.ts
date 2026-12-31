@@ -453,7 +453,7 @@ function backupFixture() {
   const readFile = async (text: Promise<string>) => {
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await act(async () => {
-      button('Upload JSON File').click()
+      button('Load Backup File').click()
       Object.defineProperty(input, 'files', { value: [{ size: 28, text: () => text }], configurable: true })
       input.dispatchEvent(new Event('change', { bubbles: true }))
     })
@@ -463,6 +463,20 @@ function backupFixture() {
 }
 
 describe('backup dialog session guards', () => {
+  it.each([
+    ['broken backup text', 'Try the original, unedited backup file.'],
+    ['{"guideSlug":"ff7","schemaVersion":2,"state":{}}', 'This backup belongs to a different guide.'],
+    ['{"guideSlug":"ff8","schemaVersion":99,"state":{}}', 'Try another backup made by this guide.'],
+    ['{"notes":[]}', 'This backup contains damaged data for notes.'],
+  ])('explains why a backup could not be loaded (%s)', async (text, guidance) => {
+    const backup = backupFixture()
+    await backup.show()
+    await backup.readFile(Promise.resolve(text))
+    const alert = document.querySelector('[role="alert"]')?.textContent
+    expect(alert).toContain(guidance)
+    expect(alert).not.toMatch(/JSON|schema|guideSlug/)
+  })
+
   it('drops old file reads and reset confirmations when changing accounts, without getting stuck busy', async () => {
     const backup = backupFixture()
     const oldRead = Promise.withResolvers<string>()
@@ -477,7 +491,7 @@ describe('backup dialog session guards', () => {
     expect(oldConfirmation.isConnected).toBe(false)
     expect(backup.resetAllProgress).not.toHaveBeenCalled()
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('account changed')
-    expect(button('Upload JSON File').disabled).toBe(false)
+    expect(button('Load Backup File').disabled).toBe(false)
 
     const nextRead = Promise.withResolvers<string>()
     await backup.readFile(nextRead.promise)
@@ -520,7 +534,7 @@ describe('backup dialog session guards', () => {
       } else await backup.show({ authGeneration: 2 })
       await act(async () => clipboard.reject(new DOMException('clipboard refused', 'NotAllowedError')))
       expect(document.querySelector('textarea[readonly]')).toBeNull()
-      expect(document.body.textContent).not.toContain('Clipboard access unavailable')
+      expect(document.body.textContent).not.toContain('Could not copy automatically')
       expect(button('Copy Backup Text').disabled).toBe(false)
     } finally {
       Reflect.deleteProperty(navigator, 'clipboard')
@@ -568,7 +582,7 @@ describe('account dialog credentials and feedback', () => {
     const tooltip = document.getElementById(info.getAttribute('aria-describedby')!)
     expect(tooltip?.getAttribute('role')).toBe('tooltip')
     expect(tooltip?.hidden).toBe(false)
-    expect(tooltip?.textContent).toContain('saved in this browser')
+    expect(tooltip?.textContent).toContain('saved on this device')
     await pressKey('Escape', info)
     expect(tooltip?.hidden).toBe(true)
   })

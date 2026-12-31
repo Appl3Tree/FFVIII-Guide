@@ -23,7 +23,7 @@ import {
   type InlineShopStop,
   type RecoveryInfo,
 } from '../../data/companionData'
-import type { PlaystyleMode, RecoveryStatus, ShopInventory } from '../../types'
+import type { Checkpoint, PlaystyleMode, RecoveryStatus, ShopInventory } from '../../types'
 import { Badge } from './Badge'
 import { Checkbox } from './Checkbox'
 import { DrawMagicIcon, MissableAlertIcon, TripleTriadCardIcon } from './GameIcons'
@@ -36,7 +36,7 @@ const RECOVERY_STYLES: Record<RecoveryStatus, { label: string; className: string
     className: 'bg-rose-950/50 text-rose-200 border-rose-500/40',
   },
   'recoverable-disc4': {
-    label: 'Disc 4 Recoverable',
+    label: 'Second Chance Later',
     className: 'bg-sky-950/35 text-sky-200/90 border-sky-500/25',
   },
   'recoverable-later': {
@@ -129,10 +129,13 @@ export function PlaystyleModeSelector({
 export function BossQuickCard({
   card,
   className,
+  mugAvailable = true,
 }: {
   card: BossQuickCardData
   className?: string
+  mugAvailable?: boolean
 }) {
+  const rewards = mugAvailable ? card.mustMugOrDrop : card.mustMugOrDrop.filter(entry => !/^Mug\b/i.test(entry))
   return (
     <section
       aria-label={`Boss quick-card for ${card.bossName}`}
@@ -200,16 +203,18 @@ export function BossQuickCard({
           </dd>
         </div>
 
-        <div className="space-y-0.5">
-          <dt className="terminal-label text-amber-300">Mug / Drop</dt>
-          <dd className="flex flex-wrap gap-1">
-            {card.mustMugOrDrop.map(entry => (
-              <Badge key={entry} variant="slate">
-                {entry}
-              </Badge>
-            ))}
-          </dd>
-        </div>
+        {rewards.length > 0 && (
+          <div className="space-y-0.5">
+            <dt className="terminal-label text-amber-300">{mugAvailable ? 'Mug / Drop' : 'Drops & Rewards'}</dt>
+            <dd className="flex flex-wrap gap-1">
+              {rewards.map(entry => (
+                <Badge key={entry} variant="slate">
+                  {entry}
+                </Badge>
+              ))}
+            </dd>
+          </div>
+        )}
 
         <div className="space-y-0.5 sm:col-span-2 border-t border-slate-800/70 pt-2">
           <dt className="terminal-label text-[10px] text-sky-300">Strategy</dt>
@@ -241,6 +246,8 @@ export function InlineShopDisclosure({
   onToggleRoutePickup,
   completedItems,
   onToggleItem,
+  checkpoints,
+  tonberryAvailable,
 }: {
   stop: InlineShopStop
   shops: ShopInventory[]
@@ -248,6 +255,8 @@ export function InlineShopDisclosure({
   onToggleRoutePickup: (id: string) => void
   completedItems: Record<string, boolean>
   onToggleItem: (id: string) => void
+  checkpoints: readonly Checkpoint[]
+  tonberryAvailable: boolean
 }) {
   const matchedShops = stop.shopIds
     .map(id => shops.find(shop => shop.id === id))
@@ -257,6 +266,11 @@ export function InlineShopDisclosure({
     .map(id => ROUTE_PICKUP_BY_ID.get(id))
     .filter((item): item is NonNullable<typeof item> => Boolean(item))
 
+  const visibleBuys = tonberryAvailable
+    ? stop.recommendedBuys
+    : stop.recommendedBuys.filter(buy => !buy.familiar)
+
+  const relatedCheckpoints = checkpoints.filter(cp => stop.linkedCheckpointIds?.includes(cp.id))
   const doneCount = pickups.filter(item => isRoutePickupComplete(item.id, checkedRoutePickups, completedItems)).length
 
   return (
@@ -267,7 +281,7 @@ export function InlineShopDisclosure({
       <summary className="junction-titlebar flex cursor-pointer list-none items-center justify-between gap-2 pl-4 pr-3 py-2.5 select-none">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <ShoppingBag size={14} className="shrink-0 text-emerald-300" aria-hidden="true" />
-          <span className="ff8-plate-tag text-emerald-200">SHOP &amp; CALL-SHOP</span>
+          <span className="ff8-plate-tag text-emerald-200">{tonberryAvailable ? 'SHOP & CALL SHOP' : 'TOWN SHOP'}</span>
           <span className="font-display text-sm font-semibold text-slate-100 break-words">
             {stop.title}
           </span>
@@ -288,7 +302,7 @@ export function InlineShopDisclosure({
             Location: {stop.location}
           </p>
           <p className="leading-relaxed text-slate-200">
-            <strong className="text-emerald-200">Call Shop:</strong> {stop.callShopNote}
+            <strong className="text-emerald-200">{tonberryAvailable ? 'Call Shop:' : 'Tip:'}</strong> {stop.callShopNote}
           </p>
         </div>
 
@@ -302,7 +316,7 @@ export function InlineShopDisclosure({
         <div className="space-y-1.5">
           <p className="terminal-label text-[10px] text-emerald-300">Recommended Buys</p>
           <div className="divide-y divide-slate-800/70 junction-inset">
-            {stop.recommendedBuys.map(buy => (
+            {visibleBuys.map(buy => (
               <div key={buy.item} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2">
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -323,7 +337,7 @@ export function InlineShopDisclosure({
         {pickups.length > 0 && (
           <div className="space-y-1.5">
             <p className="terminal-label text-[10px] text-amber-300">
-              Route Registration &amp; Buy Checklist (Local 100%)
+              Shop Checklist
             </p>
             <div className="divide-y divide-slate-800/70 junction-inset">
               {pickups.map(pickup => {
@@ -357,23 +371,24 @@ export function InlineShopDisclosure({
           </div>
         )}
 
-        {stop.linkedCheckpointIds && stop.linkedCheckpointIds.length > 0 && (
+        {relatedCheckpoints.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-2">
-            <span className="terminal-label text-[10px]">Linked Story Checkpoints:</span>
-            {stop.linkedCheckpointIds.map(cpId => {
-              const done = isCheckpointComplete(cpId, completedItems)
+            <span className="terminal-label text-[10px]">Related Checkpoints:</span>
+            {relatedCheckpoints.map(cp => {
+              const done = isCheckpointComplete(cp.id, completedItems)
               return (
                 <button
-                  key={cpId}
+                  key={cp.id}
                   type="button"
-                  onClick={() => onToggleItem(cpId)}
+                  aria-pressed={done}
+                  onClick={() => onToggleItem(cp.id)}
                   className={cn(
                     'inline-flex items-center gap-1 px-2 py-1 font-mono text-[10px]',
                     done ? 'junction-button-primary text-emerald-200' : 'junction-button text-amber-200',
                   )}
                 >
                   {done && <CheckCircle2 size={11} aria-hidden="true" />}
-                  {done ? 'Checked' : 'Mark linked checkpoint'} ({cpId.replace(/^(?:miss|ach)-/, '').slice(0, 22)})
+                  {cp.label}
                 </button>
               )
             })}
@@ -383,35 +398,40 @@ export function InlineShopDisclosure({
         {matchedShops.length > 0 && (
           <details className="junction-inset overflow-hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-300 hover:text-slate-100">
-              <span>Full Verified Shop Inventory ({matchedShops.map(s => s.name).join(' · ')})</span>
+              <span>Full Shop Stock ({matchedShops.map(s => s.name).join(' · ')})</span>
               <ChevronDown size={12} aria-hidden="true" />
             </summary>
             <div className="space-y-3 border-t border-slate-800/70 p-3">
-              {matchedShops.map(shop => (
-                <div key={shop.id} className="space-y-1">
-                  <p className="font-mono text-[11px] font-semibold text-emerald-300">{shop.name}</p>
-                  <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                    {shop.items.map(item => (
-                      <div
-                        key={`${shop.id}-${item.name}`}
-                        className="flex items-center justify-between gap-2 border-b border-slate-800/50 py-1 text-[11px]"
-                      >
-                        <span className="min-w-0 truncate text-slate-200">
-                          {item.name}
-                          {item.requirement && (
-                            <span className="ml-1 font-mono text-[9px] text-violet-300">
-                              [{item.requirement}]
-                            </span>
-                          )}
-                        </span>
-                        <span className="shrink-0 font-mono tabular-nums text-amber-300">
-                          {item.price !== null ? `${item.price.toLocaleString()} G` : '—'}
-                        </span>
-                      </div>
-                    ))}
+              {matchedShops.map(shop => {
+                const visibleItems = tonberryAvailable
+                  ? shop.items
+                  : shop.items.filter(item => item.requirement !== 'Familiar')
+                return (
+                  <div key={shop.id} className="space-y-1">
+                    <p className="font-mono text-[11px] font-semibold text-emerald-300">{shop.name}</p>
+                    <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                      {visibleItems.map(item => (
+                        <div
+                          key={`${shop.id}-${item.name}`}
+                          className="flex items-center justify-between gap-2 border-b border-slate-800/50 py-1 text-[11px]"
+                        >
+                          <span className="min-w-0 truncate text-slate-200">
+                            {item.name}
+                            {item.requirement && (
+                              <span className="ml-1 font-mono text-[9px] text-violet-300">
+                                [{item.requirement}]
+                              </span>
+                            )}
+                          </span>
+                          <span className="shrink-0 font-mono tabular-nums text-amber-300">
+                            {item.price !== null ? `${item.price.toLocaleString()} G` : '—'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </details>
         )}
@@ -640,7 +660,7 @@ export function PreCutoffGateCard({
             <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-300 hover:text-slate-100">
               <span className="inline-flex items-center gap-1.5">
                 <RotateCcw size={11} aria-hidden="true" />
-                Checked Local Route Pickups ({checkedLocalRouteItems.length}) — Reversible Undo
+                Checked Stops ({checkedLocalRouteItems.length}) — Undo
               </span>
               <ChevronDown size={12} aria-hidden="true" />
             </summary>
@@ -684,7 +704,7 @@ export function NextCutoffBanner({
       >
         <div className="flex items-center gap-2 text-emerald-200">
           <ShieldCheck size={14} className="shrink-0 text-emerald-300" aria-hidden="true" />
-          <span className="font-semibold">All Pre-Cutoff Gates Cleared — Safe to Advance!</span>
+          <span className="font-semibold">No missables left to check before moving on.</span>
         </div>
       </div>
     )
@@ -700,10 +720,13 @@ export function NextCutoffBanner({
         <ShieldAlert size={14} className="shrink-0 text-amber-300" aria-hidden="true" />
         <div className="min-w-0">
           <span className="ff8-plate-tag mr-2 text-amber-200">NEXT MISSABLE CUTOFF</span>
-          <span className="font-semibold text-slate-100">{nextCutoff.gate.shortLabel}</span>
-          <span className="ml-2 font-mono text-[11px] text-amber-300">
-            ({nextCutoff.remaining.length} open)
-          </span>
+          {sameChapter ? (
+            <span className="font-semibold text-slate-100">
+              {nextCutoff.gate.shortLabel} ({nextCutoff.remaining.length} left)
+            </span>
+          ) : (
+            <span className="font-semibold text-slate-100">In a later chapter</span>
+          )}
         </div>
       </div>
       <button
@@ -711,7 +734,7 @@ export function NextCutoffBanner({
         onClick={() => onJumpToCutoff(nextCutoff.gate.chapterId, nextCutoff.gate.id)}
         className="junction-button shrink-0 px-2.5 py-1 font-mono text-[11px]"
       >
-        {sameChapter ? 'Scroll to Gate ↓' : 'Open Cutoff Gate →'}
+        {sameChapter ? 'Show missables' : 'Go to the next cutoff'}
       </button>
     </div>
   )

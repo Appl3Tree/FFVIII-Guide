@@ -345,7 +345,7 @@ function EnemyDossier({ record, image, defeated, onSetDefeated, ...lootProps }: 
           <img src={image} alt="" className="h-14 w-14 shrink-0 rounded-lg border border-violet-200/15 bg-black/25 object-contain p-1 sm:h-[4.25rem] sm:w-[4.25rem]" loading="lazy" />
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex flex-wrap gap-x-2 gap-y-1 text-[10px] font-semibold uppercase tracking-wider text-violet-200/80">
-              <span>{record.debug ? 'Debug / Unused' : record.superboss ? 'Superboss' : record.category === 'Enemies' ? 'Regular enemy' : record.category === 'Bosses' ? 'Boss' : record.category}</span>
+              <span>{record.debug ? 'Unused enemy' : record.superboss ? 'Superboss' : record.category === 'Enemies' ? 'Regular enemy' : record.category === 'Bosses' ? 'Boss' : record.category}</span>
               {record.enemyClass && <span className="text-slate-400">· {record.enemyClass}</span>}
             </div>
             <div className="flex flex-wrap items-start justify-between gap-3">

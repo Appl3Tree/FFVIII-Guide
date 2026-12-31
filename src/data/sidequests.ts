@@ -27,15 +27,15 @@ export const SIDEQUESTS: Sidequest[] = [
     placements: [
       {
         chapterId: 'd1-after-the-exam',
-        afterParagraph: 4,
+        afterParagraph: 16,
         label: 'Magical Lamp: fight Diablos now',
-        summary: 'Cid gives the Magical Lamp before the Timber departure. Save, use it, and recruit Diablos before the next story leg if you want Enc-None early.',
+        summary: 'Cid gives you the Magical Lamp at the Front Gate briefing. Save, use it from the Item menu, and recruit Diablos whenever you feel ready.',
         route: [
-          'Speak to Cid before leaving Balamb Garden for Timber and confirm the Magical Lamp is in inventory.',
-          'Save at the nearby save point.',
-          'Use the Magical Lamp from the item menu to start the Diablos fight.',
-          'Keep HP up, use Blind if stocked, and use Demi/attacks to bring Diablos down.',
-          'After Diablos joins, set its learning path toward Enc-Half, Enc-None, Mug, or Time Mag-RF.',
+          'Speak to Cid again at the Front Gate briefing (or in his 3F office) to receive the Magical Lamp.',
+          'Save at the nearby Save Point.',
+          'Use the Magical Lamp from the Item menu to start the Diablos fight.',
+          'Inflict Blind if you have it, keep HP up, and use Demi, Wind magic, or Limit Breaks to win.',
+          'After Diablos joins, follow the ability tips below the battle guide.',
         ],
       },
     ],
@@ -163,7 +163,7 @@ export const SIDEQUESTS: Sidequest[] = [
       'Stay overnight and check downstairs the next morning to receive Combat King 003 and see the final scene.',
     ],
     notes: [
-      'Combat King 003 has a shop fallback later, but the scene chain is the unique part of this sidequest.',
+      'Combat King 003 can also be bought in a late-game shop, so the extra scenes are the unique reward here.',
       'The route is easy to miss because most steps look like normal Library dialogue.',
     ],
     related: ['Checklist', 'Items'],
@@ -341,14 +341,14 @@ export const SIDEQUESTS: Sidequest[] = [
     placements: [
       {
         chapterId: 'd1-preparing-for-the-exam',
-        afterParagraph: 17,
+        afterParagraph: 21,
         label: 'Queen of Cards: MiniMog setup',
-        summary: 'Only the first Queen step is relevant this early: obtain MiniMog, lose it intentionally, and send the Queen to Dollet.',
+        summary: 'Optional first step for the Queen of Cards: win MiniMog, lose it to her on purpose, and send her to Dollet.',
         route: [
-          'Win MiniMog from the running boy in Balamb Garden.',
-          'Save in Balamb Town before playing the Queen.',
+          'Win the MiniMog Card from the boy running laps around Balamb Garden.',
+          'Save at the Balamb Hotel before playing the Queen by the train station.',
           'Lose MiniMog to her on purpose.',
-          'After the match, confirm she says she is going to Dollet. Reload if she goes elsewhere.',
+          'Talk to her afterward and confirm she says she is heading to Dollet. Reload if she picks another town.',
         ],
       },
       {
@@ -418,10 +418,10 @@ export const SIDEQUESTS: Sidequest[] = [
         route: [
           'Search around the tip of the southeast Esthar peninsula to reveal the hidden Escape Pod Crash Site.',
           'Challenge the Queen if you skipped the CC Group quest and still need any of her five created cards: Kiros, Irvine, Chubby Chocobo, Doomtrain, or Phoenix (she plays them even if the Disc 1–3 creation steps were skipped).',
-          'On Disc 4, the Queen’s associated region and personal trade rule are fixed to their end-of-Disc-3 state, though normal special-rule manipulation remains possible through available players. If you completed the CC Group quest, Left Diamond aboard Ragnarok is the cleaner source for both QoC-created and non-QoC rare cards.',
+          'On Disc 4, the Queen’s associated region and personal trade rule stay locked to their end-of-Disc-3 state, though you can still mix regular rules with other players. If you completed the CC Group quest, Left Diamond aboard Ragnarok is the cleaner opponent for both cards made by the Queen and other rare cards.',
         ],
         notes: [
-          'She can play common cards and her five created cards on Disc 4, but non-QoC rare cards are not in her pool, and neither she nor the CC Group ever plays the PuPu Card.',
+          'She can play common cards and her five created cards on Disc 4, but other rare cards are not in her pool, and neither she nor the CC Group ever plays the PuPu Card.',
         ],
       },
     ],
@@ -605,7 +605,7 @@ export const SIDEQUESTS: Sidequest[] = [
       'Defeat King before the end of Disc 3 so all CC Group members board the Ragnarok on Disc 4 for unlimited rare-card recovery.',
     ],
     notes: [
-      'On Disc 4 aboard Ragnarok, normal CC Group members shuffle and play missing non-QoC Level 8–10 rare cards; Left Diamond (Hangar, Trabia rules) is the special Disc 4 source who ignores the shuffle and plays ANY missing rare card, including Queen-of-Cards-created cards. Neither the CC Group nor the Queen ever plays PuPu.',
+      'On Disc 4 aboard Ragnarok, most CC Group members shuffle and play missing rare cards not made by the Queen (Levels 8–10). Left Diamond (Hangar, Trabia rules) skips that shuffle and also plays cards made by the Queen. Neither the CC Group nor the Queen ever plays PuPu.',
     ],
     related: ['Cards'],
     placements: [
@@ -635,12 +635,12 @@ export const SIDEQUESTS: Sidequest[] = [
         chapterId: 'd4-final-preparations',
         afterParagraph: 1,
         label: 'CC Group: Disc 4 card recovery',
-        summary: 'If completed by the end of Disc 3, the CC Group boards Ragnarok: normal members cover non-QoC rare cards, while Left Diamond is the special source for Queen-of-Cards-created cards.',
+        summary: 'If completed by the end of Disc 3, the CC Group boards Ragnarok: normal members cover rare cards not made by the Queen, while Left Diamond also plays cards made by the Queen.',
         available: 'Disc 4, aboard the Ragnarok if the CC Group was completed by the end of Disc 3',
         deadline: 'Before entering the final battle if rare-card recovery is still needed on this save.',
         requirements: ['The full CC Group quest was completed by the end of Disc 3'],
         route: [
-          'Normal CC members aboard Ragnarok (Jack: Balamb, Club: Dollet, Right Diamond: Trabia, Spade: Esthar, Heart: FH, Joker: Centra, King: Lunar [Quistis in party]) shuffle and play missing non-QoC rare cards.',
+          'Normal CC members aboard Ragnarok (Jack: Balamb, Club: Dollet, Right Diamond: Trabia, Spade: Esthar, Heart: FH, Joker: Centra, King: Lunar [Quistis in party]) shuffle and play missing rare cards not made by the Queen.',
           'Challenge **Left Diamond** (left twin in the Hangar, Trabia rules) as the special Disc 4 source for **Queen-of-Cards-created cards** (Kiros, Irvine, Chubby Chocobo, Doomtrain, Phoenix) as well as any other missing Level 8–10 rare card.',
           'No CC member (and not the Queen) can ever recover the unique **PuPu Card**.',
         ],
@@ -677,12 +677,12 @@ export const SIDEQUESTS: Sidequest[] = [
         chapterId: 'd2-exploring-the-world',
         afterParagraph: 3,
         label: 'Centra Ruins: Tonberry & ordered Odin statue route',
-        summary: 'Recruit Tonberry GF now in the lower ruins (~20 uncarded kills); follow the orb → altar → two-eye → code sequence upstairs whenever you want Odin.',
+        summary: 'Fight Tonberries on the lower floors to recruit Tonberry. If you want Odin too, follow the statue puzzle upstairs.',
         route: [
-          'Lower ruins: defeat ~20 uncarded Tonberries (exit/re-enter to reset the 20-minute timer without losing kills) until Tonberry King appears for Tonberry GF + Royal Crown.',
-          'Upper ruins (Odin): after the 5th-screen lift, climb the left ladder and inspect the orb → descend, inspect the glowing altar → climb the new stairs.',
-          'Take the left ladder to remove the first eye → descend and climb the stairs to the top statue → insert the eye and note the randomized code.',
-          'Return to the first statue, insert both eyes, enter the code, equip Draw + Mug (Luck-J Scroll, Triple), and defeat Odin before the timer hits 0.',
+          'Defeat around 20 Tonberries without turning them into cards. Leave and re-enter to reset the 20-minute timer if needed; your wins carry over. Defeat Tonberry King for Tonberry and a Royal Crown.',
+          'For Odin, take the lift on the fifth screen. Climb the left ladder and examine the orb. Climb back down, examine the glowing altar, and go up the stairs that appear.',
+          'Climb the left ladder, take the eye out of the first statue, then go back down and up the stairs to the higher statue. Put the eye in that statue and write down its code.',
+          'Return to the first statue, put both eyes in it, and enter the code. Equip Draw to take Triple and Mug if you want the Luck-J Scroll. Defeat Odin before the timer runs out.',
         ],
       },
     ],
@@ -705,7 +705,7 @@ export const SIDEQUESTS: Sidequest[] = [
       'Return to Shumi Village, speak to the Artisan, then report to the Elder for Status Guard.',
     ],
     notes: [
-      'Status Guard teaches ST-Def-Jx4, making this more than a flavor sidequest.',
+      'Status Guard teaches ST-Def-Jx4, which gives a GF four slots for spells that protect against status effects.',
       'Complete the Shumi quest and paid Ultima draws whenever convenient, but leave the village Timber Maniacs issue until after the Trabia Canyon Laguna sequence. Return afterward to collect it.',
     ],
     related: ['Items', 'Abilities', 'Magic'],
@@ -898,7 +898,7 @@ export const SIDEQUESTS: Sidequest[] = [
       'Return to the core room, save, and climb down the center vine into the **Steamworks** (20 starting steam units; 10 required at the bottom terminal; Level 1 computer resets valves before boss defeat).',
       '**Irreversible route choice — Fixed-Encounter Route (bring Zell):** Spend 4, 1, 1, 1, 1 on Levels 1–5; Zell punches open Level 6 for 0 units (leaves 12 units). Preserves 3 repeatable fixed encounters per Deposit screen (leave & re-enter to refresh): **Screen 1** Tri-Face + Save Point; **Screen 2** Grendel/Imp; **Screen 3** Behemoth + Triple Draw Point; **Screen 4** Ruby Dragon; **Screen 5** 2× Iron Giant + hidden Ultima Draw Point; **Bottom** hidden Save Point (Move-Find).',
       '**Direct Boss Route (skips fixed spawns):** Spend 4, 2, 1 on Levels 1–3, spend 4 to open the Steam Room (restores +7 units), then 1, 1, 4 on Levels 4–6 (leaves 10 units). Opens Steam Room encounters but forfeits fixed Deposit farming.',
-      'At the bottom terminal, spend 10 units to face **Ultima Weapon**. **Draw Eden** before winning (Disc 4 Castle fallback: Tiamat, non-JP releases). **Do not Mug Ultima Weapon** if you want its guaranteed **100× Ultima Stones** drop rather than the low-probability Three Stars Mug.',
+      'At the bottom terminal, spend 10 units to face **Ultima Weapon**. **Draw Eden** before winning (if missed, Tiamat in Ultimecia’s Castle also carries Eden on Disc 4 outside the original Japanese release). **Do not Mug Ultima Weapon** if you want its guaranteed **100× Ultima Stones** drop rather than the Three Stars Mug.',
       'Leave Ultima Weapon alive until all fixed Tri-Face (Curse Spike / Dark Matter) farming is complete; killing Ultima Weapon permanently clears all Deep Sea Deposit encounters.',
     ],
     notes: [
@@ -930,13 +930,13 @@ export const SIDEQUESTS: Sidequest[] = [
     summary: 'Follow Obel Lakes shadow, Mr. Monkey, rock clues, and treasure hints for rare rewards.',
     rewards: ['Three Stars', 'Luck-J Scroll'],
     route: [
-      'Equip **Enc-None**. At **Obel Lake** (near Timber), examine the small peninsula and **hum** repeatedly until the Shadow asks you to find **Mr. Monkey**.',
-      'Find **Mr. Monkey** in the forest nearest Dollet; **throw a rock**, **sing**, and return to Obel Lake to collect the Shadow’s hints.',
-      'Visit all four required clue locations: **Eldbeak Peninsula** (Minde Island clue), the thin island east of Timber’s **Mandy Beach** (rock), **Balamb Beach** (rock), and the **Monterosa Plateau** waterfall nest (rock — fight 2× Thrustaevis or leave/re-enter until they depart).',
-      'Return to **Obel Lake** and throw rocks until the message reads **“The rock skipped many many times.”**',
-      'Return to **Mr. Monkey** in the Dollet forest and throw rocks at him **twice** so he throws back the fourth clue rock.',
-      'Fly to **Mordred Plains** north of Esthar. Red rocks always lie — go the opposite direction they state (on Remastered, rotate the camera with **L1/R1** to face a cardinal direction so D-pad directions align). When a red rock says **“The treasure’s not here!”**, examine that exact spot again for **Three Stars**.',
-      'Fly to **Minde Island** southwest of Esthar and examine near the island’s center/tip for a **Luck-J Scroll** (completing the Obel Lake Secret achievement).',
+      'Equip **Enc-None**. At **Obel Lake** (north of Timber), examine the small peninsula and **hum** repeatedly until the shadow asks you to find **Mr. Monkey**.',
+      'Throw rocks into Obel Lake until the message reads **“The rock skipped many many times.”** Then find **Mr. Monkey** in the forest west of Dollet and throw rocks at him until he throws back the first lettered rock.',
+      'Return to the shadow at Obel Lake for the remaining clues. Collect the other three lettered rocks at the small island east of Timber’s **Mandy Beach**, **Balamb Beach**, and the **Monterosa Plateau** waterfall nest (fight 2× Thrustaevis or leave and re-enter until they depart).',
+      'Return to the shadow with all four rocks to spell **MORDRED PLAINS HAS TREASURE**.',
+      'Fly to **Mordred Plains** north of Esthar. Red rocks always lie — go in the opposite direction they state (on Remastered, rotate the camera with **L1/R1** to face a compass direction so D-pad directions align). When a red rock says **“The treasure’s not here!”**, examine that exact spot again for **Three Stars**.',
+      'Fly to **Eldbeak Peninsula** on the northern Trabia coast and inspect the pillar for the coded Minde Island clue (remove **TIME** and **OFF** to read **TREASURE AT MINDE ISLAND**).',
+      'Fly to **Minde Island** southwest of Esthar and examine near the island’s center until you find the **Luck-J Scroll** (completing the Obel Lake Secret achievement).',
     ],
     notes: [
       'Enc-None makes the world-map clue hunt much faster; complete before Disc 4 seals world-map story access.',
@@ -944,25 +944,14 @@ export const SIDEQUESTS: Sidequest[] = [
     related: ['Items', 'Abilities'],
     placements: [
       {
-        chapterId: 'd1-dollet-exploration',
-        afterParagraph: 10,
-        label: 'Obel Lake: early start only',
-        summary: 'The quest can be started early, but the full treasure route is best saved for Ragnarok access.',
-        route: [
-          'At Obel Lake near Timber, hum at the peninsula until the shadow responds.',
-          'Find Mr. Monkey in the forest near Dollet if you want to prime the quest.',
-          'Save the full clue cleanup for the Ragnarok window.',
-        ],
-      },
-      {
         chapterId: 'd3-back-on-earth',
         afterParagraph: 23,
         label: 'Obel Lake: finish the clue route',
         summary: 'Ragnarok gives clean access to every Obel Lake clue and treasure location.',
         route: [
-          'Return to Obel Lake and complete the Mr. Monkey rock sequence.',
-          'Use the clue rocks to locate the Mordred Plains Three Stars.',
-          'Fly to Minde Island for Luck-J Scroll.',
+          'Hum at the Obel Lake peninsula, skip rocks until one skips many many times, then visit Mr. Monkey near Dollet.',
+          'Collect the other three lettered rocks (island east of Timber, Balamb Beach, Monterosa Plateau), then claim Three Stars at Mordred Plains.',
+          'Read the Eldbeak Peninsula pillar and fly to Minde Island for the Luck-J Scroll.',
         ],
       },
     ],
@@ -991,16 +980,6 @@ export const SIDEQUESTS: Sidequest[] = [
     ],
     related: ['Cards', 'Items', 'Bestiary', 'Visual aids'],
     placements: [
-      {
-        chapterId: 'd1-dollet-exploration',
-        afterParagraph: 10,
-        label: 'UFO sightings: early optional sighting',
-        summary: 'One UFO sighting can be triggered during early world-map access, but the full PuPu route waits for Ragnarok.',
-        route: [
-          'If you want to start early, run around Mandy Beach until the UFO flyover occurs.',
-          'Do not worry about finishing the quest until you have broader world access and five Elixirs.',
-        ],
-      },
       {
         chapterId: 'd3-back-on-earth',
         afterParagraph: 24,

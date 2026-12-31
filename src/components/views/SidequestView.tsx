@@ -195,12 +195,12 @@ export function InlineSidequestBlock({
   const style = categoryStyles[sidequest.category]
   const title = placement?.label ?? sidequest.title
   const summary = placement?.summary ?? sidequest.summary
-  const available = placement?.available ?? sidequest.available
-  const deadline = placement?.deadline ?? sidequest.deadline
-  const requirements = placement?.requirements ?? sidequest.requirements ?? []
-  const route = placement?.route ?? sidequest.route
-  const notes = placement?.notes ?? sidequest.notes ?? []
   const isPartial = !!placement?.route
+  const available = placement?.available ?? (isPartial ? null : sidequest.available)
+  const deadline = placement?.deadline ?? (isPartial ? null : sidequest.deadline)
+  const requirements = placement?.requirements ?? (isPartial ? [] : (sidequest.requirements ?? []))
+  const route = placement?.route ?? sidequest.route
+  const notes = placement?.notes ?? (isPartial ? [] : (sidequest.notes ?? []))
 
   return (
     <section className={cn('junction-window overflow-hidden', style.border)}>
@@ -213,14 +213,20 @@ export function InlineSidequestBlock({
             <Badge variant={style.badge}>{sidequest.category}</Badge>
             <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-600">Optional</span>
           </div>
-          <div className="mt-1.5 flex min-w-0 flex-wrap gap-1.5">
-            <span className="max-w-full rounded border border-slate-700/45 bg-slate-900/45 px-1.5 py-1 text-[10px] leading-snug text-slate-400 break-words [overflow-wrap:anywhere]">
-              <span className="font-semibold text-slate-300">Window</span> · {available}
-            </span>
-            <span className="max-w-full rounded border border-amber-800/40 bg-amber-950/15 px-1.5 py-1 text-[10px] leading-snug text-amber-200/80 break-words [overflow-wrap:anywhere]">
-              <span className="font-semibold text-amber-200">Closes</span> · {deadline}
-            </span>
-          </div>
+          {(available || deadline) && (
+            <div className="mt-1.5 flex min-w-0 flex-wrap gap-1.5">
+              {available && (
+                <span className="max-w-full rounded border border-slate-700/45 bg-slate-900/45 px-1.5 py-1 text-[10px] leading-snug text-slate-400 break-words [overflow-wrap:anywhere]">
+                  <span className="font-semibold text-slate-300">Window</span> · {available}
+                </span>
+              )}
+              {deadline && (
+                <span className="max-w-full rounded border border-amber-800/40 bg-amber-950/15 px-1.5 py-1 text-[10px] leading-snug text-amber-200/80 break-words [overflow-wrap:anywhere]">
+                  <span className="font-semibold text-amber-200">Closes</span> · {deadline}
+                </span>
+              )}
+            </div>
+          )}
           <button
             type="button"
             aria-expanded={open}

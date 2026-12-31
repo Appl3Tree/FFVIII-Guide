@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import App from '../src/App'
 import masterDataRaw from '../src/data/ff8_master.json'
 import compactBestiaryRaw from '../src/data/ff8_bestiary_compact.json'
 import type { MasterData, TrackerState } from '../src/types'
@@ -137,12 +138,9 @@ describe('FFVIII compact bestiary & enemy level scaling verification', () => {
     expect(bossHeaderLevelRange('**Boss: Raldo** (fixed encounter Lv1–11)')).toEqual({ lvMin: 1, lvMax: 11 })
   })
 
-  it('keeps card dossiers for trades and explicit card names, not the Ifrit boss timing aside', () => {
+  it('shows card details for explicit card trades but not a mention of beating that boss', () => {
     const cards = data.lookup.cards
-    const chapter = chapters.get('d1-preparing-for-the-exam')!
-    const setup = chapter.content.split('\n\n').find(line => line.startsWith('{{CALLOUT:card|Pre-exam card setup'))!
-    const [, title, body] = setup.match(/^\{\{CALLOUT:card\|([^}]+)\}\}([\s\S]*)$/)!
-    expect(matchCardsForCallout(title, body, cards).map(card => card.name)).not.toContain('Ifrit')
+    expect(matchCardsForCallout('Meet the Queen of Cards', 'Go to Balamb Town after beating Ifrit.', cards).map(card => card.name)).not.toContain('Ifrit')
     expect(matchCardsForCallout('Rare cards available now', 'Take the Ifrit Card after the boss.', cards).map(card => card.name)).toContain('Ifrit')
     expect(matchCardsForCallout('Queen of Cards', 'Lose **Chicobo** to the Queen.', cards).map(card => card.name)).toContain('Chicobo')
   })
@@ -237,6 +235,60 @@ describe('Bestiary and walkthrough dossiers', () => {
       expect(draw.textContent).toContain('Lv 1–11')
       expect(draw.textContent).not.toMatch(/Pain|Confuse|Firaga|Thundaga/)
     }
+  })
+
+  it('keeps the default welcome page spoiler-safe and introduces systems on the first walkthrough stop', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(compact))))
+    const startUrl = window.location.href
+    try {
+      await act(async () => root.render(createElement(App)))
+      const main = container.querySelector('main')!
+      expect(main.querySelector('h1')?.textContent).toBe('About This Guide')
+      expect(main.textContent).not.toMatch(/Triple Triad|Chocobo Forest|Chocobo World|Queen of Cards|Card Mod|Obel Lake|Limit Break|Guardian Force/)
+
+      const firstChapter = [...container.querySelectorAll<HTMLButtonElement>('nav[aria-label="Guide chapters"] button')]
+        .find(button => button.textContent?.includes('Preparing for the Exam'))!
+      await act(async () => firstChapter.click())
+      expect(main.querySelector('h1')?.textContent).toBe('Preparing for the Exam')
+      expect(main.textContent).toContain('Triple Triad is an optional card game')
+      expect(main.textContent).not.toMatch(/Chocobo Forest|Chocobo World|Obel Lake/)
+    } finally {
+      window.history.replaceState(null, '', startUrl)
+    }
+  })
+
+  it('introduces cards before the first match and keeps locked commands out of the early enemy details', () => {
+    viewGuide('d1-preparing-for-the-exam')
+    const text = container.textContent!
+    const firstGF = text.indexOf('your first two Guardian Forces (GFs)')
+    const cards = text.indexOf('Triple Triad is an optional card game')
+    const queen = text.indexOf('Meet the Queen of Cards')
+    const cardMod = text.indexOf('Quezacotl can learn Card Mod')
+    expect(firstGF).toBeGreaterThanOrEqual(0)
+    expect(cards).toBeGreaterThan(firstGF)
+    expect(queen).toBeGreaterThan(cards)
+    expect(cardMod).toBeGreaterThan(queen)
+
+    function area(name: string) {
+      return [...container.querySelectorAll('section')].find(section => section.querySelector('h2')?.textContent?.includes(name))!
+    }
+
+    const first = area('Fields & Forest near Balamb Garden')
+    expect(first.querySelector('[aria-label="Draw magic"]')?.textContent).toContain('Scan')
+    const earlyCards = first.querySelector('[aria-label="Card information"]')?.textContent
+    expect(earlyCards).toContain('Post-battle card drop: Bite Bug')
+    expect(earlyCards).not.toMatch(/Common result|Rare result/)
+    expect(first.textContent).not.toMatch(/\bMug\b|Devour|Rare Item|LV Up|LV Down|The End/)
+    const beach = area('Balamb Beach (coast south of Balamb Town)')
+    expect(beach.querySelector('[aria-label="Card information"]')?.textContent).toContain('Common result')
+  })
+
+  it('shows the Obel Lake hunt only once the walkthrough reaches its full route', () => {
+    viewGuide('d1-dollet-exploration')
+    expect(container.textContent).not.toMatch(/Obel Lake|Mr\. Monkey|Ragnarok/)
+    viewGuide('d3-back-on-earth')
+    expect(container.textContent).toContain('a treasure hunt that starts with a talking shadow')
+    expect(container.querySelector('img[alt="Obel Lake shadow starting location"]')).not.toBeNull()
   })
 
   it('shows all six forest rewards on the walkthrough’s first mobile-Garden stop', () => {

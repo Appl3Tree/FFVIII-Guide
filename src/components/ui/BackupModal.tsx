@@ -35,6 +35,59 @@ interface SessionPin {
 
 type BackupOperation = 'file' | 'copy'
 
+const BACKUP_SECTION_LABELS: Readonly<Record<string, string>> = {
+  checked: 'checked items',
+  completedItems: 'checked items',
+  notes: 'notes',
+  magicCompletedByCharacter: 'characters with saved spells',
+  learnedGFAbilities: 'learned Guardian Force abilities',
+  learnedBlueMagic: 'learned Blue Magic abilities',
+  characterLevels: 'character levels',
+  activeParty: 'party members',
+  'spells per character': 'spells for one character',
+}
+
+function backupErrorMessage(error: unknown, cannotComplete: string): string {
+  if (!(error instanceof BackupValidationError)) return cannotComplete
+
+  switch (error.message) {
+    case 'Backup data is empty. Upload or paste a valid FFVIII Guide backup JSON.':
+      return 'Choose a backup file or paste your backup text first.'
+    case 'Backup file is too large (maximum 1 MB).':
+      return error.message
+    case 'Invalid JSON. Make sure you selected an unmodified FFVIII Guide backup file.':
+      return 'Could not read this backup. Try the original, unedited backup file.'
+    case 'Backup file must contain a JSON object.':
+    case 'Unrecognized progress data. Select an FFVIII Guide backup or legacy tracker state.':
+      return 'This file does not contain progress for the FFVIII Guide. Choose a backup made by this guide.'
+    case 'This backup is not for this guide.':
+      return 'This backup belongs to a different guide.'
+    case 'Backup "state" field is missing or invalid.':
+      return 'The saved progress in this backup is missing or damaged.'
+    case 'Unsupported backup schema version.':
+      return 'This guide cannot open that backup format. Try another backup made by this guide.'
+    case 'Invalid "progressionChapterId" field in backup file.':
+      return 'The saved chapter in this backup is invalid.'
+    case 'Invalid magic completion entry in backup file.':
+      return 'The list of saved spells in this backup is damaged.'
+    case 'Invalid note in backup file.':
+      return 'This backup contains a damaged note.'
+    case 'Notes cannot exceed 4,000 characters.':
+      return error.message
+    case 'Cloud progress is still loading. Try again in a moment.':
+    case 'Choose which progress to keep before restoring or resetting progress.':
+    case 'Sign-out is still in progress. Try again in a moment.':
+      return error.message
+  }
+
+  const field = /"([^"]+)"/.exec(error.message)?.[1]
+  const section = field ? BACKUP_SECTION_LABELS[field] : undefined
+  const limit = /\(maximum (\d+)\)/.exec(error.message)?.[1]
+  if (section && limit) return `This backup has too many ${section}. The limit is ${Number(limit).toLocaleString()}.`
+  if (section) return `This backup contains damaged data for ${section}. Try the original backup file.`
+  return 'This backup contains a damaged entry. Try the original backup file.'
+}
+
 export function BackupModal({
   open,
   onClose,
@@ -140,7 +193,7 @@ export function BackupModal({
       anchor.click()
       anchor.remove()
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-      setNotice('Backup JSON file downloaded.')
+      setNotice('Backup file saved.')
     } catch {
       setError('Unable to download the backup file.')
     }
@@ -155,7 +208,7 @@ export function BackupModal({
       if (navigator.clipboard?.writeText) {
         try {
           await navigator.clipboard.writeText(json)
-          if (isCurrent(pin)) setNotice('Backup JSON copied to clipboard.')
+          if (isCurrent(pin)) setNotice('Backup text copied.')
           return
         } catch {
           // The selectable text below also works when browser clipboard access is denied.
@@ -163,7 +216,7 @@ export function BackupModal({
       }
       if (!isCurrent(pin)) return
       setFallbackCopyText(json)
-      setNotice('Clipboard access unavailable. Copy the backup JSON from the box below.')
+      setNotice('Could not copy automatically. Select and copy the backup text below, or save a backup file.')
     } catch {
       if (isCurrent(pin)) setError('Unable to prepare backup text.')
     } finally {
@@ -207,7 +260,7 @@ export function BackupModal({
       const rawText = await file.text()
       if (isCurrent(pin)) restoreText(rawText, pin)
     } catch (err) {
-      if (isCurrent(pin)) setError(err instanceof BackupValidationError ? err.message : 'Unable to read the backup file.')
+      if (isCurrent(pin)) setError(backupErrorMessage(err, 'Unable to read the backup file.'))
     } finally {
       finish(pin)
     }
@@ -220,7 +273,7 @@ export function BackupModal({
     try {
       restoreText(pasteText, currentPin())
     } catch (err) {
-      setError(err instanceof BackupValidationError ? err.message : 'Unable to restore the backup JSON.')
+      setError(backupErrorMessage(err, 'Could not load the pasted backup.'))
     }
   }
 
@@ -238,7 +291,7 @@ export function BackupModal({
       setFallbackCopyText(null)
       setNotice('All guide progress has been reset.')
     } catch (err) {
-      setError(err instanceof BackupValidationError ? err.message : 'Unable to reset guide progress.')
+      setError(backupErrorMessage(err, 'Unable to reset guide progress.'))
     }
   }
 
@@ -262,11 +315,11 @@ export function BackupModal({
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h2 id={titleId} className="text-base font-semibold text-slate-100">
-              Backup &amp; restore progress
+              Back up or restore progress
             </h2>
             <p id={descId} className="mt-1 text-xs leading-relaxed text-slate-400">
-              Export your checkpoints, notes, magic stock, GF abilities, Blue Magic, and party settings as JSON, or restore a previous backup.
-              {signedIn ? ' Changes can also sync to your signed-in account.' : ''}
+              Save a copy of your checkmarks, notes, and party progress, or load a backup you've already saved.
+              {signedIn ? ' Changes also save to your cloud account when you’re online.' : ''}
             </p>
           </div>
           <button
@@ -303,7 +356,7 @@ export function BackupModal({
 
         <section className="rounded-lg border border-slate-800/80 bg-slate-900/35 p-3">
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
-            Export backup
+            Back up progress
           </h3>
           <div className="mt-2.5 flex flex-wrap gap-2">
             <button
@@ -313,7 +366,7 @@ export function BackupModal({
               className="junction-button-primary inline-flex items-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Download size={13} />
-              Download JSON File
+              Save Backup File
             </button>
             <button
               type="button"
@@ -329,7 +382,7 @@ export function BackupModal({
           {fallbackCopyText !== null && (
             <div className="mt-3">
               <label htmlFor={fallbackId} className="mb-1 block text-[11px] font-medium text-slate-400">
-                Backup JSON (select all and copy)
+                Backup text (select all and copy)
               </label>
               <textarea
                 id={fallbackId}
@@ -345,10 +398,10 @@ export function BackupModal({
 
         <section className="mt-3 rounded-lg border border-slate-800/80 bg-slate-900/35 p-3">
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
-            Restore backup
+            Load a backup
           </h3>
           <p className="mt-1 text-xs text-slate-400">
-            Restoring a backup replaces this browser’s current progress. Accepts FFVIII Guide v2 backups or legacy tracker state files (up to 1 MB).
+            Loading a backup replaces your guide progress on this device. You can load a backup of up to 1 MB.
           </p>
           {restoreBlocked && (
             <p role="status" className="mt-1 text-xs text-amber-200">
@@ -379,13 +432,13 @@ export function BackupModal({
               className="junction-button inline-flex items-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
             >
               {operation === 'file' ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
-              {operation === 'file' ? 'Reading file…' : 'Upload JSON File'}
+              {operation === 'file' ? 'Reading file…' : 'Load Backup File'}
             </button>
           </div>
 
           <div className="mt-3">
             <label htmlFor={pasteId} className="mb-1 block text-[11px] font-medium text-slate-400">
-              Or paste backup JSON
+              Or paste backup text
             </label>
             <textarea
               id={pasteId}
@@ -393,7 +446,7 @@ export function BackupModal({
               value={pasteText}
               disabled={restoreDisabled}
               onChange={event => setPasteText(event.target.value)}
-              placeholder='{"guideSlug":"ff8","schemaVersion":2,"state":{...}}'
+              placeholder="Paste the backup text you copied earlier"
               className="w-full rounded-lg border border-slate-700/60 bg-slate-950/90 p-2 font-mono text-[11px] text-slate-100 placeholder:text-slate-400 focus:border-teal-500/70 disabled:opacity-60"
             />
             <div className="mt-2 flex justify-end">
@@ -403,7 +456,7 @@ export function BackupModal({
                 onClick={handlePasteRestore}
                 className="junction-button-primary text-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Restore pasted JSON
+                Load Pasted Backup
               </button>
             </div>
           </div>
@@ -416,7 +469,7 @@ export function BackupModal({
                 Reset progress
               </h3>
               <p className="mt-0.5 text-xs text-slate-400">
-                Clear all tracked progress and return to default values.
+                Clear your checkmarks, notes, and party progress.
               </p>
             </div>
             {!resetPin && (

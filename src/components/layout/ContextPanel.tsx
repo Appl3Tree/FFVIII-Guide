@@ -123,7 +123,8 @@ export function ContextPanel({
     const done = cps.filter(cp => isCheckpointComplete(cp.id, completedItems)).length
     return { disc, done, total: cps.length }
   })
-  const visibleChapterCps = chapter
+  const isIntroChapter = chapter?.id === 'r0-about' || chapter?.id === 'd1-preparing-for-the-exam'
+  const visibleChapterCps = chapter && chapter.id !== 'd1-preparing-for-the-exam'
     ? chapter.checkpoints.filter(cp => isCheckpointVisibleInPlaystyle(cp, playstyle))
     : []
 
@@ -165,6 +166,7 @@ export function ContextPanel({
           onToggleGFAbility={onToggleGFAbility}
           onToggleBlueMagic={onToggleBlueMagic}
           onSetProgressionChapter={onSetProgressionChapter}
+          showBlueMagic={!isIntroChapter}
         />
 
         {chapter && visibleChapterCps.length > 0 && (
@@ -212,10 +214,14 @@ export function ContextPanel({
             {playstyle === '100%' && (
               <>
                 <StatRow label="GFs" done={summary.gfDone} total={summary.gfTotal} color="violet" />
-                <StatRow label="Cards" done={summary.cardDone} total={summary.cardTotal} color="indigo" />
+                {!isIntroChapter && (
+                  <StatRow label="Cards" done={summary.cardDone} total={summary.cardTotal} color="indigo" />
+                )}
                 <StatRow label="Sidequests" done={summary.sidequestDone} total={summary.sidequestTotal} color="emerald" />
-                <StatRow label="Blue Magic" done={summary.blueMagicDone} total={summary.blueMagicTotal} color="sky" />
-                <StatRow label="Shops & Draw Pts" done={summary.routePickupDone} total={summary.routePickupTotal} color="teal" />
+                {!isIntroChapter && (
+                  <StatRow label="Blue Magic" done={summary.blueMagicDone} total={summary.blueMagicTotal} color="sky" />
+                )}
+                <StatRow label="Shops & Draw Points" done={summary.routePickupDone} total={summary.routePickupTotal} color="teal" />
               </>
             )}
           </div>

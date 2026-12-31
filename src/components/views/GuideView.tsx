@@ -2167,6 +2167,56 @@ function achTypeBadge(t: string) {
 
 // ─── Area encounter card ──────────────────────────────────────────────────────
 
+interface EncounterTools {
+  mugAvailable: boolean
+  cardAvailable: boolean
+  cardAbilityAvailable: boolean
+  rareItemAvailable: boolean
+  devourAvailable: boolean
+  lvAdjustAvailable: boolean
+  theEndAvailable: boolean
+  blueMagicAvailable: boolean
+}
+
+function encounterToolsAt(chapter: Chapter, paragraph: number, area?: AreaEncounter): EncounterTools {
+  const { disc, index } = chapter
+  const reached = (unlockDisc: number, unlockChapter: number, unlockParagraph = 0) =>
+    disc === 0 || disc > unlockDisc || (disc === unlockDisc &&
+      (index > unlockChapter || (index === unlockChapter && paragraph >= unlockParagraph)))
+
+  // Paragraph positions follow the same route order as the inline pickups.
+  return {
+    mugAvailable: reached(1, 3, 20) && area?.mugAvailable !== false,
+    cardAvailable: reached(1, 1, 4), // Starter cards in the 2F hallway
+    cardAbilityAvailable: reached(1, 1, 19), // Quezacotl at Balamb Beach
+    rareItemAvailable: reached(3, 10, 15), // After Bahamut
+    devourAvailable: reached(3, 10, 20), // After Eden
+    lvAdjustAvailable: reached(2, 7, 3), // Tonberry in Centra Ruins
+    theEndAvailable: reached(1, 2, 6), // Selphie joins at the tower
+    blueMagicAvailable: reached(1, 1, 9), // Quistis on the road to the Fire Cavern
+  }
+}
+
+function isStatusAvailable(name: string, tools: EncounterTools): boolean {
+  switch (name.trim().toLowerCase()) {
+    case 'the end': return tools.theEndAvailable
+    case 'card': return tools.cardAbilityAvailable
+    case 'lv up':
+    case 'lv down': return tools.lvAdjustAvailable
+    default: return true
+  }
+}
+
+function filterStatusNote(note: string | undefined, tools: EncounterTools): string {
+  return note?.split(/,\s*/)
+    .filter(entry => isStatusAvailable(entry.replace(/\s*\([^)]*\)\s*$/, ''), tools))
+    .join(', ') ?? ''
+}
+
+function stripRareDropRates(value: string): string {
+  return value.split('; Rare Item equipped:', 1)[0].replace(/^Normal rates: /, '')
+}
+
 function isEncounterDefeated(enemy: Enemy, completedItems: Record<string, boolean>) {
   return Boolean(completedItems[enemyDefeatedTrackerId(enemy.id)]
     || (enemy.bestiaryId && completedItems[enemyDefeatedTrackerId(enemy.bestiaryId)]))
@@ -2183,6 +2233,7 @@ function toggleEncounterDefeated(id: string, enemy: Enemy | null, completedItems
 }
 
 function AreaEncounterCard({
+  tools,
   area,
   enemies,
   items,
@@ -2197,6 +2248,7 @@ function AreaEncounterCard({
   completedItems,
   onToggleItem,
 }: {
+  tools: EncounterTools
   area: AreaEncounter
   enemies: Enemy[]
   items: Item[]
@@ -2299,7 +2351,7 @@ function AreaEncounterCard({
               ae={activeEncounterEnemy}
               areaName={area.area}
               enemy={enemy ?? null}
-              mugAvailable={area.mugAvailable !== false}
+              tools={tools}
               partyContext={partyContext}
               characters={characters}
               activePartyIds={activePartyIds}
@@ -2447,7 +2499,7 @@ function EnemyRow({
   ae,
   areaName,
   enemy,
-  mugAvailable,
+  tools,
   partyContext,
   characters,
   activePartyIds,
@@ -2464,7 +2516,7 @@ function EnemyRow({
   areaName?: string
   enemy: Enemy | null
   items: Item[]
-  mugAvailable: boolean
+  tools: EncounterTools
   partyContext: PartyLevelContext
   characters: CharacterProfile[]
   activePartyIds: string[]
@@ -2495,7 +2547,7 @@ function EnemyRow({
   const drawOptions: ContextualOption[] = ae.drawMagic
     ? ae.drawMagic.map(value => ({ value, levels: levelContext?.levels ?? [], guaranteed: true }))
     : contextualDrawMagic(enemy, levelContext?.levels ?? [])
-  const mugOptions = !mugAvailable
+  const mugOptions = !tools.mugAvailable
     ? []
     : Object.prototype.hasOwnProperty.call(ae, 'mug')
       ? contextualValue(undefined, ae.mug, levelContext?.levels ?? [])
@@ -2503,7 +2555,7 @@ function EnemyRow({
   const dropOptions = contextualValue(enemy?.dropByLevel, enemy?.drop, levelContext?.levels ?? [])
   const notes = removeStructuredEnemyNoteFacts(rawNotes, {
     draw: drawOptions.length > 0,
-    mug: mugOptions.length > 0,
+    mug: !tools.mugAvailable || mugOptions.length > 0,
     drop: dropOptions.length > 0,
   })
   const noteLong = notes.length > 110
@@ -2541,15 +2593,16 @@ function EnemyRow({
   const cardRare = enemy?.cardResults?.rare ?? cardFallback(enemy?.cards.rare)
   const cardDrop = enemy?.cardResults?.drop ?? cardFallback(enemy?.cardDrop)
   const cardFacts = [
-    cardCommon && { label: 'Common result', value: `${cardCommon.name}${cardCommon.chance ? ` (${cardCommon.chance})` : ''}` },
-    cardRare && { label: 'Rare result', value: `${cardRare.name}${cardRare.chance ? ` (${cardRare.chance})` : ''}` },
-    cardDrop && { label: 'Post-battle card drop', value: `${cardDrop.name}${cardDrop.chance ? ` (${cardDrop.chance})` : ''}` },
+    tools.cardAbilityAvailable && cardCommon && { label: 'Common result', value: `${cardCommon.name}${cardCommon.chance ? ` (${cardCommon.chance})` : ''}` },
+    tools.cardAbilityAvailable && cardRare && { label: 'Rare result', value: `${cardRare.name}${cardRare.chance ? ` (${cardRare.chance})` : ''}` },
+    tools.cardAvailable && cardDrop && { label: 'Post-battle card drop', value: `${cardDrop.name}${cardDrop.chance ? ` (${cardDrop.chance})` : ''}` },
   ].filter((value): value is { label: string; value: string } => Boolean(value))
-  const devourOptions = contextualValue(enemy?.devourByLevel, enemy?.devour, levelContext?.levels ?? [])
-  const statusEffects = enemy?.statusEffects ?? []
+  const devourOptions = tools.devourAvailable ? contextualValue(enemy?.devourByLevel, enemy?.devour, levelContext?.levels ?? []) : []
+  const statusEffects = enemy?.statusEffects?.filter(effect => isStatusAvailable(effect.name, tools)) ?? []
+  const filteredStatusNote = filterStatusNote(enemy?.statusVulnerabilitiesNote, tools)
   const { vulnerable: statusVulnerable, immune: statusImmune } = partitionStatusEffects(statusEffects)
   const scanCaption = enemy?.scan && !/^(?:none|---)$/i.test(enemy.scan.trim()) ? enemy.scan.trim() : undefined
-  const hasDetails = currentStats.length > 0 || abilityOptions.length > 0 || statusEffects.length > 0 || Boolean(enemy?.statusVulnerabilitiesNote) || devourOptions.length > 0 || Boolean(enemy?.undead || enemy?.gravityVulnerable)
+  const hasDetails = currentStats.length > 0 || abilityOptions.length > 0 || statusEffects.length > 0 || Boolean(filteredStatusNote) || devourOptions.length > 0 || Boolean(enemy?.undead || enemy?.gravityVulnerable)
   const statRows = currentStats.length > 0 ? [
     { label: 'HP', values: currentStats.map(stat => stat.hp), format: (value: number) => value.toLocaleString() },
     { label: 'STR', values: currentStats.map(stat => stat.str) },
@@ -2668,13 +2721,16 @@ function EnemyRow({
                         {chanceGroups.length > 0 && <span className="text-[9px] text-slate-500">Success {chanceGroups.map(group => `${group.chance}${group.levels.length === 1 && option.levels.length > 1 ? ` at Lv ${group.levels[0]}` : ''}`).join(' · ')}</span>}
                       </div>
                       <DropRateList entries={tables} />
-                      <BlueMagicConnections
-                        text={option.value}
-                        items={items}
-                        state={{ learnedBlueMagic }}
-                        onToggle={onToggleBlueMagic}
-                        sourceLabel="Mug"
-                      />
+                      {tools.blueMagicAvailable && (
+                        <BlueMagicConnections
+                          text={option.value}
+                          items={items}
+                          state={{ learnedBlueMagic }}
+                          onToggle={onToggleBlueMagic}
+                          sourceLabel="Mug"
+                          showCardModNote={tools.cardAbilityAvailable}
+                        />
+                      )}
                     </div>
                   )
                 })}
@@ -2703,7 +2759,7 @@ function EnemyRow({
                           <DropRateList entries={group.entries} />
                         </div>
                       ))}
-                      {rare.length > 0 && (
+                      {tools.rareItemAvailable && rare.length > 0 && (
                         <details className="mt-1 border-t border-slate-800/70 pt-1">
                           <summary className="w-fit min-h-7 cursor-pointer select-none text-[10px] font-medium text-amber-200 underline decoration-amber-700/70 underline-offset-2 marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
                             Rare Item ability table
@@ -2712,13 +2768,16 @@ function EnemyRow({
                           {rare.map((group, index) => <DropRateList key={`${group.label}-${index}`} entries={group.entries} />)}
                         </details>
                       )}
-                      <BlueMagicConnections
-                        text={option.value}
-                        items={items}
-                        state={{ learnedBlueMagic }}
-                        onToggle={onToggleBlueMagic}
-                        sourceLabel="Drop"
-                      />
+                      {tools.blueMagicAvailable && (
+                        <BlueMagicConnections
+                          text={option.value}
+                          items={items}
+                          state={{ learnedBlueMagic }}
+                          onToggle={onToggleBlueMagic}
+                          sourceLabel="Drop"
+                          showCardModNote={tools.cardAbilityAvailable}
+                        />
+                      )}
                     </div>
                   )
                 })}
@@ -2779,10 +2838,10 @@ function EnemyRow({
                     {statusVulnerable.length > 0 && <p className="mt-1 break-words text-[10px] leading-relaxed text-slate-300"><span className="text-slate-400">Vulnerable:</span> {statusVulnerable.map(effect => `${effect.name} ${effect.label}`).join(' · ')}</p>}
                     {statusImmune.length > 0 && <p className="mt-1 break-words text-[10px] leading-relaxed text-slate-300"><span className="text-slate-400">Immune (0%):</span> {statusImmune.map(effect => effect.name).join(', ')}</p>}
                   </section>
-                ) : enemy?.statusVulnerabilitiesNote ? (
+                ) : filteredStatusNote ? (
                   <section className="min-w-0">
                     <h4 className="text-[10px] font-semibold uppercase tracking-wide text-rose-200">Status susceptibility</h4>
-                    <p className="mt-1 break-words text-[10px] leading-relaxed text-slate-400">{enemy.statusVulnerabilitiesNote}</p>
+                    <p className="mt-1 break-words text-[10px] leading-relaxed text-slate-400">{filteredStatusNote}</p>
                   </section>
                 ) : null}
                 {devourOptions.length > 0 && (
@@ -2900,6 +2959,7 @@ function bandsWithinEncounter<T extends { lvMin: number; lvMax: number }>(bands:
 
 function BossFullDossierBody({
   enemy,
+  tools,
   partyContext,
   levelOverride,
   items,
@@ -2907,6 +2967,7 @@ function BossFullDossierBody({
   onToggleBlueMagic,
 }: {
   enemy: Enemy
+  tools: EncounterTools
   partyContext: PartyLevelContext
   levelOverride?: { lvMin?: number; lvMax?: number }
   items: Item[]
@@ -2924,19 +2985,25 @@ function BossFullDossierBody({
   const currentStats = statsForEnemyLevels(enemy, activeLevels)
   const affinities = affinityGroups(enemy)
   const activeAffinities = Object.entries(affinities).filter(([, values]) => values.length > 0)
-  const statusEffects = enemy.statusEffects ?? []
+  const statusEffects = enemy.statusEffects?.filter(effect => isStatusAvailable(effect.name, tools)) ?? []
+  const filteredStatusNote = filterStatusNote(enemy.statusVulnerabilitiesNote, tools)
   const { vulnerable: statusVulnerable, immune: statusImmune } = partitionStatusEffects(statusEffects)
   const min = levelOverride?.lvMin ?? enemy.lvMin
   const max = levelOverride?.lvMax ?? enemy.lvMax
   const drawBands = bandsWithinEncounter(mergeDrawLevelBands(enemy.drawMagicByLevel), min, max)
-  const mugBands = bandsWithinEncounter(mergeValueLevelBands(enemy.mugByLevel), min, max).filter(b => b.value && !/^(?:---|nothing|has nothing)$/i.test(b.value.trim()))
-  const dropBands = bandsWithinEncounter(mergeValueLevelBands(enemy.dropByLevel), min, max).filter(b => b.value && !/^(?:---|nothing|has nothing)$/i.test(b.value.trim()))
+  const mugBands = tools.mugAvailable
+    ? bandsWithinEncounter(mergeValueLevelBands(enemy.mugByLevel), min, max).filter(b => b.value && !/^(?:---|nothing|has nothing)$/i.test(b.value.trim()))
+    : []
+  const dropBands = bandsWithinEncounter(mergeValueLevelBands(enemy.dropByLevel), min, max)
+    .filter(b => b.value && !/^(?:---|nothing|has nothing)$/i.test(b.value.trim()))
+  const hasMug = tools.mugAvailable && (mugBands.length > 0 || Boolean(enemy.mug && !/^(?:---|nothing)$/i.test(enemy.mug)))
+  const dropText = enemy.drop && (tools.rareItemAvailable ? enemy.drop : stripRareDropRates(enemy.drop))
   const cardCommon = enemy.cardResults?.common ?? cardFallback(enemy.cards.common)
   const cardRare = enemy.cardResults?.rare ?? cardFallback(enemy.cards.rare)
   const cardDrop = enemy.cardResults?.drop ?? cardFallback(enemy.cardDrop)
   const cardFacts = [
-    cardCommon && { label: 'Common card', value: `${cardCommon.name}${cardCommon.chance ? ` (${cardCommon.chance})` : ''}` },
-    cardRare && { label: 'Rare card', value: `${cardRare.name}${cardRare.chance ? ` (${cardRare.chance})` : ''}` },
+    tools.cardAbilityAvailable && cardCommon && { label: 'Common card', value: `${cardCommon.name}${cardCommon.chance ? ` (${cardCommon.chance})` : ''}` },
+    tools.cardAbilityAvailable && cardRare && { label: 'Rare card', value: `${cardRare.name}${cardRare.chance ? ` (${cardRare.chance})` : ''}` },
     cardDrop && { label: 'Card drop', value: `${cardDrop.name}${cardDrop.chance ? ` (${cardDrop.chance})` : ''}` },
   ].filter((entry): entry is { label: string; value: string } => Boolean(entry))
   const scanText = enemy.scan && !/^(?:none|---)$/i.test(enemy.scan.trim()) ? enemy.scan.trim() : undefined
@@ -2967,12 +3034,12 @@ function BossFullDossierBody({
         { label: 'EXP', value: String(enemy.exp) },
       ]
 
-  const lootText = [
+  const lootText = tools.blueMagicAvailable ? [
     ...mugBands.map(b => b.value ?? ''),
-    ...dropBands.map(b => b.value ?? ''),
-    enemy.mug ?? '',
-    enemy.drop ?? '',
-  ].filter(Boolean).join(' ; ')
+    ...dropBands.map(b => b.value ? (tools.rareItemAvailable ? b.value : stripRareDropRates(b.value)) : ''),
+    hasMug ? enemy.mug : undefined,
+    dropText,
+  ].filter(Boolean).join(' ; ') : ''
 
   return (
     <div className="space-y-3 rounded-lg border border-red-900/40 bg-slate-950/60 p-3 text-xs">
@@ -3025,31 +3092,29 @@ function BossFullDossierBody({
           )}
         </section>
 
-        <section className="min-w-0 space-y-1">
-          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-orange-200">Status Susceptibility (Hit Rate)</h4>
-          {statusEffects.length > 0 ? (
-            <div className="space-y-1 text-[11px] leading-relaxed">
-              {statusVulnerable.length > 0 ? (
-                <p className="break-words text-slate-200">
-                  <span className="font-medium text-slate-400">Vulnerable: </span>
-                  {statusVulnerable.map(e => `${e.name} ${e.label}`).join(' · ')}
-                </p>
-              ) : (
-                <p className="text-slate-400">Immune to all listed statuses.</p>
-              )}
-              {statusImmune.length > 0 && (
-                <p className="break-words text-slate-400">
-                  <span className="font-medium text-slate-400">Immune (0%): </span>
-                  {statusImmune.map(e => e.name).join(', ')}
-                </p>
-              )}
-            </div>
-          ) : enemy.statusVulnerabilitiesNote ? (
-            <p className="break-words text-[11px] leading-relaxed text-slate-300">{enemy.statusVulnerabilitiesNote}</p>
-          ) : (
-            <p className="text-[11px] text-slate-400">No status susceptibility data recorded.</p>
-          )}
-        </section>
+        {(statusEffects.length > 0 || filteredStatusNote) && (
+          <section className="min-w-0 space-y-1">
+            <h4 className="text-[10px] font-semibold uppercase tracking-wider text-orange-200">Status Effects (Hit Rate)</h4>
+            {statusEffects.length > 0 ? (
+              <div className="space-y-1 text-[11px] leading-relaxed">
+                {statusVulnerable.length > 0 && (
+                  <p className="break-words text-slate-200">
+                    <span className="font-medium text-slate-400">Vulnerable: </span>
+                    {statusVulnerable.map(e => `${e.name} ${e.label}`).join(' · ')}
+                  </p>
+                )}
+                {statusImmune.length > 0 && (
+                  <p className="break-words text-slate-400">
+                    <span className="font-medium text-slate-400">Immune (0%): </span>
+                    {statusImmune.map(e => e.name).join(', ')}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="break-words text-[11px] leading-relaxed text-slate-300">{filteredStatusNote}</p>
+            )}
+          </section>
+        )}
       </div>
 
       {/* Level-banded Draw / Mug / Drop / Card tables */}
@@ -3084,9 +3149,9 @@ function BossFullDossierBody({
           </section>
         )}
 
-        {(mugBands.length > 0 || dropBands.length > 0 || cardFacts.length > 0 || (enemy.mug && !/^(?:---|nothing)$/i.test(enemy.mug)) || (enemy.drop && !/^(?:---|nothing)$/i.test(enemy.drop))) && (
+        {(hasMug || dropBands.length > 0 || cardFacts.length > 0 || (dropText && !/^(?:---|nothing)$/i.test(dropText))) && (
           <section className="min-w-0 space-y-2">
-            {(mugBands.length > 0 || (enemy.mug && !/^(?:---|nothing)$/i.test(enemy.mug))) && (
+            {hasMug && (
               <div className="space-y-1">
                 <h4 className="text-[10px] font-semibold uppercase tracking-wider text-amber-200">Mug by Level</h4>
                 {mugBands.length > 0 ? (
@@ -3108,7 +3173,7 @@ function BossFullDossierBody({
               </div>
             )}
 
-            {(dropBands.length > 0 || (enemy.drop && !/^(?:---|nothing)$/i.test(enemy.drop))) && (
+            {(dropBands.length > 0 || (dropText && !/^(?:---|nothing)$/i.test(dropText))) && (
               <div className="space-y-1">
                 <h4 className="text-[10px] font-semibold uppercase tracking-wider text-cyan-200">Drops by Level</h4>
                 {dropBands.length > 0 ? (
@@ -3120,12 +3185,12 @@ function BossFullDossierBody({
                           Lv {band.lvMin === band.lvMax ? band.lvMin : `${band.lvMin}–${band.lvMax}`}
                           {band.chance ? ` · ${band.chance}` : ''}
                         </span>
-                        <span className="break-words text-slate-200">{band.value}</span>
+                        <span className="break-words text-slate-200">{tools.rareItemAvailable || !band.value ? band.value : stripRareDropRates(band.value)}</span>
                       </div>
                     )
                   })
                 ) : (
-                  <p className="break-words text-[11px] text-slate-200">{enemy.drop}</p>
+                  <p className="break-words text-[11px] text-slate-200">{dropText}</p>
                 )}
               </div>
             )}
@@ -3151,6 +3216,7 @@ function BossFullDossierBody({
           state={{ learnedBlueMagic }}
           onToggle={onToggleBlueMagic}
           sourceLabel="Boss Loot"
+          showCardModNote={tools.cardAbilityAvailable}
         />
       )}
 
@@ -3167,6 +3233,7 @@ function BossFullDossierBody({
 function BossStatBlock({
   text,
   chapterId,
+  bossTools,
   enemies,
   partyContext,
   items,
@@ -3177,6 +3244,7 @@ function BossStatBlock({
 }: {
   text: string
   chapterId: string
+  bossTools: EncounterTools
   enemies: Enemy[]
   partyContext: PartyLevelContext
   items: Item[]
@@ -3232,7 +3300,7 @@ function BossStatBlock({
         )}
       </div>
 
-      {enemy && <BossQuickCard card={buildBossQuickCard(enemy)} />}
+      {enemy && <BossQuickCard card={buildBossQuickCard(enemy)} mugAvailable={bossTools.mugAvailable} />}
 
       {bullets.length > 0 && (
         <>
@@ -3242,7 +3310,12 @@ function BossStatBlock({
               const rest     = b.slice(2)
               const colonIdx = rest.indexOf(': ')
               const key      = colonIdx >= 0 ? rest.slice(0, colonIdx) : rest
-              const val      = colonIdx >= 0 ? rest.slice(colonIdx + 2) : ''
+              const rawVal   = colonIdx >= 0 ? rest.slice(colonIdx + 2) : ''
+              const keyLower = key.toLowerCase()
+              if (!bossTools.mugAvailable && (keyLower === 'mug' || keyLower === 'steal')) return null
+              if (!bossTools.lvAdjustAvailable && keyLower === 'lv up/down') return null
+              const val = keyLower === 'status weak' ? filterStatusNote(rawVal, bossTools) : rawVal
+              if (keyLower === 'status weak' && !val) return null
 
               // Draw list → individual spell pills
               if (key.toLowerCase() === 'draw' && val) {
@@ -3322,7 +3395,7 @@ function BossStatBlock({
             onClick={() => setDossierOpen(v => !v)}
             className="flex min-h-8 w-full items-center justify-between gap-2 rounded-md border border-red-800/40 bg-slate-950/45 px-2.5 py-1.5 text-left text-[11px] font-medium text-red-200 transition-colors hover:border-red-700/60 hover:bg-slate-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
           >
-            <span>Full Boss Dossier (Stats, Affinities, Status &amp; Loot)</span>
+            <span>Full Boss Details (Stats, Weaknesses, Statuses &amp; Loot)</span>
             <ChevronDown
               size={13}
               aria-hidden="true"
@@ -3333,6 +3406,7 @@ function BossStatBlock({
             <div id={dossierId} className="mt-2">
               <BossFullDossierBody
                 enemy={enemy}
+                tools={bossTools}
                 partyContext={partyContext}
                 levelOverride={headerLevelOverride}
                 items={items}
@@ -3357,6 +3431,7 @@ function BossStatBlock({
 
 function BossSection({
   chapterId,
+  bossTools,
   bosses,
   strategy,
   enemies,
@@ -3368,6 +3443,7 @@ function BossSection({
   onToggleItem,
 }: {
   chapterId: string
+  bossTools: EncounterTools
   bosses: string[]
   strategy: string | null
   enemies: Enemy[]
@@ -3400,6 +3476,7 @@ function BossSection({
           <BossStatBlock
             text={bossText}
             chapterId={chapterId}
+            bossTools={bossTools}
             enemies={enemies}
             partyContext={partyContext}
             items={items}
@@ -3533,6 +3610,7 @@ function buildPlacementMap<T extends { chapterId: string; afterParagraph: number
 }
 
 function InlineCompanionExtras({
+  chapter,
   shopStops,
   drawPointGroups,
   cardRules,
@@ -3548,6 +3626,7 @@ function InlineCompanionExtras({
   onToggleBlueMagic,
   onNavigate,
 }: {
+  chapter: Chapter
   shopStops: InlineShopStop[]
   drawPointGroups: InlineDrawPointGroup[]
   cardRules: InlineCardRuleCallout[]
@@ -3588,6 +3667,8 @@ function InlineCompanionExtras({
           onToggleRoutePickup={onToggleRoutePickup}
           completedItems={completedItems}
           onToggleItem={onToggleItem}
+          checkpoints={chapter.checkpoints}
+          tonberryAvailable={chapter.disc > 2 || (chapter.disc === 2 && chapter.index >= 7)}
         />
       ))}
       {drawPointGroups.map(group => (
@@ -3927,8 +4008,8 @@ export function GuideView({
 
       <header className="junction-window field-terminal-cover" data-disc={chapter.disc}>
         <div className="junction-titlebar flex items-center justify-between gap-2 pl-3.5 pr-4 py-1.5">
-          <p className="ff8-plate-tag">{isReference ? 'CADET HANDBOOK' : 'FIELD BRIEFING'}</p>
-          <span className="font-mono text-[11px] font-medium tabular-nums text-slate-200">FILE {dossierCode}</span>
+          <p className="ff8-plate-tag">{isReference ? 'REFERENCE' : 'WALKTHROUGH'}</p>
+          <span className="font-mono text-[11px] font-medium tabular-nums text-slate-200">{dossierCode}</span>
         </div>
         <div className="field-terminal-cover-body px-4 pb-4 pt-3.5 sm:px-5 sm:pt-4">
           <div className="flex items-center gap-3.5 sm:gap-4">
@@ -4057,6 +4138,7 @@ export function GuideView({
                   {item.type === 'boss-group' ? (
                     <BossSection
                       chapterId={chapter.id}
+                      bossTools={encounterToolsAt(chapter, item.indices[0])}
                       bosses={item.bosses}
                       strategy={item.strategy}
                       enemies={enemies}
@@ -4071,6 +4153,7 @@ export function GuideView({
                   <CheckpointCards checkpoints={item.checkpoints} completedItems={completedItems} onToggleItem={onToggleItem} />
                   <InlineSidequestBlocks entries={groupSidequests} completedItems={completedItems} onToggleItem={onToggleItem} items={items} learnedBlueMagic={learnedBlueMagic} onToggleBlueMagic={onToggleBlueMagic} />
                   <InlineCompanionExtras
+                    chapter={chapter}
                     shopStops={groupShops}
                     drawPointGroups={groupDrawPoints}
                     cardRules={groupCardRules}
@@ -4092,12 +4175,14 @@ export function GuideView({
 
             const { idx, para, encounterIndex, aidPlacement, routeStep, inlineDossier, showBlueMagic } = item
             const area = encounters[encounterIndex]
+            const tools = encounterToolsAt(chapter, idx, area)
 
             return (
               <div key={di} className="space-y-3">
                 {aidPlacement === 'before' && <ContextualVisualAid chapterId={chapter.id} paragraphText={para} />}
                 {area
                   ? <AreaEncounterCard
+                      tools={tools}
                       area={area}
                       enemies={enemies}
                       items={items}
@@ -4131,13 +4216,14 @@ export function GuideView({
                     onToggleBlueMagic={onToggleBlueMagic}
                   />
                 )}
-                {!area && showBlueMagic && (
+                {!area && showBlueMagic && tools.blueMagicAvailable && (
                   <BlueMagicConnections
                     text={para}
                     items={items}
                     state={{ learnedBlueMagic }}
                     onToggle={onToggleBlueMagic}
                     sourceLabel="Guide"
+                    showCardModNote={tools.cardAbilityAvailable}
                   />
                 )}
                 {chapter.id === 'r0-gf-mechanics' && idx === 19 && (
@@ -4153,6 +4239,7 @@ export function GuideView({
                 <CheckpointCards checkpoints={checkpointMap[idx] ?? []} completedItems={completedItems} onToggleItem={onToggleItem} />
                 <InlineSidequestBlocks entries={sidequestMap[idx] ?? []} completedItems={completedItems} onToggleItem={onToggleItem} items={items} learnedBlueMagic={learnedBlueMagic} onToggleBlueMagic={onToggleBlueMagic} />
                 <InlineCompanionExtras
+                  chapter={chapter}
                   shopStops={shopStopMap[idx] ?? []}
                   drawPointGroups={drawPointMap[idx] ?? []}
                   cardRules={cardRuleMap[idx] ?? []}
