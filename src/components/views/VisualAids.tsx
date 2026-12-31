@@ -1014,7 +1014,7 @@ export function ContextualVisualAid({ chapterId, paragraphText }: InlineAidProps
     return (
       <InlineImagePanel
         title="Obel Lake Clue Locations"
-        subtitle="Use this while collecting the clue rocks, then finish at Mordred Plains and Minde Isle."
+        subtitle="Use this while collecting the clue rocks, then dig up both treasures at Mordred Plains and Minde Island."
         images={[
           { src: namedGuideImage('obel-lake', 'obel-lake-shadow-start.png'), alt: 'Obel Lake shadow starting location', caption: 'Obel Lake shadow start' },
           { src: namedGuideImage('obel-lake', 'eldbeak-peninsula-clue.png'), alt: 'Eldbeak Peninsula clue location', caption: 'Eldbeak Peninsula' },

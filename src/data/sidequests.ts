@@ -927,19 +927,20 @@ export const SIDEQUESTS: Sidequest[] = [
     disc: 3,
     available: 'Can be started earlier; Disc 3 with Ragnarok is the cleanest completion window',
     deadline: 'Before Disc 4 world restrictions.',
-    summary: 'Follow Obel Lakes shadow, Mr. Monkey, rock clues, and treasure hints for rare rewards.',
+    summary: 'Follow the Obel Lake clues to Three Stars and the Luck-J Scroll. In Remastered, whichever treasure you dig up second unlocks Obel Lake Secret.',
     rewards: ['Three Stars', 'Luck-J Scroll'],
     route: [
       'Equip **Enc-None**. At **Obel Lake** (north of Timber), examine the small peninsula and **hum** repeatedly until the shadow asks you to find **Mr. Monkey**.',
       'Throw rocks into Obel Lake until the message reads **“The rock skipped many many times.”** Then find **Mr. Monkey** in the forest west of Dollet and throw rocks at him until he throws back the first lettered rock.',
       'Return to the shadow at Obel Lake for the remaining clues. Collect the other three lettered rocks at the small island east of Timber’s **Mandy Beach**, **Balamb Beach**, and the **Monterosa Plateau** waterfall nest (fight 2× Thrustaevis or leave and re-enter until they depart).',
-      'Return to the shadow with all four Mysterious Stones (reported; not confirmed across all versions) to spell **MORDRED PLAINS HAS TREASURE**.',
+      'Return to the shadow with all four Mysterious Stones to spell **MORDRED PLAINS HAS TREASURE**.',
       'Fly to **Mordred Plains** north of Esthar. Red rocks always lie — go in the opposite direction they state (on Remastered, rotate the camera with **L1/R1** to face a compass direction so D-pad directions align). When a red rock says **“The treasure’s not here!”**, examine that exact spot again for **Three Stars**.',
       'Fly to **Eldbeak Peninsula** on the northern Trabia coast and inspect the pillar for the coded Minde Island clue (remove **TIME** and **OFF** to read **TREASURE AT MINDE ISLAND**).',
-      'Fly to **Minde Island** southwest of Esthar and examine near the island’s center until you find the **Luck-J Scroll** (completing the Obel Lake Secret achievement).',
+      'Fly to **Minde Island** southwest of Esthar and examine near the island’s center until you dig up the **Luck-J Scroll**.',
     ],
     notes: [
-      'Enc-None makes the world-map clue hunt much faster; complete before Disc 4 seals world-map story access.',
+      'Collect both treasures before Disc 4. In Remastered, getting only one is not enough; the achievement unlocks when you dig up the second, in either order.',
+      'Enc-None makes the world-map clue hunt much faster.',
     ],
     related: ['Items', 'Abilities'],
     placements: [
@@ -947,7 +948,7 @@ export const SIDEQUESTS: Sidequest[] = [
         chapterId: 'd3-back-on-earth',
         afterParagraph: 23,
         label: 'Obel Lake: finish the clue route',
-        summary: 'Ragnarok gives clean access to every Obel Lake clue and treasure location.',
+        summary: 'With the Ragnarok, you can reach both Obel Lake treasures. Dig up both before Disc 4 to unlock Obel Lake Secret in Remastered.',
         route: [
           'Hum at the Obel Lake peninsula, skip rocks until one skips many many times, then visit Mr. Monkey near Dollet.',
           'Collect the other three lettered rocks (island east of Timber, Balamb Beach, Monterosa Plateau), then claim Three Stars at Mordred Plains.',
