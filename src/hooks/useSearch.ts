@@ -182,6 +182,7 @@ export function buildSearchResults(data: MasterData, sidequests: Sidequest[] = [
   for (const c of data.lookup.cards) {
     const score = Math.max(
       fieldScore(q, c.name, 110),
+      fieldScore(q, c.location, 18),
       fieldScore(q, c.howToGet, 14)
     )
     if (score) {

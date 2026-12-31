@@ -984,6 +984,15 @@ export const ROUTE_PICKUPS: readonly RoutePickupItem[] = [
     modes: ['100%'],
   },
   {
+    id: 'route-dp-galbadia-protect',
+    chapterId: 'd2-battle-of-the-gardens',
+    label: 'Draw Point: Galbadia Garden Ice Rink Goal (Hidden Protect)',
+    category: 'draw-point',
+    detail: 'With Move-Find equipped while crossing the hockey rink after Card Key 1, check the goal mouth for the hidden Protect point.',
+    recovery: 'permanent',
+    modes: ['100%'],
+  },
+  {
     id: 'route-dp-galbadia-shell',
     chapterId: 'd2-battle-of-the-gardens',
     label: 'Draw Point: Galbadia Garden Lower Level (Hidden Shell)',
@@ -1439,6 +1448,15 @@ export const INLINE_DRAW_POINTS: readonly InlineDrawPointGroup[] = [
         note: 'Equip Move-Find right after Squall lands and check among the trees.',
       },
       {
+        routePickupId: 'route-dp-galbadia-protect',
+        location: 'Galbadia Garden Hockey Rink Goal Mouth (between Key 1 & Key 2)',
+        spell: 'Protect',
+        hidden: true,
+        recovery: 'permanent',
+        magicMiner: true,
+        note: 'Also grab Entrance Hall hidden Haste and Locker Room Life if skipped on Disc 1 (5 total field Draw Points).',
+      },
+      {
         routePickupId: 'route-dp-galbadia-shell',
         location: 'Galbadia Garden Lower Level (after jump-down)',
         spell: 'Shell',
@@ -1557,8 +1575,8 @@ export const INLINE_CARD_RULES: readonly InlineCardRuleCallout[] = [
     afterParagraph: 5,
     region: 'Disc 3 World & Lunar Cleanup',
     startingRules: 'Lunar: All 7 Rules · Centra: Same · Plus · Random',
-    actionBeforeFirstGame: 'Finish the CC Group quest in Balamb Garden BEFORE Mobile Type 8 so all missed rare cards remain recoverable on the Disc 4 Ragnarok.',
-    queenNote: 'Complete the full Queen of Cards chain (MiniMog → Kiros, Sacred → Irvine, Chicobo → Chubby Chocobo, Alexander → Doomtrain, Doomtrain → Phoenix) before Disc 4 seals Dollet.',
+    actionBeforeFirstGame: 'Finish the CC Group quest in Balamb Garden BEFORE Mobile Type 8: normal CC members recover non-QoC rare cards on Disc 4 Ragnarok, Left Diamond recovers Queen-of-Cards-created cards too, and neither recovers PuPu.',
+    queenNote: 'Settle the Queen’s creation chain plus her final associated region and personal trade rule before Mobile Type 8 (both lock on Disc 4; Lunar + All is the broadest common-card setup via King, while Shumi/Trabia Diff is optional).',
   },
 ]
 
@@ -2166,9 +2184,9 @@ export const PRE_CUTOFF_GATES: readonly PreCutoffGateDefinition[] = [
   {
     id: 'gate-d2-garden-battle-end', chapterId: 'd2-battle-of-the-gardens', afterParagraph: 21,
     shortLabel: 'Disc 2 · Edea / Disc transition', title: 'Before finishing the Battle of the Gardens',
-    cutoffSummary: 'Draw Alexander from Edea before defeating her. Finish one-time Garden gifts, dialogue, and Draw Points before this battle ends Disc 2.',
+    cutoffSummary: 'Draw Alexander from Edea before defeating her. Finish one-time Garden gifts, dialogue, and all five Galbadia Garden field Draw Points before this battle ends Disc 2.',
     checkpointIds: ['miss-novice-seed-window-4', 'miss-zell-love-scene-8', 'miss-cottage-battle-gardens', 'miss-cerberus', 'miss-alexander'],
-    routePickupIds: ['route-dp-galbadia-aura', 'route-dp-galbadia-haste', 'route-dp-galbadia-life', 'route-dp-galbadia-shell'],
+    routePickupIds: ['route-dp-galbadia-aura', 'route-dp-galbadia-haste', 'route-dp-galbadia-protect', 'route-dp-galbadia-life', 'route-dp-galbadia-shell'],
   },
   {
     id: 'gate-d3-edea', chapterId: 'd3-the-aftermath', afterParagraph: 10,

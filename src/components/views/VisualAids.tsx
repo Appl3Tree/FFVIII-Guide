@@ -42,9 +42,9 @@ export function contextualVisualAidPlacement(chapterId: string, paragraphText: s
   ) return 'before'
 
   if (
-    chapterId === 'd2-the-garden-festival' &&
-    (paragraphText.includes('**Chocobo Forests**') || hasCalloutTitle(paragraphText, 'Chocobo Forests'))
-  ) return 'before'
+    chapterId === 'd2-exploring-the-world' &&
+    (hasCalloutTitle(paragraphText, 'Chocobo Forests and Chicobo') || hasCalloutTitle(paragraphText, 'Chocobo Forests'))
+  ) return 'after'
 
   if (
     chapterId === 'd3-picking-up-the-trail' &&
@@ -63,28 +63,27 @@ export function contextualVisualAidPlacement(chapterId: string, paragraphText: s
 
   if (
     chapterId === 'd3-back-on-earth' &&
-    hasCalloutTitle(paragraphText, 'Sorceress Memorial Location')
-  ) return 'before'
-
-  if (
-    chapterId === 'd3-ragnarok' &&
-    (hasCalloutTitle(paragraphText, 'Deep Sea Research Center') || hasCalloutTitle(paragraphText, 'Bahamut'))
-  ) return 'before'
-
-  if (
-    chapterId === 'd3-ragnarok' &&
-    (hasCalloutTitle(paragraphText, 'PuPu Sidequest') || hasCalloutTitle(paragraphText, 'Obel Lake Quest'))
-  ) return 'before'
+    (
+      hasCalloutTitle(paragraphText, 'Sorceress Memorial Location') ||
+      hasCalloutTitle(paragraphText, 'Deep Sea Research Center') ||
+      hasCalloutTitle(paragraphText, 'PuPu Sidequest') ||
+      hasCalloutTitle(paragraphText, 'Obel Lake Quest — numbered clue route') ||
+      hasCalloutTitle(paragraphText, 'Obel Lake Quest')
+    )
+  ) return 'after'
 
   if (
     chapterId === 'd4-ultimecia-castle' &&
-    (paragraphText.includes("Inside **Ultimecia's Castle**") || paragraphText.includes('**Unlock Resurrection.**'))
-  ) return 'before'
+    (
+      hasCalloutTitle(paragraphText, 'Ultimecia’s Castle — seals, keys & fallback GFs') ||
+      (paragraphText.includes('Treasure Vault Key') && paragraphText.includes('2 → 3 → 1 → 4'))
+    )
+  ) return 'after'
 
   if (
     chapterId === 'd4-final-preparations' &&
-    hasCalloutTitle(paragraphText, 'Final overworld access')
-  ) return 'before'
+    (hasCalloutTitle(paragraphText, 'Recovering Ragnarok — portal route') || hasCalloutTitle(paragraphText, 'Final overworld access'))
+  ) return 'after'
 
   return 'after'
 }
@@ -967,14 +966,14 @@ export function ContextualVisualAid({ chapterId, paragraphText }: InlineAidProps
   }
 
   if (
-    chapterId === 'd2-the-garden-festival' &&
-    (paragraphText.includes('**Chocobo Forests**') || hasCalloutTitle(paragraphText, 'Chocobo Forests'))
+    chapterId === 'd2-exploring-the-world' &&
+    (hasCalloutTitle(paragraphText, 'Chocobo Forests and Chicobo') || hasCalloutTitle(paragraphText, 'Chocobo Forests'))
   ) {
     return <ChocoboForestSolver />
   }
 
   if (
-    chapterId === 'd3-ragnarok' &&
+    chapterId === 'd3-back-on-earth' &&
     (hasCalloutTitle(paragraphText, 'Deep Sea Research Center') || hasCalloutTitle(paragraphText, 'Bahamut'))
   ) {
     return (
@@ -990,14 +989,7 @@ export function ContextualVisualAid({ chapterId, paragraphText }: InlineAidProps
   }
 
   if (
-    chapterId === 'd3-ragnarok' &&
-    (paragraphText.includes('**DSRC draw points and hidden save point**') || hasCalloutTitle(paragraphText, 'DSRC draw points and hidden save point'))
-  ) {
-    return null
-  }
-
-  if (
-    chapterId === 'd3-ragnarok' &&
+    chapterId === 'd3-back-on-earth' &&
     hasCalloutTitle(paragraphText, 'PuPu Sidequest')
   ) {
     return (
@@ -1016,8 +1008,8 @@ export function ContextualVisualAid({ chapterId, paragraphText }: InlineAidProps
   }
 
   if (
-    chapterId === 'd3-ragnarok' &&
-    hasCalloutTitle(paragraphText, 'Obel Lake Quest')
+    chapterId === 'd3-back-on-earth' &&
+    (hasCalloutTitle(paragraphText, 'Obel Lake Quest — numbered clue route') || hasCalloutTitle(paragraphText, 'Obel Lake Quest'))
   ) {
     return (
       <InlineImagePanel
@@ -1037,22 +1029,25 @@ export function ContextualVisualAid({ chapterId, paragraphText }: InlineAidProps
   }
 
   if (chapterId === 'd4-ultimecia-castle') {
-    if (paragraphText.includes("Inside **Ultimecia's Castle**")) {
+    if (hasCalloutTitle(paragraphText, 'Ultimecia’s Castle — seals, keys & fallback GFs')) {
       return (
-        <InlineImagePanel
-          title="Castle Entry"
-          subtitle="Orient yourself before the first guardian and party-switch routing starts."
-          images={[
-            { src: namedGuideImage('ultimecia-castle', 'castle-exterior-entry.png'), alt: 'Ultimecia Castle exterior view', caption: 'Castle exterior and entry', wide: true },
-          ]}
-        />
+        <div className="space-y-3">
+          <UltimeciaCastlePlanner />
+          <InlineImagePanel
+            title="Castle Entry"
+            subtitle="Orient yourself before the first guardian and party-switch routing starts."
+            images={[
+              { src: namedGuideImage('ultimecia-castle', 'castle-exterior-entry.png'), alt: 'Ultimecia Castle exterior view', caption: 'Castle exterior and entry', wide: true },
+            ]}
+          />
+        </div>
       )
     }
-    if (paragraphText.includes('**Unlock Resurrection.**')) {
+    if (paragraphText.includes('Treasure Vault Key') && paragraphText.includes('2 → 3 → 1 → 4')) {
       return (
         <InlineImagePanel
           title="Treasure Vault"
-          subtitle="Grab the fountain key, then solve the four-coffin puzzle before fighting Catoblepas."
+          subtitle="Grab the fountain key, then solve the four-coffin puzzle (2 → 3 → 1 → 4) before fighting Catoblepas."
           images={[
             { src: namedGuideImage('ultimecia-castle', 'treasure-vault-key-pickup.png'), alt: 'Treasure Vault Key pickup beside the fountain', caption: 'Treasure Vault Key pickup' },
             { src: namedGuideImage('ultimecia-castle', 'treasure-vault-coffin-puzzle.png'), alt: 'Four-coffin treasure vault puzzle reference', caption: 'Four-coffin puzzle order' },
@@ -1064,12 +1059,12 @@ export function ContextualVisualAid({ chapterId, paragraphText }: InlineAidProps
 
   if (
     chapterId === 'd4-final-preparations' &&
-    hasCalloutTitle(paragraphText, 'Final overworld access')
+    (hasCalloutTitle(paragraphText, 'Recovering Ragnarok — portal route') || hasCalloutTitle(paragraphText, 'Final overworld access'))
   ) {
     return (
       <InlineImagePanel
         title="Ragnarok Final Cleanup"
-        subtitle="Use the airship and compressed-time world map access for the last optional cleanup before the ending."
+        subtitle="Use the middle portal → Forest of Solitude Chocobo → SW shallows → Kashkabald Desert to recover Ragnarok."
         images={[
           {
             src: namedGuideImage('final-preparations', 'ragnarok-final-preparations.png'),
@@ -1222,6 +1217,108 @@ function ChocoboForestSolver() {
         </div>
       </div>
       <ImageGrid images={active.images} />
+    </div>
+  )
+}
+
+const CASTLE_GUARDIANS = [
+  { id: 'sphinx', name: 'Sphinxaur / Sphinxara', trigger: 'Grand Hall stairs', gf: '—', seal: 'Draw' },
+  { id: 'tri-point', name: 'Tri-Point', trigger: 'Chandelier hatch → Cellar', gf: 'Siren', seal: 'Magic' },
+  { id: 'trauma', name: 'Trauma', trigger: 'Art Gallery: VIVIDARIUM → INTERVIGILIUM → VIATOR', gf: 'Leviathan', seal: 'Item' },
+  { id: 'red-giant', name: 'Red Giant', trigger: 'Prison Key (basement cell)', gf: 'Pandemona', seal: 'Limit Break' },
+  { id: 'krysta', name: 'Krysta', trigger: '2nd party pulls chandelier lever', gf: 'Carbuncle', seal: 'GF' },
+  { id: 'gargantua', name: 'Gargantua', trigger: 'Armory Key (walk across Chapel bridge)', gf: 'Cerberus', seal: 'Command' },
+  { id: 'catoblepas', name: 'Catoblepas', trigger: 'Treasure Vault Key (fountain) · Boxes 2 → 3 → 1 → 4', gf: 'Alexander', seal: 'Resurrection' },
+  { id: 'tiamat', name: 'Tiamat', trigger: 'Clock Tower pendulum (Fire immunity)', gf: 'Eden', seal: 'Save' },
+] as const
+
+const CASTLE_SEALS = ['Draw', 'Magic', 'Item', 'Limit Break', 'GF', 'Command', 'Resurrection', 'Save'] as const
+
+function UltimeciaCastlePlanner() {
+  const [cleared, setCleared] = useState<Record<string, boolean>>({})
+  const [unsealed, setUnsealed] = useState<Record<string, boolean>>({})
+  const clearedCount = CASTLE_GUARDIANS.filter(g => cleared[g.id]).length
+  const unsealedCount = CASTLE_SEALS.filter(s => unsealed[s]).length
+
+  return (
+    <div className="junction-window overflow-hidden" data-testid="ultimecia-castle-planner">
+      <div className="junction-titlebar flex flex-wrap items-center justify-between gap-2 pl-4 pr-4 py-3">
+        <div className="flex items-center gap-2">
+          <Images size={13} className="text-sky-300" aria-hidden="true" />
+          <h3 className="text-sm font-semibold text-slate-100">Ultimecia’s Castle Route &amp; Seal Tracker</h3>
+        </div>
+        <span className="font-mono text-[11px] text-amber-300">
+          Guardians {clearedCount}/8 · Seals {unsealedCount}/8
+        </span>
+      </div>
+
+      <div className="space-y-3 p-3.5">
+        <div>
+          <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wide text-slate-400">
+            Active Seals (click as you restore commands)
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {CASTLE_SEALS.map(seal => {
+              const open = !!unsealed[seal]
+              return (
+                <button
+                  key={seal}
+                  type="button"
+                  aria-pressed={open}
+                  onClick={() => setUnsealed(prev => ({ ...prev, [seal]: !prev[seal] }))}
+                  className={cn(
+                    'px-2.5 py-1 text-xs font-medium',
+                    open ? 'junction-button-primary text-emerald-200' : 'junction-button text-slate-300',
+                  )}
+                >
+                  {open ? `✓ ${seal}` : seal}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="grid gap-1.5 sm:grid-cols-2">
+          {CASTLE_GUARDIANS.map(guardian => {
+            const done = !!cleared[guardian.id]
+            return (
+              <label
+                key={guardian.id}
+                className={cn(
+                  'flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-xs transition-colors',
+                  done
+                    ? 'border-emerald-600/45 bg-emerald-950/20 text-slate-300'
+                    : 'border-slate-700/45 bg-slate-950/45 text-slate-200 hover:border-slate-600/60',
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={done}
+                  onChange={() => setCleared(prev => ({ ...prev, [guardian.id]: !prev[guardian.id] }))}
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-emerald-400"
+                />
+                <span className="min-w-0 flex-1 space-y-0.5">
+                  <span className="flex flex-wrap items-center justify-between gap-1">
+                    <strong className={cn('font-semibold', done ? 'line-through text-slate-400' : 'text-slate-100')}>
+                      {guardian.name}
+                    </strong>
+                    {guardian.gf !== '—' && (
+                      <span className="rounded border border-emerald-500/30 bg-emerald-950/35 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                        GF: {guardian.gf}
+                      </span>
+                    )}
+                  </span>
+                  <span className="block text-[11px] leading-snug text-slate-400">{guardian.trigger}</span>
+                </span>
+              </label>
+            )
+          })}
+        </div>
+
+        <p className="rounded-md border border-slate-700/45 bg-slate-950/50 px-3 py-2 text-[11px] leading-relaxed text-slate-400">
+          <strong className="text-slate-200">Bonus puzzles:</strong> Floodgate Key (2-party lift) + Chapel Organ (hold all 8 buttons) → <strong className="text-amber-200">Rosetta Stone</strong> · Omega Weapon: reserve team rings bell → main team at fountain reaches Chapel in ~60s.
+        </p>
+      </div>
     </div>
   )
 }

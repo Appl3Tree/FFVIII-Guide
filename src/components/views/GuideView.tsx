@@ -577,6 +577,19 @@ function findControlValue(section: ControlSectionData | undefined, actionPrefix:
 function ControlsReference({ content }: { content: string }) {
   const [platform, setPlatform] = useState<ControlPlatform>('ps')
   const sections = parseControlSections(content)
+  const hasPlatformColumns = sections.some(section =>
+    CONTROL_PLATFORMS.some(option => section.headers.includes(option.header)),
+  )
+  if (!hasPlatformColumns) {
+    const paragraphs = content.split('\n\n').filter(p => p.trim())
+    return (
+      <div className="space-y-4">
+        {paragraphs.map((paragraph, i) => (
+          <div key={i}>{renderParagraphBlock(paragraph, 'r0-controls-interface')}</div>
+        ))}
+      </div>
+    )
+  }
   const selected = CONTROL_PLATFORMS.find(p => p.id === platform) ?? CONTROL_PLATFORMS[0]
   const field = sections.find(section => section.title === 'Field Controls')
   const battle = sections.find(section => section.title === 'Battle Controls')
