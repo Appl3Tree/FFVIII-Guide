@@ -456,6 +456,35 @@ describe('FFVIII Boss Quick-Cards, GuideView inline companion UI & Wake Lock', (
     expect(host.querySelectorAll('[style]').length).toBe(0)
   })
 
+  it('renders the Doomtrain ingredient matrix as a three-column table', async () => {
+    const chapter = data.chapters.find(ch => ch.id === 'd3-journey-to-the-silent-country')!
+
+    await act(async () => {
+      root.render(createElement(GuideView, {
+        chapter,
+        completedItems: {},
+        onToggleItem: vi.fn(),
+        items: data.lookup.items,
+        refinement: data.lookup.refinement,
+        learnedBlueMagic: {},
+        availableBlueMagicIds: new Set<string>(),
+        onToggleBlueMagic: vi.fn(),
+      }))
+    })
+
+    const table = [...host.querySelectorAll('table')].find(candidate =>
+      candidate.tHead?.textContent?.includes('Enemy farm route'),
+    )
+    const rows = Array.from(table?.tBodies[0]?.rows ?? [], row =>
+      Array.from(row.cells, cell => cell.textContent?.trim()),
+    )
+    expect(rows).toEqual([
+      ['Steel Pipe', expect.stringContaining('6 Elastoid Cards'), expect.stringContaining('Wendigo')],
+      ['Remedy+', expect.stringContaining('60 Remedies'), expect.stringContaining('Med LV Up')],
+      ['Malboro Tentacle', expect.stringContaining('24 Malboro Cards'), expect.stringContaining('Grandidi Forest')],
+    ])
+  })
+
   it('reaches 100% in ChecklistView when all True 100% trackables including Blue Magic are complete', async () => {
     const completedItems: Record<string, boolean> = {}
     for (const ch of data.chapters) {
