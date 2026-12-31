@@ -49,7 +49,7 @@ export function BottomNav({ active, onChange, onSearch }: Props) {
     <>
       <nav
         aria-label="Primary navigation"
-        className="bottom-nav-compact ff8-menu-plate fixed bottom-0 left-0 right-0 z-50 items-stretch border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]"
+        className="bottom-nav-compact ff8-menu-plate relative z-50 w-full shrink-0 items-stretch border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]"
       >
         {primaryTabs.map(tab => {
           const Icon = tab.Icon
@@ -92,7 +92,13 @@ export function BottomNav({ active, onChange, onSearch }: Props) {
       </nav>
 
       {moreOpen && (
-        <div className="bottom-nav-compact-overlay fixed inset-0 z-40 bg-black/50" onClick={() => setMoreOpen(false)}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="More sections"
+          className="bottom-nav-compact-overlay fixed inset-0 z-40 bg-black/50"
+          onClick={() => setMoreOpen(false)}
+        >
           <nav
             id={moreMenuId}
             data-testid="mobile-more-menu"
@@ -136,7 +142,7 @@ export function BottomNav({ active, onChange, onSearch }: Props) {
 
       <nav
         aria-label="Primary navigation"
-        className="bottom-nav-full ff8-menu-plate fixed bottom-0 left-0 right-0 z-50 items-stretch border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]"
+        className="bottom-nav-full ff8-menu-plate relative z-50 w-full shrink-0 items-stretch border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]"
       >
         {FF8_COMMANDS.map(tab => {
           const Icon = tab.Icon

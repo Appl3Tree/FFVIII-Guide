@@ -590,7 +590,7 @@ export default function App() {
 
         {/* Column 1 (Desktop, non-Bestiary): Balamb Garden Field Index Plate */}
         {view !== 'bestiary' && (
-          <aside className="hidden lg:flex junction-window flex-col overflow-hidden">
+          <aside className="hidden min-h-0 lg:flex junction-window flex-col overflow-hidden">
             <div className="junction-titlebar flex shrink-0 items-center justify-between gap-1.5 pl-3 pr-2 py-2">
               <div className="flex min-w-0 items-center gap-2">
                 <GardenMark className="h-7 w-7" />
@@ -608,7 +608,7 @@ export default function App() {
               activeChapterId={activeChapterId}
               onSelectChapter={handleSelectChapter}
               getChapterProgress={chapterProgress}
-              className="flex-1 overflow-y-auto"
+              className="min-h-0 flex-1 overflow-y-auto"
             />
             <div className="chapter-status shrink-0 px-2.5 py-2">
               <button
@@ -747,7 +747,7 @@ export default function App() {
           <main
             id="ff8-main-content"
             ref={mainRef}
-            className="ff8-stage min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-4"
+            className="ff8-stage min-h-0 flex-1 overflow-y-auto px-4 py-4 lg:px-6"
           >
             {renderView()}
           </main>
@@ -788,7 +788,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="lg:hidden">
+          <div className="shrink-0 lg:hidden">
             <BottomNav active={view} onChange={selectView} onSearch={openSearch} />
           </div>
         </div>
