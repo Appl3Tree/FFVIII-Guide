@@ -1063,6 +1063,9 @@ export default function App() {
             targetKind={itemsTarget?.kind}
             enemySources={itemEnemySources}
             onOpenEnemy={openBestiaryEnemy}
+            checkedRoutePickups={companion.state.checkedRoutePickups}
+            onToggleRoutePickup={companion.toggleRoutePickup}
+            onNavigateToChapter={navigateToChapter}
           />
         )
 

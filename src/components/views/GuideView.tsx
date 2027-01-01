@@ -1,4 +1,14 @@
-import { useState, useLayoutEffect, useRef, useEffect, useId, useMemo } from 'react'
+import { Suspense, lazy, useState, useLayoutEffect, useRef, useEffect, useId, useMemo } from 'react'
+
+const CallShopChecklist = lazy(() =>
+  import('./CallShopChecklist').then(m => ({ default: m.CallShopChecklist })),
+)
+const CardRuleControlPanel = lazy(() =>
+  import('./CardRuleControlPanel').then(m => ({ default: m.CardRuleControlPanel })),
+)
+const JunctionProgressionPanel = lazy(() =>
+  import('./JunctionProgressionPanel').then(m => ({ default: m.JunctionProgressionPanel })),
+)
 import {
   Activity,
   BookOpenCheck,
@@ -905,7 +915,19 @@ function MagicFact({ label, value }: { label: string; value?: string }) {
 
 // ─── Shop reference renderer ─────────────────────────────────────────────────
 
-function ShopReference({ content, shops }: { content: string; shops: ShopInventory[] }) {
+function ShopReference({
+  content,
+  shops,
+  checkedRoutePickups = {},
+  onToggleRoutePickup,
+  onNavigate,
+}: {
+  content: string
+  shops: ShopInventory[]
+  checkedRoutePickups?: Readonly<Record<string, true>>
+  onToggleRoutePickup?: (id: string, next?: boolean) => void
+  onNavigate?: (id: string) => void
+}) {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
   const paragraphs = content.split('\n\n').filter(p => p.trim())
@@ -926,6 +948,16 @@ function ShopReference({ content, shops }: { content: string; shops: ShopInvento
       {paragraphs.map((paragraph, i) => (
         <div key={i}>{renderParagraphBlock(paragraph, 'r0-shop-reference')}</div>
       ))}
+
+      {onToggleRoutePickup && (
+        <Suspense fallback={<div className="junction-window p-4 text-xs text-slate-400">Loading Call Shop Checklist…</div>}>
+          <CallShopChecklist
+            checkedRoutePickups={checkedRoutePickups}
+            onToggleRoutePickup={onToggleRoutePickup}
+            onNavigateToChapter={onNavigate}
+          />
+        </Suspense>
+      )}
 
       <div className="rounded-xl border border-emerald-900/35 bg-slate-900/55 p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -997,6 +1029,10 @@ function JunctionReference({ content, junctions }: { content: string; junctions:
       {paragraphs.map((paragraph, i) => (
         <div key={i}>{renderParagraphBlock(paragraph, 'r0-junction-reference')}</div>
       ))}
+
+      <Suspense fallback={<div className="junction-window p-4 text-xs text-slate-400">Loading Junction Spell Tiers…</div>}>
+        <JunctionProgressionPanel />
+      </Suspense>
 
       <div className="junction-window p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -4095,9 +4131,35 @@ export function GuideView({
       ) : chapter.id === 'r0-magic-reference' ? (
         <MagicReference content={chapter.content} spells={magic} characters={characters} magicCompletedByCharacter={magicCompletedByCharacter} />
       ) : chapter.id === 'r0-shop-reference' ? (
-        <ShopReference content={chapter.content} shops={shops} />
+        <ShopReference
+          content={chapter.content}
+          shops={shops}
+          checkedRoutePickups={checkedRoutePickups}
+          onToggleRoutePickup={handleToggleRoutePickup}
+          onNavigate={onNavigate}
+        />
       ) : chapter.id === 'r0-junction-reference' ? (
         <JunctionReference content={chapter.content} junctions={junctions} />
+      ) : chapter.id === 'r0-triple-triad-rules' ? (
+        <div className="space-y-5">
+          <div className="space-y-4">
+            {chapter.content
+              .split('\n\n')
+              .filter(p => p.trim())
+              .map((paragraph, i) => (
+                <div key={i}>{renderParagraphBlock(paragraph, 'r0-triple-triad-rules')}</div>
+              ))}
+          </div>
+          <Suspense
+            fallback={
+              <div className="junction-window p-4 text-xs text-slate-400">
+                Loading Remastered Triple Triad Rule Control…
+              </div>
+            }
+          >
+            <CardRuleControlPanel />
+          </Suspense>
+        </div>
       ) : chapter.id === 'r0-characters' ? (
         <CharacterReference content={chapter.content} characters={characters} />
       ) : displayItems.length > 0 ? (

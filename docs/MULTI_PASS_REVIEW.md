@@ -42,3 +42,19 @@ All 6 specialist review passes ran independently via dedicated `reviewer` and `s
 - **Pass 4 (Application Security):**
   - Tightened `isSafeRecordKey` (`1..128` chars, no control chars, no `^__.*__$`, no `Object.prototype` keys), enforced explicit map/note bounds matching `firestore.rules`, rejected unrelated `{"state":{...}}` files, and sanitized validation errors without reflecting untrusted JSON strings.
   - Set `syncBlockedRef.current = true` on failed initial `getDoc` to block unreconciled overwrites; cleared `password` state in `AuthControl` on success/close/sign-out; added `https://apis.google.com/_/scs/` to production Firebase `script-src`, removed unused `lh3.googleusercontent.com` from `img-src`, aligned `firebase.ts` `authDomain` trimming/validation with `vite.config.ts`, scoped standalone `firestore.rules` to `guideSlug == 'ff8'`, `allow get`, and strict v1/v2 `schemaVersion` ↔ `state` binding, and added `fetch-depth: 0` + `audit:bestiary` to `.github/workflows/deploy.yml`.
+
+---
+
+## Tier 3 GameFAQs Deepening Review (`T3-08`, 2027-01-01)
+
+Ran independent `reviewer` (`FF8DeepReview`) and `security-reviewer` (`FF8SecReview`) passes across all T3-08 additions and 47-chapter patches:
+
+- **`FF8SecReview` (Application Security):** **0 Critical / 0 High / 0 Medium / 0 Low** — zero XSS/DOM sinks, zero inline `style=` attributes under strict `style-src 'self'` CSP, `firestore.rules` & `/users/{uid}/guides/ff8` untouched, all 12 `route-callshop-*` writes strictly sanitized in `companionStore`, lazy chunks isolated, zero leaked secrets.
+- **`FF8DeepReview` (Full-Stack, Fact-Check, UX & Accessibility):** Surfaced 2 High, 4 Medium, and 1 Low findings — **all 7 remediated and re-verified**:
+  1. **[High]** Removed accidental `Rosetta Stone → Shaman Stone` entry from Eden's `GFAbl Med-RF` in `ff8_master.json` (kept solely under Siren's `Tool-RF`).
+  2. **[High]** Corrected three impossible enemy Draw claims and spell-Mug phrasing in `src/data/junctionProgression.ts` (Disc 1 Pain → `Lv. 30+ Ochu`; Disc 2 Dispel → `NORG's Right Orb` / `Galbadia Seifer`; Disc 3 Aura → `Lv. 30+ Seifer` in Lunatic Pandora; Vit Meltdown → mug `Mystery Fluids` from Gaylas or draw `Meltdown` from `Lv. 30+ Gaylas/Bombs`).
+  3. **[Medium]** Patched live `lookup.abilities` (`ability-rare-item`, `ability-haggle`, `ability-call-shop`) and `ability-section-menu-abilities` in `ff8_master.json` so `AbilitiesView` renders the updated mechanics directly.
+  4. **[Medium]** Removed stale `route-novice-seed-1` from `gate-d1-timber-departure` in `src/data/companionData.ts` after moving Window #1 to `gate-d1-exam-departure`.
+  5. **[Medium]** Embedded lazy `<CardRuleControlPanel />` directly inside `r0-triple-triad-rules` in `GuideView.tsx` (matching `ShopReference` and `JunctionReference`) and added `disc 4` to `r0-junction-reference` search aliases so command-palette matches always land on matching rendered content.
+  6. **[Medium]** Added `[--focus-ring-offset:-3px]` to all six `.junction-titlebar` `<summary>` disclosures inside `overflow-hidden` `<details>` containers (`CardRuleControlPanel`, `JunctionProgressionPanel`, `CallShopChecklist`) so keyboard focus rings are never clipped.
+  7. **[Low]** Added `flex-wrap` to `CardView`'s section button group and aligned `r0-shop-reference`'s intro prose while removing its redundant static registration table.

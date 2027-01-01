@@ -657,7 +657,7 @@ export const SIDEQUESTS: Sidequest[] = [
     summary: 'Clear the timed Odin route and the Tonberry King chain in Centra Ruins.',
     rewards: ['Odin', 'Tonberry GF', 'Odin Card', 'Royal Crown', 'Tonberry shop/menu abilities'],
     route: [
-      'Lower Ruins (Tonberry): Defeat **Tonberries** without using Card. Tonberry King appears after a kill once you meet the threshold for that encounter: **20 kills** in scene 0236 or **50 kills** in scene 0237. Each gives 1 AP and 0 EXP. Exit and re-enter the ruins whenever needed to save and reset the 20-minute Odin timer without resetting your Tonberry kill count.',
+      'Lower Ruins (Tonberry): Defeat **Tonberries** without using Card. Tonberry King usually appears after **20 Tonberry kills** (a rarer encounter variant requires **50 kills**). Each gives 1 AP and 0 EXP. Exit and re-enter the ruins whenever needed to save and reset the 20-minute Odin timer without resetting your Tonberry kill count.',
       'Defeat **Tonberry King** when he appears at the end of a Tonberry fight to obtain **Tonberry GF** and a guaranteed **Royal Crown** drop. Prioritize learning Familiar, Haggle, Sell-High, and Call Shop.',
       'Upper Ruins (Odin): Ride the fifth lower screen’s lift upward, immediately climb the **left ladder** to the top, go through the door, and inspect the **orb**.',
       'Climb back down, inspect the newly glowing **altar** to reveal a hidden staircase, and climb the new stairs to the top.',
@@ -902,7 +902,7 @@ export const SIDEQUESTS: Sidequest[] = [
       'Leave Ultima Weapon alive until all fixed Tri-Face (Curse Spike / Dark Matter) farming is complete; killing Ultima Weapon permanently clears all Deep Sea Deposit encounters.',
     ],
     notes: [
-      'Keep Rare Item unequipped when farming rare 3rd/4th-slot enemy drops in Deep Sea Deposit (Mug is unaffected).',
+      'Keep Rare Item unequipped when farming 3rd/4th-slot items in Deep Sea Deposit — Rare Item affects both Mug and Drop odds and reduces the 4th slot to 0%.',
     ],
     related: ['GFs', 'Bestiary', 'Visual aids'],
     placements: [

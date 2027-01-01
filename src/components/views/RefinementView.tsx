@@ -1,5 +1,9 @@
-import { useState, useMemo, useRef } from 'react'
-import { Search, X } from 'lucide-react'
+import { Suspense, lazy, useState, useMemo, useRef } from 'react'
+import { Layers, Search, X } from 'lucide-react'
+
+const JunctionProgressionPanel = lazy(() =>
+  import('./JunctionProgressionPanel').then(m => ({ default: m.JunctionProgressionPanel })),
+)
 import { cn } from '../../lib/utils'
 import { BlueMagicConnections } from '../ui/BlueMagicTracker'
 import { DrawMagicIcon } from '../ui/GameIcons'
@@ -137,7 +141,10 @@ function AbilityPanel({ ability, entries, items, state, onToggleBlueMagic }: { a
 
 // ── Main component ────────────────────────────────────────────────────────────
 
+type RefinementTab = 'recipes' | 'junction-tiers'
+
 export function RefinementView({ refinement, items, state, onToggleBlueMagic }: Props) {
+  const [activeTab,  setActiveTab]  = useState<RefinementTab>('recipes')
   const [query,      setQuery]      = useState('')
   const [category,   setCategory]   = useState<Category>('all')
   const [cardGroup,  setCardGroup]  = useState<CardGroup>('all')
@@ -391,15 +398,46 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
   return (
     <div className="space-y-3 pb-6 w-full">
       <div className="junction-window overflow-hidden">
-        <div className="junction-titlebar flex flex-col gap-1 pl-4 pr-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="junction-titlebar flex flex-col gap-2 pl-4 pr-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <DrawMagicIcon size={16} className="text-violet-300" />
-            <h1 className="dossier-title text-base sm:text-lg">Refinement Recipes</h1>
+            <h1 className="dossier-title text-base sm:text-lg">Refinement &amp; Junction Tiers</h1>
           </div>
-          <span className="terminal-label">Mag-RF · Med-RF · Card Mod</span>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Refinement sections">
+            <button
+              type="button"
+              aria-pressed={activeTab === 'recipes'}
+              onClick={() => setActiveTab('recipes')}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium',
+                activeTab === 'recipes' ? 'junction-button-primary' : 'junction-button',
+              )}
+            >
+              <DrawMagicIcon size={12} />
+              <span>Refinement Recipes</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === 'junction-tiers'}
+              onClick={() => setActiveTab('junction-tiers')}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium',
+                activeTab === 'junction-tiers' ? 'junction-button-primary' : 'junction-button',
+              )}
+            >
+              <Layers size={12} aria-hidden="true" />
+              <span>Junction Spell Tiers</span>
+            </button>
+          </div>
         </div>
       </div>
 
+      {activeTab === 'junction-tiers' ? (
+        <Suspense fallback={<div className="junction-window p-6 text-sm text-slate-400">Loading Junction Spell Tiers…</div>}>
+          <JunctionProgressionPanel />
+        </Suspense>
+      ) : (
+      <>
       {/* Search + category pills */}
       <div className="space-y-2.5">
         {/* Search */}
@@ -452,6 +490,8 @@ export function RefinementView({ refinement, items, state, onToggleBlueMagic }: 
 
       {/* Body */}
       {renderBody()}
+      </>
+      )}
     </div>
   )
 }

@@ -32,3 +32,13 @@ Verified after the final edit on `FFVIII-Guide` (`ff8`, backwards-compatible v1/
 - **Global Search (`Ctrl+K`) & Bidirectional `Items ↔ Bestiary` Lookup:** Typed `"Elnoyle"` → pressed `ArrowDown` + `Enter` → jumped directly to `Elnoyle` (`30,968–159,000 HP`) in `Bestiary` → clicked `"Energy Crystal"` drop → jumped to `Energy Crystal` in `Items` showing uncapped enemy sources (`Elnoyle`, `Ruby Dragon`) → clicked `Elnoyle` → jumped back to `Bestiary`.
 - **Real JSON Backup Export → Reset → Restore → Reload Persistence:** Checked 2 items → copied real exported JSON (`1,354` chars) → two-step Reset All Progress → pasted & restored (`Restored 2 ...`) → reloaded page → both checkboxes persisted cleanly.
 - **SeeD Light Theme & Keyboard Dialog Accessibility:** Verified instant Dark ↔ SeeD Light toggle (`4.81:1`–`12.62:1` sampled light contrast), `More` menu Escape focus restoration, and zero console/page/CSP errors.
+
+---
+
+## 3. Tier 3 GameFAQs Deepening QA (`T3-08`, 2027-01-01)
+
+- **Automated Gates (Post-Final-Edit):** `tsc -b` (0 errors), `eslint .` (0 errors/warnings), `vitest run` (`6` test files, `100 / 100` tests passing including `referenceGuides.test.ts`, `referenceViews.test.tsx`, `companion.test.ts`), `audit:guide-quality` (`47` chapters, `0` warnings), `audit:bestiary` (`143` records, `82,720` stat cells, `0` mismatches), `audit:search` (`11 / 11` query suites), `vite build` + `dist/404.html` (lazy chunks split cleanly for `CardRuleControlPanel`, `JunctionProgressionPanel`, `CallShopChecklist`), and `audit-player-voice.mjs FFVIII-Guide --check` (`0 copy candidates`).
+- **4-Viewport Managed Chromium QA (`1440×900`, `1024×768`, `768×1024`, `390×844` — Dark & SeeD Light):**
+  - `0 px` horizontal overflow across every tested view (`Cards → Remastered Rule Control`, `Refine → Junction Spell Tiers`, `Items → Call Shops`, `Guide → r0-shop-reference`, `Guide → r0-junction-reference`, `Guide → r0-triple-triad-rules`, `Guide → d1-preparing-for-the-exam`, `Abilities`).
+  - `0` console errors, `0` uncaught page errors, `0` failed local asset requests, strict `style-src 'self'` CSP clean.
+  - Verified live Call Shop checkbox toggle (`Esthar Shop!!!` → `1/12 registered` persisted to `ff-guides:companion:ff8`, synced 1:1 to `r0-shop-reference` and `DONE 1/350`), zero bogus Haggle discounts in `Items → Weapons`, `Ctrl+K` alias recall (`Remastered card rules`, `left diamond`, `Call Shop`), live `AbilitiesView` updated `Rare Item` / `Haggle` / `Call Shop` descriptions, and visible inset keyboard focus rings on all six collapsible disclosures.

@@ -445,12 +445,12 @@ const RECOVERY_BY_ID: Readonly<Record<string, RecoveryInfo>> = {
   'miss-occult-fan-iv-esthar': {
     status: 'permanent',
     badgeLabel: 'Permanent — Gone Forever',
-    detail: 'Must speak to the Presidential Aide before Lunar Gate; permanently locked once Esthar closes.',
+    detail: 'Must speak to both the Presidential Aide at the Airstation and the Presidential Secretary in the Palace Waiting Room before Lunar Gate; permanently locked once Esthar closes.',
   },
   'miss-occult-fan-iv-ff2beb': {
     status: 'permanent',
     badgeLabel: 'Permanent — Gone Forever',
-    detail: 'Must speak to the Presidential Aide before Lunar Gate; permanently locked once Esthar closes.',
+    detail: 'Must speak to both the Presidential Aide at the Airstation and the Presidential Secretary in the Palace Waiting Room before Lunar Gate; permanently locked once Esthar closes.',
   },
   'miss-esthar-call-shop-visits': {
     status: 'permanent',
@@ -569,10 +569,10 @@ export const ROUTE_PICKUPS: readonly RoutePickupItem[] = [
   },
   {
     id: 'route-novice-seed-1',
-    chapterId: 'd1-after-the-exam',
+    chapterId: 'd1-preparing-for-the-exam',
     label: 'Novice SeeD Candidates Dialogue #1 (Cafeteria)',
     category: 'event',
-    detail: 'Speak to all three Novice SeeD candidates in Balamb Garden Cafeteria after graduation.',
+    detail: 'Speak to the Novice SeeD candidates in Balamb Garden Cafeteria before departing for the SeeD Field Exam.',
     recovery: 'permanent',
     modes: ['100%'],
   },
@@ -1259,7 +1259,7 @@ export const INLINE_SHOP_STOPS: readonly InlineShopStop[] = [
       { item: 'Giant’s Ring / Power Wrist / Force Armlet / Hypno Crown (Rinrin’s)', price: '20,000 Gil each', note: 'Teach HP/Str/Mag/Spr+40% or refine into +60% items.', familiar: true },
       { item: 'Missed Weapons Monthly / Combat King 001–003 (Karen’s)', price: '1,000 Gil each', note: 'Catch-up issues for missed magazines before Disc 4.' },
       { item: 'Weapons Mon 1st · Combat King 004 & 005 · Occult Fan I & II (Karen’s)', price: '1,000–50,000 Gil', note: 'Weapons Mon 1st (50,000), CK 004 (1,000), CK 005 (30,000), Occult Fan I/II (35,000 each).', familiar: true },
-      { item: 'X-Potion · Mega-Potion · Mega Phoenix · Elixir (Johnny’s)', price: '5,000–50,000 Gil', note: 'X-Potion 5k, Mega-Potion 10k, Mega Phoenix 10k, Elixir 50k. Open Johnny’s once in person!', familiar: true },
+      { item: 'Cottage · X-Potion · Mega-Potion · Mega Phoenix · Elixir (Johnny’s)', price: '1,800–50,000 Gil', note: 'Cottage 1,800, X-Potion 5k, Mega-Potion 10k, Mega Phoenix 10k, Elixir 50k. Open Johnny’s once in person!', familiar: true },
       { item: 'Cheryl’s Store Gift Loop (Not a Call Shop)', price: 'Free Gift', note: 'Retry Cheryl’s Store for the rare Rosetta Stone gift (check inventory silently; never registers in Call Shop).' },
     ],
     routePickupIds: [
@@ -1531,7 +1531,7 @@ export const INLINE_CARD_RULES: readonly InlineCardRuleCallout[] = [
     region: 'Dollet',
     startingRules: 'Random · Elemental',
     actionBeforeFirstGame: 'Arrive carrying Galbadia rules with Open spread from Watts. Save at Dollet Hotel, mix rules, and reset until Random is abolished before playing for Siren or Queen losses.',
-    queenNote: 'Queen of Cards waits upstairs in Dollet Pub if sent from Balamb; lose MiniMog / Sacred here only when her destination rolls to Balamb or Galbadia.',
+    queenNote: 'Queen of Cards waits upstairs in Dollet Pub if sent from Balamb; after winning Sacred in Deling’s Tomb, lose Sacred to her here and reload unless she heads to Balamb.',
   },
   {
     id: 'card-rule-deling',
@@ -1708,7 +1708,7 @@ export const BOSS_QUICK_CARD_META: Readonly<Record<string, BossQuickCardMeta>> =
     killMoveWarning: ['Hi-Potion heals Fujin; Raijin Special deals heavy physical damage if not Blinded.'],
   },
   'enemy-cerberus': {
-    mustDraw: ['Triple', 'Double', 'Quake'],
+    mustDraw: ['Triple (Lv. 20+)', 'Double', 'Quake'],
     mustMugOrDrop: ['Mug Spd-J Scroll', 'Cerberus GF & Cerberus Card (victory)'],
     strategy: 'Optional Galbadia Garden Main Hall boss. Immediately Dispel Triple, cast Float against Quake, and keep Thunder OFF Elem-Atk.',
     killMoveWarning: ['Triple-cast Tornado / Quake / Berserk / Blind — Dispel Triple the moment he casts it!'],
@@ -1751,7 +1751,7 @@ export const BOSS_QUICK_CARD_META: Readonly<Record<string, BossQuickCardMeta>> =
     mustDraw: ['GF Eden (MUST DRAW)', 'Ultima', 'Regen', 'Dispel'],
     mustMugOrDrop: ['Mug Three Stars (100%!) — OR skip Mug for 100× Ultima Stone drop'],
     strategy: 'Auto-Haste + Auto-Shell + Meltdown + Aura Limit Breaks. Draw Eden first. Decide whether you want Three Stars (Mug) or 100× Ultima Stones (Drop).',
-    killMoveWarning: ['Light Pillar deals 9,999 fixed single-target damage (guaranteed KO); Quake & Gravija follow. Do NOT save after victory if preserving fixed Deep Sea Deposit Tri-Face farming!'],
+    killMoveWarning: ['Light Pillar deals 9,999 fixed single-target damage (guaranteed KO); Quake & Gravija follow. Leave Ultima Weapon alive until all fixed Deep Sea Deposit Tri-Face farming is finished!'],
     recovery: 'recoverable-disc4',
     recoveryNote: 'Eden is also drawable from Tiamat in Ultimecia’s Castle on Disc 4 (useful if keeping Ultima Weapon alive for fixed-encounter farming).',
   },
@@ -1839,7 +1839,7 @@ export const BOSS_QUICK_CARD_META: Readonly<Record<string, BossQuickCardMeta>> =
     mustMugOrDrop: ['Drop Three Stars (Expend×3-1)', 'Proof of Omega & Omega Destroyed Achievement'],
     strategy: 'Absorbs ALL 8 elements — strip elemental attacks! Use Meltdown (Vit 0), Aura, Defend / Holy War (Gilgamesh Card Mod → 10× Holy War) & Renzokuken/Duel/Shot.',
     killMoveWarning: [
-      'FIXED ATTACK CYCLE: Lv5 Death (junction 100× Death to ST-Def or avoid multiples of 5!) → Meteor → Megido Flame (9,998 fixed party damage — Defend/Holy War!) → Gravija → Terra Break (massive 16-hit physical barrage — Defend/Invincible!) → Ultima → Light Pillar (9,999 KO).',
+      'FIXED ATTACK CYCLE: Lv5 Death (junction 100× Death to ST-Def or avoid multiples of 5!) → Meteor → Megido Flame (9,998 fixed party damage — Defend does NOT block it; keep 9,999 HP or Holy War/Hero!) → Gravija → Terra Break (16-hit physical barrage — Defend or Holy War!) → Ultima → Light Pillar (9,999 KO).',
     ],
   },
   'enemy-ultimecia-1': {
@@ -2041,6 +2041,12 @@ export interface PreCutoffGateDefinition {
 
 export const PRE_CUTOFF_GATES: readonly PreCutoffGateDefinition[] = [
   {
+    id: 'gate-d1-exam-departure', chapterId: 'd1-preparing-for-the-exam', afterParagraph: 29,
+    shortLabel: 'Disc 1 · Before the Dollet Exam', title: 'Before departing for the Dollet SeeD Field Exam',
+    cutoffSummary: 'Speak to the Novice SeeD candidates in the Balamb Garden Cafeteria before boarding for Dollet so you do not miss Window #1 of their 5-dialogue chain.',
+    checkpointIds: [], routePickupIds: ['route-novice-seed-1'],
+  },
+  {
     id: 'gate-d1-siren', chapterId: 'd1-the-seed-exam', afterParagraph: 13,
     shortLabel: 'Disc 1 · Elvoret', title: 'Before defeating Elvoret',
     cutoffSummary: 'Draw Siren now. You won’t get another chance for a long time, and there is no second chance on original Japanese PlayStation copies.',
@@ -2055,16 +2061,16 @@ export const PRE_CUTOFF_GATES: readonly PreCutoffGateDefinition[] = [
   {
     id: 'gate-d1-after-exam-garden', chapterId: 'd1-after-the-exam', afterParagraph: 16,
     shortLabel: 'Disc 1 · Balamb graduation errands', title: 'Before leaving Balamb Garden’s Front Gate briefing',
-    cutoffSummary: 'Speak to Cid again at the Front Gate for the Battle Meter and Magical Lamp, pick up Weapons Monthly April from Squall’s desk, and finish the first Novice SeeD Cafeteria check.',
+    cutoffSummary: 'Speak to Cid again at the Front Gate for the Battle Meter and Magical Lamp, and pick up Weapons Monthly April from Squall’s desk.',
     checkpointIds: ['miss-battle-meter-magical-lamp-325705'],
-    routePickupIds: ['route-callshop-balamb', 'route-novice-seed-1', 'route-magazine-april'],
+    routePickupIds: ['route-callshop-balamb', 'route-magazine-april'],
   },
   {
     id: 'gate-d1-timber-departure', chapterId: 'd1-the-timber-mission', afterParagraph: 1,
     shortLabel: 'Disc 1 · Before the Timber train', title: 'Before boarding the train to Timber',
     cutoffSummary: 'Speak to Cid at the Garden front gate for the Battle Meter and Magical Lamp. You can fight Diablos later if you have the lamp.',
     checkpointIds: ['miss-battle-meter-magical-lamp-325705'],
-    routePickupIds: ['route-callshop-balamb', 'route-magazine-april', 'route-novice-seed-1', 'route-novice-seed-2', 'route-zell-goodbye'],
+    routePickupIds: ['route-callshop-balamb', 'route-magazine-april', 'route-novice-seed-2', 'route-zell-goodbye'],
   },
   {
     id: 'gate-d1-timber-deling', chapterId: 'd1-the-timber-mission', afterParagraph: 26,

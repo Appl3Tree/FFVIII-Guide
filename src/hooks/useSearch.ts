@@ -65,9 +65,22 @@ export function buildSearchResults(data: MasterData, sidequests: Sidequest[] = [
     })
   }
 
-  // Chapters — title only (content matching floods results)
+  const CHAPTER_SEARCH_ALIASES: Readonly<Record<string, string>> = {
+    'r0-triple-triad-rules':
+      'remastered card rules rule control abolish random spread open draw point rng queen of cards left diamond pupu',
+  'r0-junction-reference':
+    'junction progression spell tiers disc 1 disc 2 disc 3 disc 4 st-def elem-def malboro omega weapon ultimecia loadout',
+    'r0-shop-reference':
+      'call shop registration checklist familiar stock haggle johnny rinrin cloud karen cheryl don juan esthar mall',
+  }
+
+  // Chapters — title plus curated reference aliases (content matching floods results)
   for (const ch of data.chapters) {
-    const score = fieldScore(q, ch.title, 100)
+    const aliasText = CHAPTER_SEARCH_ALIASES[ch.id]
+    const score = Math.max(
+      fieldScore(q, ch.title, 100),
+      aliasText ? fieldScore(q, aliasText, 25) : 0,
+    )
     if (score) {
       addResult({
         id: ch.id,

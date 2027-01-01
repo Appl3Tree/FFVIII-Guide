@@ -1,5 +1,9 @@
-import { useMemo, useRef, useState } from 'react'
-import { Search, X } from 'lucide-react'
+import { Suspense, lazy, useMemo, useRef, useState } from 'react'
+import { Search, Shuffle, X } from 'lucide-react'
+
+const CardRuleControlPanel = lazy(() =>
+  import('./CardRuleControlPanel').then(m => ({ default: m.CardRuleControlPanel })),
+)
 import { cn } from '../../lib/utils'
 import { Checkbox } from '../ui/Checkbox'
 import { TripleTriadCardIcon } from '../ui/GameIcons'
@@ -53,7 +57,10 @@ function CardFace({ top, left, right, bottom }: { top: number; left: number; rig
   )
 }
 
+type CardTab = 'collection' | 'rules'
+
 export function CardView({ cards, completedItems, onToggleItem, items, state, onToggleBlueMagic }: Props) {
+  const [activeTab, setActiveTab] = useState<CardTab>('collection')
   const [filterLevel, setFilterLevel] = useState<FilterLevel>('all')
   const [filterType, setFilterType] = useState<'all' | Card['type']>('all')
   const [hideObtained, setHideObtained] = useState(false)
@@ -91,20 +98,53 @@ export function CardView({ cards, completedItems, onToggleItem, items, state, on
   return (
     <div className="space-y-3 pb-6 w-full">
       <div className="junction-window overflow-hidden">
-        <div className="junction-titlebar flex items-center justify-between pl-4 pr-4 py-2.5">
+        <div className="junction-titlebar flex flex-wrap items-center justify-between gap-2 pl-4 pr-4 py-2.5">
           <div className="flex items-center gap-2">
             <TripleTriadCardIcon size={16} className="text-amber-300" />
             <h1 className="dossier-title text-base sm:text-lg">Triple Triad Cards</h1>
           </div>
-          <span className="text-sm font-bold text-indigo-300 font-mono tabular-nums">
-            {obtained}<span className="text-slate-400">/{cards.length}</span>
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Triple Triad sections">
+              <button
+                type="button"
+                aria-pressed={activeTab === 'collection'}
+                onClick={() => setActiveTab('collection')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium',
+                  activeTab === 'collection' ? 'junction-button-primary' : 'junction-button',
+                )}
+              >
+                <TripleTriadCardIcon size={12} />
+                <span>Cards ({obtained}/{cards.length})</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeTab === 'rules'}
+                onClick={() => setActiveTab('rules')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium',
+                  activeTab === 'rules' ? 'junction-button-primary' : 'junction-button',
+                )}
+              >
+                <Shuffle size={12} aria-hidden="true" />
+                <span>Remastered Rule Control</span>
+              </button>
+            </div>
+          </div>
         </div>
-        <div className="p-4">
-          <ProgressBar value={cards.length ? Math.round((obtained / cards.length) * 100) : 0} color="indigo" />
-        </div>
+        {activeTab === 'collection' && (
+          <div className="p-4">
+            <ProgressBar value={cards.length ? Math.round((obtained / cards.length) * 100) : 0} color="indigo" />
+          </div>
+        )}
       </div>
 
+      {activeTab === 'rules' ? (
+        <Suspense fallback={<div className="junction-window p-6 text-sm text-slate-400">Loading Remastered Rule Control…</div>}>
+          <CardRuleControlPanel />
+        </Suspense>
+      ) : (
+      <>
       <div className="junction-window p-3 space-y-2.5">
         <div className="relative">
           <Search size={13} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -243,6 +283,8 @@ export function CardView({ cards, completedItems, onToggleItem, items, state, on
           </div>
         )}
       </div>
+      </>
+      )}
     </div>
   )
 }

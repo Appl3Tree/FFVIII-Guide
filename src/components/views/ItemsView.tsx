@@ -1,5 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefCallback } from 'react'
-import { Search, ChevronDown, ChevronRight, X } from 'lucide-react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefCallback } from 'react'
+import { Search, ChevronDown, ChevronRight, ShoppingBag, X } from 'lucide-react'
+
+const CallShopChecklist = lazy(() =>
+  import('./CallShopChecklist').then(m => ({ default: m.CallShopChecklist })),
+)
 import { cn } from '../../lib/utils'
 import { Badge } from '../ui/Badge'
 import { GunbladeIcon, ItemSatchelIcon } from '../ui/GameIcons'
@@ -15,9 +19,12 @@ interface Props {
   targetKind?: 'item' | 'weapon'
   enemySources?: ReadonlyMap<string, readonly EnemySource[]>
   onOpenEnemy?: (id: string) => void
+  checkedRoutePickups?: Readonly<Record<string, true>>
+  onToggleRoutePickup?: (id: string, next?: boolean) => void
+  onNavigateToChapter?: (id: string) => void
 }
 
-type Tab = 'items' | 'weapons'
+type Tab = 'items' | 'weapons' | 'call-shops'
 type EnemySource = { id: string; name: string; method: 'Drop' | 'Mug' }
 
 const SECTION_COLORS: Record<string, 'teal' | 'amber' | 'indigo' | 'emerald' | 'slate' | 'violet'> = {
@@ -284,9 +291,6 @@ function WeaponCard({ weapon, focusRef }: { weapon: Weapon; focusRef?: RefCallba
           <div className="text-xs font-mono text-amber-300">+{weapon.strBonus} Str</div>
           {weapon.hitBonus > 0 && <div className="text-xs font-mono text-sky-400">{weapon.hitBonus}% Hit</div>}
           {weapon.price > 0 && <div className="text-xs font-mono text-slate-400">{weapon.price.toLocaleString()}g</div>}
-          {weapon.haggleCost != null && weapon.haggleCost > 0 && weapon.haggleCost !== weapon.price && (
-            <div className="text-[10px] font-mono text-emerald-400">{weapon.haggleCost.toLocaleString()}g Haggle</div>
-          )}
         </div>
       </div>
       <div className="flex flex-wrap gap-1">
@@ -332,7 +336,19 @@ function WeaponSection({
 
 // ─── Main view ────────────────────────────────────────────────────────────────
 
-export function ItemsView({ items, weapons, state, onToggleBlueMagic, targetId, targetKind, enemySources, onOpenEnemy }: Props) {
+export function ItemsView({
+  items,
+  weapons,
+  state,
+  onToggleBlueMagic,
+  targetId,
+  targetKind,
+  enemySources,
+  onOpenEnemy,
+  checkedRoutePickups = {},
+  onToggleRoutePickup,
+  onNavigateToChapter,
+}: Props) {
   const target = useMemo(() => {
     if (!targetId) return
     if (targetKind === 'weapon') {
@@ -448,16 +464,20 @@ export function ItemsView({ items, weapons, state, onToggleBlueMagic, targetId, 
       <div className="junction-window overflow-hidden">
         <div className="junction-titlebar flex flex-col gap-2 pl-4 pr-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="dossier-title text-base sm:text-lg">Items &amp; Weapons</h1>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Items and shops sections">
             <button type="button" aria-pressed={tab === 'items'} onClick={() => changeTab('items')} className={tabBtn('items')}>
               <ItemSatchelIcon size={13} /> Items
             </button>
             <button type="button" aria-pressed={tab === 'weapons'} onClick={() => changeTab('weapons')} className={tabBtn('weapons')}>
               <GunbladeIcon size={13} /> Weapons
             </button>
+            <button type="button" aria-pressed={tab === 'call-shops'} onClick={() => changeTab('call-shops')} className={tabBtn('call-shops')}>
+              <ShoppingBag size={13} aria-hidden="true" /> Call Shops
+            </button>
           </div>
         </div>
 
+        {tab !== 'call-shops' && (
         <div className="p-4 space-y-3">
         <div className="relative">
           <Search size={13} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -515,9 +535,19 @@ export function ItemsView({ items, weapons, state, onToggleBlueMagic, targetId, 
           </div>
         )}
         </div>
+        )}
       </div>
 
       {/* Content */}
+      {tab === 'call-shops' ? (
+        <Suspense fallback={<div className="junction-window p-6 text-sm text-slate-400">Loading Call Shop Checklist…</div>}>
+          <CallShopChecklist
+            checkedRoutePickups={checkedRoutePickups}
+            onToggleRoutePickup={onToggleRoutePickup ?? (() => {})}
+            onNavigateToChapter={onNavigateToChapter}
+          />
+        </Suspense>
+      ) : (
       <div className="junction-window p-4">
         {activeTarget?.kind === 'item' ? (
           <ItemCard
@@ -590,6 +620,7 @@ export function ItemsView({ items, weapons, state, onToggleBlueMagic, targetId, 
           </>
         )}
       </div>
+      )}
     </div>
   )
 }
